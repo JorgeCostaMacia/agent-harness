@@ -44,7 +44,7 @@ Take the first option that catches every case of the convention, and nothing els
 
 - Write or update the convention's doc in `docs/`, in the shape of [`references/doc.md`](references/doc.md), ending with `**Enforced by:** <tool> · <rule>`.
 - A new doc gets its row in the repo's `AGENTS.md` index, saying when to read it.
-- When no tool can check the convention exactly, the doc is the result: its examples, why it matters, and `**Enforced by:** not enforced — <why no tool can check it>`.
+- When no tool can check the convention exactly, the doc is the result: its examples, why it matters, and `**Enforced by:** not enforced; <why no tool can check it>`.
 
 ## 6. Commit
 

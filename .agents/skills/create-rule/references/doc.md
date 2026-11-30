@@ -21,4 +21,4 @@
 <One or two sentences: what goes wrong without it.>
 
 **Enforced by:** <tool> · <rule name or setting>
-<!-- Or: **Enforced by:** not enforced — <why no tool can check it exactly>. -->
+<!-- Or: **Enforced by:** not enforced; <why no tool can check it exactly>. -->

@@ -4,7 +4,7 @@ description: >-
   Create git commits in the Conventional Commits format: one commit per logical
   change, the co-author trailer of the agent that made it, and the safety rules
   (no secrets staged, no --no-verify, no amend, no force push, never a commit on
-  main or develop). Use when the user asks to commit or to create a commit, and
+  main or develop). Use when the person asks to commit or to create a commit, and
   when a step of the work ends in a commit.
 ---
 
@@ -12,7 +12,7 @@ description: >-
 
 ## Read the changes first
 
-If the user gives no message, look at the changes before you write one. Read `git status`, `git diff HEAD`, the untracked files and the current branch. Read the last ten commits for the scopes and words that the repo uses. The format itself comes from this skill, not from the history.
+If the person gives no message, look at the changes before you write one. Read `git status`, `git diff HEAD`, the untracked files and the current branch. Read the last ten commits for the scopes and words that the repo uses. The format itself comes from this skill, not from the history.
 
 ## The repo's own rules come first
 
@@ -30,11 +30,11 @@ If the repo's `AGENTS.md` states a commit rule (no co-author trailer, another me
 - A refactor and a change of behavior are separate commits; a dependency and its lockfile are one.
 - `git add -p` splits a file whose hunks belong to different changes.
 - With more than one commit, show the plan first (each commit, its message and its files) and ask only when the grouping is doubtful.
-- When the user asks for one commit, make one.
+- When the person asks for one commit, make one.
 
 ## The message
 
-In English, in the format of [`references/commit-messages.md`](references/commit-messages.md), unless the user dictated it.
+In English, in the format of [`references/commit-messages.md`](references/commit-messages.md), unless the person dictated it.
 
 ## Co-author trailer
 
