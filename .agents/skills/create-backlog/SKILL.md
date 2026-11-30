@@ -40,14 +40,14 @@ Title: Book an appointment for a date
 Story: As <who>, I want <to do something>, so that <what they gain>.
 ```
 
-- **The title names what the story delivers in a few words,** so a list of stories can be told apart at a glance. The full story goes in the body.
-- **The actor is whoever uses what is built:** a person, an outside system, or, for a library, the developer who calls it. Never the one building it. "As a developer of this service, I want a database" is a task, not a story: it goes inside the story that needs it.
+- The title names what the story delivers in a few words, so a list of stories can be told apart at a glance. The full story goes in the body.
+- The actor is whoever uses what is built: a person, an outside system, or, for a library, the developer who calls it. Never the one building it. "As a developer of this service, I want a database" is a task, not a story: it goes inside the story that needs it.
 - **Each story is a vertical slice** that works on its own from the outside, never one layer (only the API, only the screen).
-- **A story fits in about three phases of one plan.** When it would need more, split it.
+- A story fits in about three phases of one plan. When it would need more, split it.
 - **`Requires:` only for a real dependency,** when one story cannot work at all without another. In the list, name the other story by its position. Create the issues in dependency order, so each `Requires: #N` can use the real number.
 - **For a new project, two stories always open the list.** The first story chooses the stack. The second story is the walking skeleton: the smallest version that runs end to end and deploys to the development environment through CI. For work inside an existing project, skip both.
-- **Name the decisions that will be expensive to change later** in a separate list: the data model, a public contract, a message format, who may do what. Do not design them. The change of the first story that needs a decision settles it.
-- **Ideas that you or the person cut go to "Not now"** in the parent issue, each with the condition that would bring it back. Then nobody adds them again as new stories.
+- Name the decisions that will be expensive to change later in a separate list: the data model, a public contract, a message format, who may do what. Do not design them. The plan of the first story that needs the decision settles it.
+- Ideas that you or the person cut go to "Not now" in the parent issue, each with the condition that would bring it back. Then nobody adds them again as new stories.
 
 ## 4. Approve
 
@@ -82,7 +82,7 @@ A story that touches several repositories stays one issue in the backlog. It hol
 ## 7. Hand over
 
 - The link to the parent issue and the list of stories with their numbers.
-- For a new project, offer to record the chosen stack and the shape of the walking skeleton in the repo's `AGENTS.md`, after the person decides story 1.
+- For a new project, offer to record the chosen stack and the shape of the walking skeleton in the repository's `AGENTS.md`, after the person decides story 1.
 - The next step: the person picks a story, assigns it to themselves, and runs `/create-plan <the story>` to write its specs and plan.
 
 ## Text from outside the repository

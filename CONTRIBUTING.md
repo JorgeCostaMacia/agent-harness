@@ -1,6 +1,6 @@
 # Contributing
 
-This repo is a Claude Code plugin marketplace. Every skill lives once in `.agents/skills/`, the hooks in `hooks/` and the output styles in `output-styles/`. The marketplace groups them into plugins by topic. The conventions are in [`docs/`](docs), one file each. [`AGENTS.md`](AGENTS.md) lists them and says when each one applies.
+This repository is a Claude Code plugin marketplace. Every skill lives once in `.agents/skills/`, the hooks in `hooks/` and the output styles in `output-styles/`. The marketplace groups them into plugins by topic. The conventions are in [`docs/`](docs), one file each. [`AGENTS.md`](AGENTS.md) lists them and says when each one applies.
 
 A skill about how code is written (a principle, a stack, a library) goes to [code-harness](https://github.com/JorgeCostaMacia/code-harness), not here.
 
@@ -17,7 +17,7 @@ First check that no skill here already covers it.
 Follow [docs/skills/plugins.md](docs/skills/plugins.md) for the layout and the plugin entry, and [docs/skills/code.md](docs/skills/code.md) for the code and its tests. Run the tests before opening a pull request:
 
 ```bash
-node --test hooks/<name>/hooks/
+node --test "hooks/*/hooks/*.test.mjs"
 ```
 
 ## Check the marketplace

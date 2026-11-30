@@ -30,23 +30,23 @@ The same account is the one named in the authorship and assigned with `@me`.
 
 ## Base branch
 
-The base is the branch that the repo's workflow names for this kind of branch; the repo's `AGENTS.md` says which workflow it follows. Never open a pull request against a branch the workflow does not name, and ask when it is not clear.
+The base is the branch that the repository's workflow names for this kind of branch; the repository's `AGENTS.md` says which workflow it follows. Never open a pull request against a branch the workflow does not name, and ask when it is not clear.
 
 ## Title
 
-The title is a Conventional Commit, `type(scope): summary`, written like the repo's commit messages. A breaking change adds `!` (`type(scope)!: summary`) and explains the break in a `BREAKING CHANGE:` paragraph of the body. A squash merge turns it into the commit on the base branch, so it obeys the same rules. When the repo limits the scopes (a CI check, a config file), use one of its scopes.
+The title is a Conventional Commit, `type(scope): summary`, written like the repository's commit messages. A breaking change adds `!` (`type(scope)!: summary`) and explains the break in a `BREAKING CHANGE:` paragraph of the body. A squash merge turns it into the commit on the base branch, so it obeys the same rules. When the repository limits the scopes (a CI check, a config file), use one of its scopes.
 
 ## Label and assignee
 
-- Add an `agent:*` label only when the repo already has these labels (`gh label list --search agent:`). Then an agent that opens the pull request adds the label with its own name (`agent:claude`, `agent:cursor`…). A repo without them gets none, and nothing needs saying. A person working without an agent adds none.
+- Add an `agent:*` label only when the repository already has these labels (`gh label list --search agent:`). Then an agent that opens the pull request adds the label with its own name (`agent:claude`, `agent:cursor`…). A repository without them gets none, and nothing needs saying. A person working without an agent adds none.
 - Assign it to the person who directed the work. With that person's own `gh` credentials, that is `--assignee @me`. With a bot account, use the username of whoever gave the task if it is known. Never guess a username.
 
 ## Body
 
 Write it in simplified technical English. Code, commands and identifiers stay exactly as they are.
 
-1. Take the repo's `.github/pull_request_template.md`, or [`references/template.md`](references/template.md) when the repo has none. `gh pr create --body` ignores the repo's template, so always build the body from the file.
-2. Copy it to a temporary file outside the repo and fill it from the diff and from the session.
+1. Take the repository's `.github/pull_request_template.md`, or [`references/template.md`](references/template.md) when the repository has none. `gh pr create --body` ignores the repository's template, so always build the body from the file.
+2. Copy it to a temporary file outside the repository and fill it from the diff and from the session.
 3. Remove the HTML comments and the optional sections that do not apply.
 4. Pass it with `--body-file`.
 
@@ -54,10 +54,10 @@ Write it in simplified technical English. Code, commands and identifiers stay ex
 
 - **Why.** The problem or the goal, not the solution, in one to three sentences. Link the issue when there is one.
 - **What changes.** Two to five bullets with what a reviewer cannot see quickly in the diff: decisions, trade-offs, side effects. Never the list of commits.
-- **Changelog.** What the people who consume or deploy the repo must do because of this change. For example: a new required setting, a migration, a renamed id, a removed endpoint. "None." when there is nothing to do. The section is never removed: the release collects these sections into the changelog entry.
+- **Changelog.** What the people who consume or deploy the repository must do because of this change. For example: a new required setting, a migration, a renamed id, a removed endpoint. "None." when there is nothing to do. The section is never removed: the release collects these sections into the changelog entry.
 - **Evidence.** See below.
 - **Verification.** The commands that you ran and their actual result, the manual checks, and what you did not check. Never list a check that you did not do.
-- **Complexity.** One line: low, medium or high, and the reason (`medium · a new message handler and a table`). It measures how hard the change is to review. Take the levels from the repo's `REVIEW.md`; when it has none, from [`references/review-levels.md`](references/review-levels.md). Name the criterion that sets the level, and take the highest one that applies.
+- **Complexity.** One line: low, medium or high, and the reason (`medium · a new message handler and a table`). It measures how hard the change is to review. Take the levels from the repository's `REVIEW.md`; when it has none, from [`references/review-levels.md`](references/review-levels.md). Name the criterion that sets the level, and take the highest one that applies.
 - **Deploy steps.** Only when someone must do something by hand to ship the change: a query, a flag, a setting, an external service. Otherwise remove the section. Numbered checkboxes in the order to run them, each saying when (before merging, after deploying), where, and the exact command or value. Only whoever runs a step checks its box.
 - **Rollback.** How to undo it in production, in order. "Revert this pull request." when that is enough. If the change touches state outside the code (migrations, backfills, flags, queues, scheduled jobs, published messages), write each step with its exact name or command. Say what data the step loses or keeps. Read the steps from the diff and never guess them. Say what you cannot undo and what to do instead.
 - **Authorship.** One sentence: the tool, the model and its version, and who directed the work (`Claude Code with Claude Opus 5.5, directed by Jane Doe (@janedoe).`). With the person's own credentials, `gh api user` gives the name and login. When a comment, an issue or a scheduled task started it, name the person behind it and link the origin. When no person is behind it, say what triggered it. Never write "the user".
@@ -75,7 +75,7 @@ The evidence shows the change that "Why" describes, before and after, so the rev
   - **A flow of several steps:** a short video or GIF with a visible pointer, shorter than 60 seconds. Put a sentence above it with its steps.
   - **Architecture change** (who calls whom, a routing decision, the order of calls, module dependencies): before and after Mermaid diagrams, as [`references/diagrams.md`](references/diagrams.md) says. They complement the other evidence; they never replace it.
 - Remove the section only when nobody can observe the change outside the tests and the architecture does not change. Examples are config, CI, docs, tests, or a refactor inside one component.
-- Evidence files go in a temporary folder, never in the repo.
+- Evidence files go in a temporary folder, never in the repository.
 
 ### Attaching files
 

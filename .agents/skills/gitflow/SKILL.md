@@ -1,14 +1,14 @@
 ---
 name: gitflow
 description: >-
-  A GitFlow workflow for branches and releases, for a repo whose AGENTS.md
-  names gitflow: start and finish a feature, bugfix, release or hotfix, bump
-  the version on the release branch, tag `vX.Y.Z`, merge into develop and
-  main, and publish. Use it even when the person does not say "gitflow" ("cut
-  a release", "ship 2.1.0", "merge this to main", "tag the version", "start a
-  feature for X"). A repo on git-workflow uses git-workflow. It covers branch
-  names and validation, the transactional release and hotfix finish, default
-  merge messages, commit identity, and releases that publish in tiers.
+  A GitFlow workflow for branches and releases, for a repository whose AGENTS.md
+  names gitflow: start and finish a feature, bugfix, release or hotfix, bump the
+  version on the release branch, tag `vX.Y.Z`, merge into develop and main, and
+  publish. Use it even when the person does not say "gitflow" ("cut a release",
+  "ship 2.1.0", "merge this to main", "tag the version", "start a feature for
+  X"). A repository on git-workflow uses git-workflow. It covers branch names
+  and validation, the transactional release and hotfix finish, default merge
+  messages, commit identity, and releases that publish in tiers.
 ---
 
 # GitFlow
@@ -17,15 +17,15 @@ This skill follows the [`gitflow-vscode`](https://github.com/JorgeCostaMacia/git
 
 ## Before following it
 
-- The repo's `AGENTS.md` names `gitflow`. When it names another workflow, follow that one and say so. When it names none, ask the person which workflow the repo follows.
+- The repository's `AGENTS.md` names `gitflow`. When it names another workflow, follow that one and say so. When it names none, ask the person which workflow the repository follows.
 - The main branch is `main`, or `master` where that is the one that exists.
 
 ## Branch model
 
 | Type | Branch | Starts from | Merges into | Tag |
 | --- | --- | --- | --- | --- |
-| Feature | `feature/<name>-<timestamp>` | develop | develop | none |
-| Bugfix | `bugfix/<name>-<timestamp>` | develop | develop | none |
+| Feature | `feature/<name>-<ts>` | develop | develop | none |
+| Bugfix | `bugfix/<name>-<ts>` | develop | develop | none |
 | Release | `release/<version>` | develop | develop and main | `v<version>` |
 | Hotfix | `hotfix/<version>` | main | develop and main | `v<version>` |
 
@@ -37,7 +37,7 @@ This skill follows the [`gitflow-vscode`](https://github.com/JorgeCostaMacia/git
 Reject a value that is not valid. Do not correct it.
 
 - **Name** of a feature or bugfix: a lowercase letter or digit first, then lowercase letters, digits and `. _ - /`. Uppercase letters, spaces and accents are not valid.
-- **Version** of a release or hotfix: strict SemVer with three parts (`1.0.0`, optionally `1.0.0-rc1`). The version bump goes on the `release/<version>` branch, not after the merge.
+- **Version** of a release or hotfix: strict SemVer with three parts (`1.0.0`, optionally `1.0.0-rc.1`). The version bump goes on the `release/<version>` branch, not after the merge.
 - **Tag:** `v` and the version (`2.0.4` gives `v2.0.4`). Always an annotated tag, created with `--cleanup=verbatim`. Without it, git removes the lines that start with `#` (the Markdown headings) as comments.
 - If the tag already exists, locally or on origin, someone already used that version. Choose another version. Never use a version again.
 
@@ -98,4 +98,4 @@ Commit with the identity that git already has. Do not set one in the command. If
 Sometimes a release cannot fit in one `release/<version>` branch. When packages depend on each other through a package registry, a dependent can only build against a version that is already published. So a set of packages in tiers (for example tier0, then tier1, then the top) must publish in separate pushes. Each tier must be indexed on the registry before the next tier references it, and one release branch cannot span that time.
 
 > [!IMPORTANT]
-> When this happens, tell the person before you continue, and agree the plan with them. Never change to merges from `develop` to `main` for each tier without telling them. When the release is done in phases, the final tag still goes on `main` at the end, as a normal annotated tag with an atomic push.
+> When this happens, tell the person before you continue, and agree the plan with them. Never change to merges from `develop` to `main` for each tier without telling them. When you release the tiers one by one, the final tag still goes on `main` at the end, as a normal annotated tag with an atomic push.

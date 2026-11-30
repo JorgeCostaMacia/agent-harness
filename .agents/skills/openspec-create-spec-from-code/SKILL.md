@@ -12,7 +12,7 @@ description: >-
 
 # Specs from existing code
 
-OpenSpec changes are deltas: a change can modify or remove a requirement only if the main specs already hold it. Behavior that existed before the repo used OpenSpec has no spec. Every change over it would then land as new, and the specs would forget what was there. This skill writes that missing starting point for the part the person is about to touch, never the whole repo at once.
+OpenSpec changes are deltas: a change can modify or remove a requirement only if the main specs already hold it. Behavior that existed before the repository used OpenSpec has no spec. Every change over it would then land as new, and the specs would forget what was there. This skill writes that missing starting point for the part the person is about to touch, never the whole repository at once.
 
 The result is what agents will treat as the truth from now on. A spec that describes a bug as intended is worse than no spec. So every sentence must be true for the code and describe something that someone meant.
 
@@ -29,7 +29,7 @@ Read what the person asked:
 
 ## 2. Before reading code
 
-- `openspec --version` answers and the repo has `openspec/`. If not, stop: the repo needs `openspec-setup` first.
+- `openspec --version` answers and the repository has `openspec/`. If not, stop: the repository needs `openspec-setup` first.
 - Read `openspec/config.yaml` and `openspec instructions specs`: the context, the schema's spec rules and any `rules.specs` of the config apply to everything written here.
 - `openspec list --specs`: when a spec already covers part of the scope, extend it instead of creating another.
 - Name each capability after a lasting business concept in kebab-case (`order-refunds`), never after a class, a table or a folder. When the scope holds unrelated concepts, propose splitting it.

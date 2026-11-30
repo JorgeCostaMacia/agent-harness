@@ -6,8 +6,9 @@ description: >-
   plan (an OpenSpec change or a plan file), get the test list approved before
   any code, work test first with the expected value from the plan, stop and ask
   at the points that need a person, and end the phase with its checks, its
-  commit, its pull request and a stop. Archive the plan with the last phase.
-  Use when the person asks to implement, continue or finish a planned change.
+  commit, its pull request and a stop. Close the plan with the last phase:
+  archive an OpenSpec change, or set a plan file to `done`. Use when the person
+  asks to implement, continue or finish a planned change.
 ---
 
 # Implement a plan phase
@@ -23,7 +24,7 @@ One run implements one phase. The next phase starts when the person asks for it,
 ## 2. The branch
 
 - **Phase 1:** continue on the branch where `create-plan` wrote the plan. The plan goes in the commit of this phase.
-- **Later phases:** the pull request of the previous phase is merged. Create a new branch from the base branch, as the repo's `AGENTS.md` workflow says (a `feature/…` branch from `develop` in `git-workflow`). If that pull request is not merged yet, stop and tell the person.
+- **Later phases:** the pull request of the previous phase is merged. Create a new branch from the base branch, as the repository's `AGENTS.md` workflow says (a `feature/…` branch from `develop` in `git-workflow`). If that pull request is not merged yet, stop and tell the person.
 - **Plan file:** in phase 1, set its `status` to `in-progress`.
 
 ## 3. The test list
@@ -32,7 +33,7 @@ List the tests that the phase needs: the name of each test and its level (accept
 
 ## 4. Test first
 
-- Write one failing test, then the least code that makes it pass, then the next test. Follow the repo's testing skills for names, files and levels.
+- Write one failing test, then the least code that makes it pass, then the next test. Follow the repository's testing skills for names, files and levels.
 - If a new type is necessary and no test can compile without it, write that type's whole test file first and see it fail. That counts as one step.
 - Take the expected value of a test from a scenario of the plan. Never take it from a run of the code.
 - Refactor only when the tests pass, and never in the same commit as new behavior.
@@ -49,12 +50,12 @@ Stop and ask the person when one of these happens:
 
 ## 6. End of the phase
 
-1. Run the repo's build, format check and tests, and fix what fails.
+1. Run the repository's build, format check and tests, and fix what fails.
 2. Check off the tasks of the phase in the plan. Add or update `implemented_by` (the same shape as `created_by`: the tool, the model, its version and the reasoning effort) and `last_implementation_at` in its frontmatter, and rewrite its Next step.
 3. **Last phase only:** close the plan before the commit, so the archive goes in the same pull request.
+   - If some phases live in other repositories, check that their pull requests are merged before you archive.
    - **OpenSpec change:** run `openspec validate <change-id> --strict`, then archive the change in the repository that holds it (`openspec archive <change-id> --yes`, or `/openspec-archive-change`).
    - **Plan file:** set its `status` to `done`.
-   - If some phases live in other repositories, someone merges them there first.
-4. Commit as the repo's commit conventions say, with the plan in the commit.
-5. Propose the title of the pull request, with up to two alternatives, and let the person choose. Then open the pull request for the phase as the repo's pull request conventions say, with a link to the story of the plan. After the last phase, tell the person to close the story when that pull request merges: a link in a pull request to `develop` does not close an issue.
+4. Commit as the repository's commit conventions say, with the plan in the commit.
+5. Propose the title of the pull request, with up to two alternatives, and let the person choose. Then open the pull request for the phase as the repository's pull request conventions say, with a link to the story of the plan. After the last phase, tell the person to close the story when that pull request merges: a link in a pull request to `develop` does not close an issue.
 6. Stop. Tell the person what the phase delivered, what you checked, and anything that you decided alone.

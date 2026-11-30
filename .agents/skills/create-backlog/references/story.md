@@ -4,7 +4,7 @@ As <who>, I want <to do something>, so that <what they gain>.
 
 ## Repository
 
-<!-- The code repository, also set as the repo:<name> label in a shared backlog. Remove the section in a repository's own issues. -->
+<!-- The code repository, also set as the `repo:<name>` label in a shared backlog. Remove the section in a repository's own issues. -->
 
 ## Requires
 
