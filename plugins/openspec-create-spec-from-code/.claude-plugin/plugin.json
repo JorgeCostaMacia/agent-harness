@@ -1,6 +1,6 @@
 {
   "name": "openspec-create-spec-from-code",
-  "description": "Write the OpenSpec specs of behavior that already exists in the code, scoped to what is about to change: read-only subagents gather the evidence from code and tests, only behavior that was meant and works goes in, doubtful cases are asked in one round, and likely bugs and drift are reported with a ready /openspec-propose line instead of being specified.",
+  "description": "Write the OpenSpec specs of behavior that already exists in the code, scoped to what is about to change: read-only subagents gather the evidence from code and tests, only behavior that was meant and works goes in, doubtful cases are asked in one round, and likely bugs and drift are reported with a ready /create-plan line instead of being specified.",
   "version": "2.2.0",
   "author": {
     "name": "Jorge Costa Maciá",

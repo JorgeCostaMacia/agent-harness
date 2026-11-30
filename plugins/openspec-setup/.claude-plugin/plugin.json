@@ -1,6 +1,6 @@
 {
   "name": "openspec-setup",
-  "description": "Set up or update OpenSpec in a repository: check the CLI, run openspec init for Claude Code, and write openspec/config.yaml with the house rules on the built-in spec-driven schema (behavior-only specs, decisions and contracts in the design, vertical phases that end in verification, and test-first implementation one phase per pull request).",
+  "description": "Set up or update OpenSpec in a repository: check the CLI, run openspec init for Claude Code with project scope, and write openspec/config.yaml with the repo context and lines that point each artifact to the create-plan and implement-plan-phase skills, on the built-in spec-driven schema.",
   "version": "2.2.0",
   "author": {
     "name": "Jorge Costa Maciá",

@@ -42,23 +42,24 @@ Run `openspec --version`.
 
 **Always `--scope project`.** Without it the CLI installs its skills for the whole machine, not in the repo. Check whether an earlier run did: look for `openspec-*` folders in `~/.agents/skills/` and `~/.claude/skills/`. When they are there, tell the person: those global copies load in every session, of every repo, and can shadow the repo's own. Removing them is their choice.
 
-Either way the repo gets `openspec/specs/`, `openspec/changes/` and the generated skills (`openspec-propose`, `openspec-explore`, `openspec-apply-change`, `openspec-update-change`, `openspec-sync-specs`, `openspec-archive-change`). They run as `/openspec-propose` and the like. The CLI writes them to `.claude/skills/` and may also write a copy to `.agents/skills/`: commit every folder it writes, as it is. `openspec update` regenerates them, so a folder removed by hand comes back.
+Either way the repo gets `openspec/specs/`, `openspec/changes/` and the generated skills (`openspec-propose`, `openspec-explore`, `openspec-apply-change`, `openspec-update-change`, `openspec-sync-specs`, `openspec-archive-change`). People start with `/create-plan` and `/implement-plan-phase`, which work through these generated skills in a repo with OpenSpec. The CLI writes them to `.claude/skills/` and may also write a copy to `.agents/skills/`: commit every folder it writes, as it is. `openspec update` regenerates them, so a folder removed by hand comes back.
 
 When the CLI announces that it collects usage data, tell the person and how its message says to turn it off.
 
 ## 4. The config
 
-Start from [`references/config.yaml`](references/config.yaml).
+Start from [`references/config.yaml`](references/config.yaml). The config holds only what belongs to the repo, its context. The house rules for each artifact live in two skills, `create-plan` and `implement-plan-phase`, and the config points to them. The same skills also plan and implement in repos without OpenSpec, with a plan file. A change to the rules then reaches every repo with a plugin update, and nobody edits each config again.
 
-- **New config:** replace the one `init` wrote. Fill `context` from the repo's `AGENTS.md`. Write what the repo is, its stack, the exact build and test commands, the workflow and the base branch of its pull requests. Summarize; never paste `AGENTS.md` whole. Keep `rules` and `operations` as they are.
-- **Existing config:** bring it up to date with the template without losing what is the repo's own. Compare each rule and guidance line with the template. Replace the lines that the template has rewritten and add the lines that are missing. Keep the rules that the repo added itself. Read the `context` against the repo's `AGENTS.md` and correct what is no longer true (the workflow, the commands). Show the person the difference before writing it.
+- **The two skills must be installed.** Check that the person has the `create-plan` and `implement-plan-phase` plugins. If not, tell them to install them before the first change.
+- **New config:** replace the one `init` wrote. Fill `context` from the repo's `AGENTS.md`. Write what the repo is, what counts as observable behavior there, its stack, the exact build and test commands, the workflow and the base branch of its pull requests. Name the skills that the `AGENTS.md` lists for the code. OpenSpec puts the context in the prompt of every artifact, so the design and the phases follow those skills from the start, not only the code. Summarize; never paste `AGENTS.md` whole. Keep `rules` and `operations` as they are.
+- **Existing config:** bring it up to date with the template, but keep what is the repo's own. Replace the house rules that an older setup copied into the config with the template's lines that point to the skills. Keep the rules that the repo added itself. Read the `context` against the repo's `AGENTS.md` and correct what is no longer true (the workflow, the commands). Show the person the difference before you write it.
 - `schema: spec-driven` stays. A custom schema is a separate decision, taken after several real changes show what the rules cannot do.
 
 ## 5. Tell the repo how to use it
 
 Add this rule to the repo's `AGENTS.md`. If the file has a section of rules that always apply, put it there. If not, add it as a short section near the top.
 
-> **Features go through OpenSpec.** Every `feat` and every breaking change starts with `/openspec-propose`, and a person approves it before any code. `/openspec-apply-change` implements one phase per pull request; the last phase's pull request also runs `/openspec-archive-change`. Fixes, chores and dependency updates do not need a change.
+> **Features start with a plan.** Every `feat` and every breaking change starts with `/create-plan`, which writes an OpenSpec change in this repo, and a person approves it before any code. `/implement-plan-phase` implements one phase per pull request and archives the change with the last phase. Fixes, chores and dependency updates do not need a plan.
 
 ## 6. Check and commit
 

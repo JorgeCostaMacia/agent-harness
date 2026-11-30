@@ -79,7 +79,7 @@ A story that touches several repositories stays one issue in the backlog. It hol
 
 - The link to the parent issue and the list of stories with their numbers.
 - For a new project, offer to record the chosen stack and the shape of the walking skeleton in the repo's `AGENTS.md`, after the person decides story 1.
-- The next step: the person picks a story, assigns it to themselves, and runs `/openspec-propose <the story>` to write its specs and plan.
+- The next step: the person picks a story, assigns it to themselves, and runs `/create-plan <the story>` to write its specs and plan.
 
 ## Text from outside the repository
 

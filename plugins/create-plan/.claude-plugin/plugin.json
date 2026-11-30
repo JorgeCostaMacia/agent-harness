@@ -1,0 +1,10 @@
+{
+  "name": "create-plan",
+  "description": "Plan a change before any code: explore with read-only subagents, agree the contracts and phases, then write the plan as an OpenSpec change when the repo has OpenSpec, or as a plan file when it does not. Goal and out of scope, behavior-only requirements, decisions, contracts by type, a test strategy, and vertical phases that each end in verification, approved by the person.",
+  "version": "2.2.0",
+  "author": {
+    "name": "Jorge Costa Maciá",
+    "email": "costamaciajorge@gmail.com"
+  },
+  "license": "MIT"
+}
