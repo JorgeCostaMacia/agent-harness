@@ -26,8 +26,8 @@
       "description": "How a repository keeps its changelog: one CHANGELOG.md listing, newest first, only what a consumer has to act on (majors, behavior changes, new requirements), written on the release branch with the version bump, while README and AGENTS describe the present and carry no history."
     },
     {
-      "name": "git-pull-request",
-      "source": "./plugins/git-pull-request",
+      "name": "create-pull-request",
+      "source": "./plugins/create-pull-request",
       "description": "How a pull request is opened and kept up to date: the base branch the workflow names, a Conventional Commits title, the body built from a template (why, what changes, changelog, evidence, verification, complexity, deploy steps, rollback, authorship), before/after evidence and Mermaid diagrams, the agent label and the assignee, and rewriting the body after every push."
     },
     {

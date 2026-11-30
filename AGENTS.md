@@ -23,7 +23,7 @@ Read only the one the task needs.
 ## Skills this repo uses
 
 - `gitflow`: branches, releases and tags.
-- `git-commit` and `git-pull-request`: commit messages and pull request bodies.
+- `git-commit` and `create-pull-request`: commit messages and pull request bodies.
 - `changelog`: when a version needs a `CHANGELOG.md` entry.
 - `code-style-md`: the docs and every `SKILL.md` body.
 - `skill-creator`: writing or changing a skill and its `description`.

@@ -1,5 +1,5 @@
 ---
-name: git-pull-request
+name: create-pull-request
 description: >-
   How a pull request is opened and kept up to date: the base branch the
   workflow names, a Conventional Commits title, the body built from a template
