@@ -23,6 +23,16 @@ plugins/<name>/
   README.md                    what it blocks, asks or does, and how to run its tests
 ```
 
+An output-style plugin has no skill either:
+
+```text
+plugins/<name>/
+  .claude-plugin/plugin.json
+  output-styles/<style>.md     frontmatter (name, description, keep-coding-instructions: true) and the style
+```
+
+An output style replaces part of the agent's system prompt. Without `keep-coding-instructions: true` it also drops the agent's software-engineering instructions, so every style in this repo sets it.
+
 ## Rules
 
 - The folder name, the `name` in `plugin.json` and the skill's `name` are the same.
