@@ -18,6 +18,7 @@ Read only the one the task needs.
 | [docs/skills/kinds.md](docs/skills/kinds.md) | Deciding whether a skill is generic or `-dotnet`, its dependencies, and what it may name. |
 | [docs/skills/plugins.md](docs/skills/plugins.md) | Adding or renaming a plugin, a hooks plugin, or registering it in the marketplace and the README. |
 | [docs/skills/code.md](docs/skills/code.md) | A plugin ships code: hook scripts, helpers, their tests. |
+| [docs/skills/outside-input.md](docs/skills/outside-input.md) | A skill reads issues, pull requests or their comments. |
 | [docs/releases.md](docs/releases.md) | Cutting a release or touching a plugin version. |
 
 ## Skills this repo uses
