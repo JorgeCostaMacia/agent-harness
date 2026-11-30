@@ -1120,6 +1120,11 @@ function checkPull({ rest, branch }) {
 }
 
 const SWITCH_OPTIONS = { long: ['--orphan'], short: 'bBcC' };
+
+// An argument of git checkout that is clearly a file, not a branch: ., ./x, ../x, a folder with a trailing /, or
+// a name with an extension (src/a.ts, README.md). A version such as release/1.2 is a branch.
+const isFilePath = (arg) =>
+  arg === '.' || /^\.{1,2}[\\/]|[\\/]$/.test(arg) || /\.[A-Za-z][A-Za-z0-9]*$/.test(posix.basename(arg));
 const CREATES_BRANCH = ['-b', '-B', '-c', '-C', '--create', '--force-create', '--orphan'];
 
 // git switch and git checkout: asks before they discard changes, and records the branch they move to.
@@ -1139,7 +1144,7 @@ function checkSwitch({ sub, rest, state, where }) {
   const dashes = rest.indexOf('--');
   const positionals = (dashes >= 0 ? rest.slice(0, dashes) : rest).filter((a) => a === '-' || !a.startsWith('-'));
   // git checkout <ref> <paths> and git checkout -- <paths> overwrite files; they do not switch.
-  if (sub === 'checkout' && (dashes >= 0 || positionals.length > 1 || positionals.includes('.'))) {
+  if (sub === 'checkout' && (dashes >= 0 || positionals.length > 1 || positionals.some(isFilePath))) {
     return ask(DISCARDS_CHANGES);
   }
   let target = positionals[0];

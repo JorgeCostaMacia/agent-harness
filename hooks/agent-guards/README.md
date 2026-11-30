@@ -56,7 +56,7 @@ A name that ends in `.example`, `.sample`, `.template`, `.dist` or `.pub` is not
 - `Invoke-WebRequest` or `Invoke-RestMethod` with `-Body`, `-InFile`, `-Form` or a POST, PUT or PATCH method, also as a prefix (`-Meth`) or as `-Name:value`.
 - `scp` or `rsync` to a remote host, `nc`, `ncat` or `socat`, and `gh gist create`.
 - `gh api` writes: POST, PUT, PATCH or DELETE, or fields without a method. A GraphQL query without a mutation does not ask, and neither does a POST to `repos/…/issues/<n>/sub_issues`, which links a sub-issue as `create-backlog` does after the person approved the backlog.
-- Discarding work: `git reset --hard`, `git clean -f`, `git checkout -- …`, `git checkout <ref> <paths>`, `git checkout .`, `git checkout -f`, `git switch -f` or `--discard-changes`, `git restore` without `--staged`, `git stash drop` and `git stash clear`.
+- Discarding work: `git reset --hard`, `git clean -f`, `git checkout -- …`, `git checkout <ref> <paths>`, `git checkout .`, `git checkout src/a.ts` (a name with an extension, `./x` or `x/`), `git checkout -f`, `git switch -f` or `--discard-changes`, `git restore` without `--staged`, `git stash drop` and `git stash clear`.
 - Recursive deletes, with or without force: `rm -r` or `rm -rf`, `Remove-Item -Recurse` in any prefix (`ri x -r`), `rmdir /s`, `del /s`, `find -delete` and `find -exec rm -r`.
 - `git config --global` or `--system`, `gh auth switch`, `gh pr merge` and `gh release delete`.
 

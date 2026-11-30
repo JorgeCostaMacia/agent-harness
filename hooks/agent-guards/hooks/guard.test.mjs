@@ -357,6 +357,22 @@ describe('more git rules', () => {
       assert.equal(decisionOf(command), 'allow', command);
     }
   });
+  it('asks before a checkout of one file, which discards its changes', () => {
+    for (const command of ['git checkout src/a.ts', 'git checkout README.md', 'git checkout ./src', 'git checkout src/']) {
+      assert.equal(decisionOf(command), 'ask', command);
+    }
+    for (const command of [
+      'git checkout develop',
+      'git checkout feature/x-202611301200',
+      'git checkout release/1.2',
+      'git checkout v1.0.0-beta',
+      'git checkout -b fix/readme',
+      'git checkout HEAD~1',
+      'git checkout -',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
   it('reads a checkout with paths as a file checkout, not a switch', () => {
     assert.equal(decisionOf('git checkout develop README.md'), 'ask');
     assert.equal(decisionOf('git checkout develop -- README.md'), 'ask');
