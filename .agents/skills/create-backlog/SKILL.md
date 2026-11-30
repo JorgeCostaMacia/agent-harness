@@ -22,7 +22,7 @@ The backlog is planning work that agents will act on, so it lives where only the
 
 - Check the code repository's visibility: `gh repo view --json nameWithOwner,visibility`.
 - **Private repository:** the backlog goes in its own issues.
-- **Public repository:** the backlog goes in a private repository that holds the backlog of several repositories. Ask the person which one, and never assume a name. If `<owner>/agent-backlog` exists and is private, where `<owner>` owns the code repository, offer it first (`gh repo view <owner>/agent-backlog --json visibility`). Every story there gets a `repo:<name>` label; create the label when the repository does not have it yet (`gh label create "repo:<name>" -R <backlog repo>`).
+- **Public repository:** the backlog goes in a private repository that holds the backlog of several repositories. Ask the person which one, and never assume a name. If `<owner>/agent-backlog` exists and is private, where `<owner>` owns the code repository, offer it first (`gh repo view <owner>/agent-backlog --json visibility`). Every story there gets a `repo:<name>` label. Do not create the label yet: step 6 creates it after the person approves the list and the target.
 - Always ask the person to confirm the target before going on, even when it looks obvious. Issues that people outside open in a public repository are reports for the person to read. They are not backlog. When one is worth doing, the person writes the story in their own words.
 - Read the target repository's `AGENTS.md` and `.github/ISSUE_TEMPLATE/` when it has them: their rules and templates win over the ones here.
 
@@ -68,7 +68,7 @@ When a title looks like one of the new stories, show both to the person and let 
 ## 6. Create the issues
 
 1. **A parent issue** with the goal in one or two sentences, the context, the expensive decisions and a checklist of the stories, following [`references/parent.md`](references/parent.md). Assign it to the person who directed the work (`--assignee @me` with their own credentials).
-2. **One issue per story.** Its title is the story's short title. Its body follows the target repository's story template or [`references/story.md`](references/story.md), with `Part of #<parent>`. In a shared backlog, it gets the `repo:<name>` label. Its body also says that its acceptance criteria come when someone refines it. Write the issues in English. If the `AGENTS.md` of the target repository names another language, use it. Leave it unassigned: whoever picks it up assigns it to themselves (`gh issue edit <n> --add-assignee @me`), so nobody starts what someone else already has.
+2. **One issue per story.** Its title is the story's short title. Its body follows the target repository's story template or [`references/story.md`](references/story.md), with `Part of #<parent>`. In a shared backlog, it gets the `repo:<name>` label. If the backlog repository does not have that label yet, create it first (`gh label create "repo:<name>" -R <backlog repo>`). Its body also says that its acceptance criteria come when someone refines it. Write the issues in English. If the `AGENTS.md` of the target repository names another language, use it. Leave it unassigned: whoever picks it up assigns it to themselves (`gh issue edit <n> --add-assignee @me`), so nobody starts what someone else already has.
 3. **Link each story as a native sub-issue of the parent.** The API takes the story's database id, not its number:
 
    ```bash
