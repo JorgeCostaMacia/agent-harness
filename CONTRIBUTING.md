@@ -8,7 +8,7 @@ A skill about how code is written (a principle, a stack, a library) goes to [cod
 
 1. Create `.agents/skills/<name>/SKILL.md`, with a `references/` folder if it needs one: [docs/skills/plugins.md](docs/skills/plugins.md).
 2. Write the frontmatter: [docs/skills/frontmatter.md](docs/skills/frontmatter.md).
-3. Add its path to the `skills` of the plugin of its topic in `.claude-plugin/marketplace.json`. Add its row to the README table of that plugin, with the same description as its frontmatter.
+3. Add its path to the `skills` of the plugin of its topic in `.claude-plugin/marketplace.json`. Add its row to the README table of that plugin: one short sentence that says when to use it.
 
 ## Add hooks, an output style or other code
 

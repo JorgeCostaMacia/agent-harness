@@ -35,7 +35,7 @@ The plugins are `git`, `planning`, `writing`, `agent-guards` and `simplified-tec
 - **The folder name and the skill's `name` are the same.**
 - **A file that a skill links to lives inside its own folder**, with a relative link (`references/template.md`). Never link into the folder of another skill: a skill must make sense alone.
 - **Hooks and output styles get a plugin of their own,** because people turn them on and off apart from the skills.
-- **The README lists every plugin and every skill,** with the same descriptions as the marketplace and the skills' frontmatter.
+- **The README lists every plugin and every skill.** A plugin has the description of its marketplace entry. A skill has one short sentence that says when to use it ("You want to…"). Its frontmatter holds the full description that the agent reads.
 
 ## Why
 
