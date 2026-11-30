@@ -81,7 +81,7 @@ Node.js on the `PATH`. The script has no dependencies.
 
 ## How it works
 
-`hooks/hooks.json` registers one `PreToolUse` hook that runs `hooks/guard.mjs`; the folder `hooks/agent-guards/` is the plugin root. The script reads the call on stdin, decides, and writes the decision. If the script itself fails, it lets the call through and says so.
+`hooks/hooks.json` registers one `PreToolUse` hook that runs `hooks/guard.mjs`; the folder `hooks/agent-guards/` is the plugin root. The script reads the call on stdin, decides, and writes the decision. Claude Code stops the hook after 10 seconds. If the script itself fails, it lets the call through and says so.
 
 ## Tests
 
