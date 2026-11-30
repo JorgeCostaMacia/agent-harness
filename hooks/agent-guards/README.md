@@ -73,7 +73,7 @@ It follows `cd`, `pushd`, `popd` and `Set-Location`, `git -C`, `--git-dir`, `--w
 
 ## Limits
 
-The guard reads commands, so it catches the usual ways to do something, not every way. For a script written to a file and run later, it checks only the name. It does not know the value of a variable or of a substitution. It is one layer. The sandbox of Claude Code, which limits files and network for every process, the branch protections and the permission prompts are the others.
+The guard reads commands, so it catches the usual ways to do something, not every way. For a script written to a file and run later, it checks only the name. It does not know the value of a variable or of a substitution. It denies a command that nests more than 50 levels of `( )`, `$( )`, backticks or shells: no ordinary command does, and reading it would need too much stack. It is one layer. The sandbox of Claude Code, which limits files and network for every process, the branch protections and the permission prompts are the others.
 
 ## Requirements
 

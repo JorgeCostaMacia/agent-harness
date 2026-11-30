@@ -271,16 +271,33 @@ const ESCAPES = { bash: '\\', powershell: '`', cmd: '^' };
 
 const newSegment = (piped) => ({ words: [], redirects: [], heredocs: [], piped });
 
-export function parse(command, dialect = 'bash') {
-  return new Lexer(command, dialect).list(null);
+// How deep ( ), $( ), backticks and the shells that run code may nest. Deeper, the guard denies the call: it would
+// need too much stack to read it, and no ordinary command nests that deep.
+const MAX_DEPTH = 50;
+const TOO_DEEP = `The command nests more than ${MAX_DEPTH} levels of ( ), $( ) or shells. Write it with less nesting.`;
+
+class TooDeep extends Error {}
+
+export function parse(command, dialect = 'bash', depth = 0) {
+  return new Lexer(command, dialect, depth).list(null);
 }
 
 class Lexer {
-  constructor(src, dialect) {
+  constructor(src, dialect, depth = 0) {
     this.src = src;
     this.i = 0;
+    this.depth = depth;
     this.dialect = ESCAPES[dialect] ? dialect : 'bash';
     this.escape = ESCAPES[this.dialect];
+  }
+
+  // Reads the commands up to the closing parenthesis, one level deeper.
+  nested() {
+    if (this.depth >= MAX_DEPTH) throw new TooDeep();
+    this.depth++;
+    const segments = this.list(')');
+    this.depth--;
+    return segments;
   }
 
   // Reads segments up to the closing parenthesis (consumed) when closer is ')', or to the end.
@@ -311,7 +328,7 @@ class Lexer {
     const nest = (kind, skip) => {
       start();
       this.i += skip;
-      word.subs.push({ kind, segments: this.list(')') });
+      word.subs.push({ kind, segments: this.nested() });
       word.text += SUBST;
     };
     while (this.i < src.length) {
@@ -470,7 +487,7 @@ class Lexer {
         this.i += 2;
       } else if (this.dialect !== 'cmd' && c === '$' && next === '(') {
         this.i += 2;
-        word.subs.push({ kind: 'subst', segments: this.list(')') });
+        word.subs.push({ kind: 'subst', segments: this.nested() });
         word.text += SUBST;
       } else if (this.dialect === 'bash' && c === '`') {
         this.i++;
@@ -489,7 +506,8 @@ class Lexer {
     while (end < src.length && src[end] !== '`') end += src[end] === '\\' ? 2 : 1;
     const inner = src.slice(this.i, end).replace(/\\([`\\$])/g, '$1');
     this.i = end + 1;
-    return { kind: 'subst', segments: parse(inner, 'bash') };
+    if (this.depth >= MAX_DEPTH) throw new TooDeep();
+    return { kind: 'subst', segments: parse(inner, 'bash', this.depth + 1) };
   }
 
   // PowerShell's @' … '@ and @" … "@: the text up to the closing line, expanded only in the double-quoted form.
@@ -501,7 +519,7 @@ class Lexer {
     const body = src.slice(from, end).replace(/\r$/, '');
     this.i = Math.min(src.length, end + 3);
     word.text += body;
-    if (quote === '"') word.subs.push(...expansions(body, 'powershell'));
+    if (quote === '"') word.subs.push(...expansions(body, 'powershell', this.depth));
   }
 
   // PowerShell's ${name} and @{ hashtable }: kept as literal text, up to the matching brace.
@@ -558,15 +576,15 @@ class Lexer {
         lines.push(line);
       }
       const body = lines.join('\n');
-      segment.heredocs.push({ body, subs: quoted ? [] : expansions(body, 'bash') });
+      segment.heredocs.push({ body, subs: quoted ? [] : expansions(body, 'bash', this.depth) });
     }
   }
 }
 
 // The substitutions in a text that the shell expands, as in an unquoted heredoc or a PowerShell @" "@ string.
-function expansions(text, dialect) {
+function expansions(text, dialect, depth) {
   const word = { text: '', subs: [] };
-  new Lexer(text, dialect).readDouble(word, null);
+  new Lexer(text, dialect, depth).readDouble(word, null);
   return word.subs;
 }
 
@@ -839,16 +857,17 @@ function checkInterpreter(ctx) {
   const program = shellProgram(ctx.command, ctx.words) ?? scriptProgram(ctx.command, ctx.words);
   if (!program) return null;
   if (program.encoded) return deny('An encoded command hides the code it runs. Pass the code as text with -Command.');
-  const runs =[...(program.words ?? []), ...(program.file ? [program.file] : [])];
+  const runs = [...(program.words ?? []), ...(program.file ? [program.file] : [])];
   const runsDownload = runs.some((w) => callsDownload(w.text) || w.subs.some((sub) => containsDownload(sub.segments)));
   if (runsDownload || (program.stdin && ctx.input.download)) return deny(DOWNLOAD_RUN);
   if (program.language) return checkCode(program.language, program.words);
   if (!program.dialect) return null;
-  if (program.code !== undefined) return evaluate(parse(program.code, program.dialect), ctx.state.clone());
+  const inner = ctx.state.deeper();
+  if (program.code !== undefined) return evaluate(parse(program.code, program.dialect, inner.depth), inner);
   if (!program.stdin) return null;
   let result = null;
   for (const body of ctx.input.bodies) {
-    result = merge(result, evaluate(parse(body, program.dialect), ctx.state.clone()));
+    result = merge(result, evaluate(parse(body, program.dialect, inner.depth), inner.clone()));
   }
   return result;
 }
@@ -1519,7 +1538,7 @@ function evaluate(segments, state, input = null) {
     }
     for (const sub of subsOf(segment)) {
       const output = sub.kind === 'output' ? { download: (piped && feed.download) || segmentDownloads(segment) } : null;
-      result = merge(result, evaluate(sub.segments, state.clone(), output));
+      result = merge(result, evaluate(sub.segments, state.deeper(), output));
       if (result?.decision === 'deny') return result;
     }
     result = merge(result, checkSegment(segment, state, feed, piped));
@@ -1540,6 +1559,14 @@ class State {
     // Per location, a function that gives the branch checked out after the switches so far, and the one before.
     this.branches = new Map();
     this.previousBranches = new Map();
+    // How deep the commands being read are nested in ( ), $( ) and shells.
+    this.depth = 0;
+  }
+
+  // A copy for the commands one level deeper.
+  deeper() {
+    if (this.depth >= MAX_DEPTH) throw new TooDeep();
+    return Object.assign(this.clone(), { depth: this.depth + 1 });
   }
 
   clone() {
@@ -1641,7 +1668,13 @@ function folderArgument(args) {
 }
 
 export function checkCommand(command, currentBranch, dialect = 'bash') {
-  return evaluate(parse(command, dialect), new State(currentBranch));
+  try {
+    return evaluate(parse(command, dialect), new State(currentBranch));
+  } catch (error) {
+    // Too deep to read, by the count or for the stack: deny rather than fail open.
+    if (error instanceof TooDeep || error instanceof RangeError) return deny(TOO_DEEP);
+    throw error;
+  }
 }
 
 // Permission modes in which an "ask" would not reach the person, so it would run unseen.
