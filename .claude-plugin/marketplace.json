@@ -36,6 +36,11 @@
       "description": "Set up or update OpenSpec in a repository: check the CLI, run openspec init for Claude Code, and write openspec/config.yaml with the house rules on the built-in spec-driven schema (behavior-only specs, decisions and contracts in the design, vertical phases that end in verification, and test-first implementation one phase per pull request)."
     },
     {
+      "name": "openspec-create-spec-from-code",
+      "source": "./plugins/openspec-create-spec-from-code",
+      "description": "Write the OpenSpec specs of behavior that already exists in the code, scoped to what is about to change: read-only subagents gather the evidence from code and tests, only behavior that was meant and works goes in, doubtful cases are asked in one round, and likely bugs and drift are reported with a ready /opsx:propose line instead of being specified."
+    },
+    {
       "name": "code-style-md",
       "source": "./plugins/code-style-md",
       "description": "How Markdown is written in every repository, whatever the stack and its tools: one paragraph per line, never wrapped by hand and with no forced breaks; no trailing whitespace; code spans for everything literal and bold kept rare; fenced code blocks with their language and commands without a prompt; relative links inside the repo; small tables for comparisons only; sentence-case headings, alerts, Mermaid diagrams, and HTML only where Markdown cannot; and reflowing an existing repo once."
