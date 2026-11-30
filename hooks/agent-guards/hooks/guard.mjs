@@ -48,6 +48,10 @@ const commandName = (text) =>
     .toLowerCase()
     .replace(/\.(exe|cmd|bat)$/, '');
 
+// The entry of a table for a command name, or undefined. Only the table's own keys count: a command named
+// constructor or toString must not find what every object inherits.
+const own = (table, key) => (Object.hasOwn(table, key) ? table[key] : undefined);
+
 // True when token is a PowerShell parameter name or an unambiguous prefix of it, at least min characters long.
 const isParam = (token, name, min = 2) => token.length >= min && name.startsWith(token.toLowerCase());
 
@@ -700,7 +704,7 @@ function unwrap(words) {
       rest = rest.slice(1);
       continue;
     }
-    if (!(name in WRAPPER_VALUES)) return { words: rest, env };
+    if (!Object.hasOwn(WRAPPER_VALUES, name)) return { words: rest, env };
     if (name === 'command' && /^-[vV]/.test(rest[1]?.text ?? '')) return { words: [], env };
     const values = WRAPPER_VALUES[name];
     let i = 1;
@@ -804,7 +808,7 @@ function pwshParameter(token) {
   const match = /^(?:--?|\/)([a-z]+)$/i.exec(token);
   if (!match) return null;
   const name = match[1].toLowerCase();
-  if (PWSH_ALIASES[name]) return PWSH_ALIASES[name];
+  if (Object.hasOwn(PWSH_ALIASES, name)) return PWSH_ALIASES[name];
   return PWSH_PARAMETERS.find(([full, min]) => name.startsWith(min) && full.startsWith(name))?.[0] ?? null;
 }
 
@@ -842,7 +846,7 @@ function shellProgram(command, words) {
     const fromPipe = rest.every((w) => PIPELINE_ITEM.test(w.text));
     return fromPipe ? { dialect: 'powershell', stdin: true } : code('powershell', rest);
   }
-  const dialect = SHELLS[command];
+  const dialect = own(SHELLS, command);
   if (!dialect) return null;
   if (dialect === 'powershell') return pwshProgram(args);
   if (dialect === 'cmd') {
@@ -878,7 +882,7 @@ const interpreterName = (command) =>
 function scriptProgram(command, words) {
   const name = interpreterName(command);
   if (name === 'source' || name === '.') return words[1] ? { file: words[1] } : null;
-  const spec = INTERPRETERS[name];
+  const spec = own(INTERPRETERS, name);
   if (!spec) return null;
   const args = words.slice(1);
   for (let i = 0; i < args.length; i++) {
@@ -1288,7 +1292,7 @@ const MANAGER_VALUED = {
 const NODE_MANAGERS = ['npm', 'pnpm', 'yarn', 'bun'];
 
 function subcommands(command, args) {
-  const valued = MANAGER_VALUED[command] ?? [];
+  const valued = own(MANAGER_VALUED, command) ?? [];
   return args.filter((arg, i) => !arg.startsWith('-') && !valued.includes(args[i - 1])).map((a) => a.toLowerCase());
 }
 
@@ -1345,7 +1349,7 @@ const LOADS_FILE = ['--env-file', '--kubeconfig'];
 // of a copy, the values of text options, and the files that --env-file and the like only load.
 function readArguments(command, args) {
   const identity = command === 'scp' || command === 'sftp';
-  let kept = withoutTextValues(args, TEXT_SHORT_OPTIONS[command]).filter(
+  let kept = withoutTextValues(args, own(TEXT_SHORT_OPTIONS, command)).filter(
     (arg, i, list) =>
       !LOADS_FILE.includes(list[i - 1]) &&
       !(arg.includes('=') && LOADS_FILE.includes(arg.split('=')[0])) &&

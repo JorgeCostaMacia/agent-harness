@@ -1176,6 +1176,15 @@ describe('wrappers', () => {
     const encoded = Buffer.from('git push origin main', 'utf16le').toString('base64');
     assert.equal(ps(`powershell -NoProfile -EncodedCommand ${encoded}`), 'deny');
   });
+  it('does not break on a command named like what every object inherits', () => {
+    for (const name of ['constructor', 'toString', 'hasOwnProperty', '__proto__', 'valueOf']) {
+      for (const command of [`${name} -x a; git push --force`, `${name} x; git push --force`, `pwsh -${name} -c x`]) {
+        assert.doesNotThrow(() => decisionOf(command), command);
+      }
+      assert.equal(decisionOf(`${name} -x a; git push --force`), 'deny', name);
+      assert.equal(decisionOf(`${name} -x publish`), 'allow', name);
+    }
+  });
   it('lets ordinary uses through', () => {
     for (const command of [
       'command -v git',
