@@ -947,6 +947,46 @@ describe('credentials', () => {
       assert.equal(ps(command), 'deny', command);
     }
   });
+  it('denies printing a variable that holds a token, a password or a key', () => {
+    for (const command of [
+      'echo $GITHUB_TOKEN',
+      'echo "token: ${GH_TOKEN}"',
+      'printf "%s" "$NPM_TOKEN"',
+      'printenv GH_TOKEN',
+      'echo $DB_PASSWORD',
+      'echo $OPENAI_API_KEY',
+      'echo $AZURE_CLIENT_SECRET',
+      'echo $SSH_PRIVATE_KEY',
+      'echo %GH_TOKEN%',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    for (const command of [
+      '$env:GH_TOKEN',
+      'Write-Output $env:GITHUB_TOKEN',
+      'Write-Host "t=$env:NPM_TOKEN"',
+      'Get-Item env:GH_TOKEN',
+      'gci Env:\\GH_TOKEN',
+      "[Environment]::GetEnvironmentVariable('GH_TOKEN')",
+    ]) {
+      assert.equal(ps(command), 'deny', command);
+    }
+    for (const command of [
+      'echo $PATH',
+      'echo "$HOME/x"',
+      'printenv PATH',
+      'curl -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/user',
+      'test -n "$GH_TOKEN" && echo set',
+      '[ -z "$NPM_TOKEN" ] || npm whoami',
+      'echo "TOKEN is set"',
+      'export GH_TOKEN=$(cat token.txt)',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+    for (const command of ['$env:PATH', "$env:GH_TOKEN = 'x'", 'Get-Item env:PATH']) {
+      assert.equal(ps(command), 'allow', command);
+    }
+  });
   it('lets through setting a variable or printing one by name', () => {
     for (const command of [
       'export FOO=bar',

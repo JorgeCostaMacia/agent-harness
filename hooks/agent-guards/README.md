@@ -44,6 +44,7 @@ The guard reads git options as git does: any unique prefix of a long option (`--
 - `dotnet user-secrets list`, which prints the secrets of a project.
 - The `Read` tool on a secret file, and the `Grep` tool on a secret file, folder or glob.
 - Printing the whole environment: `env` or `printenv` without a name, `export` or `export -p`, `set` without arguments, `declare -p` or `-x`, `Get-ChildItem env:` and `[Environment]::GetEnvironmentVariables()`.
+- Printing a variable whose name holds `TOKEN`, `SECRET`, `PASSWORD`, `API_KEY`, `PRIVATE_KEY` or `CREDENTIAL`: `echo $GH_TOKEN`, `printenv GH_TOKEN`, `$env:GH_TOKEN`, `Get-Item env:GH_TOKEN`. A command that only uses it, such as `curl -H "Authorization: Bearer $GH_TOKEN"`, stays allowed.
 
 A command that names a secret file but does not print it stays allowed: `ls`, `test`, `[`, `touch`, `echo`, `chmod`, `rm`, `ssh`, `Test-Path`, `Get-Item`, `New-Item`, `Set-Content`, `git status`, `git check-ignore`, `git rm`, and an `--env-file` or `--kubeconfig` option. These are not files it reads: the search pattern of `grep`, `rg` and `git grep`, the text of `git log --grep`, `-S` and `-G`, the value of a text option (`--title`, `--body`, `--message`, `--notes`, and `-t` or `-b` of `gh`), an `--exclude` or `--test-name-pattern` value, a git pathspec that excludes files (`':!*.pem'`), and the destination of a copy. So `cp .env.example .env` and `git grep -n .env` are allowed. A folder such as `.ssh/` counts only in a word that can be a path, not in free text with spaces.
 

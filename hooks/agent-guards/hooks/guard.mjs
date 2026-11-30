@@ -1472,7 +1472,34 @@ function checkEnvironment({ command, texts }) {
     (['declare', 'typeset'].includes(command) && args.every((a) => /^-[px]+$/.test(a))) ||
     args.some((a) => /^env:[\\/]?\*?$/i.test(a)) ||
     texts.some((t) => /getenvironmentvariables\(/i.test(t));
-  return dumps ? deny(DUMPS_ENVIRONMENT) : null;
+  if (dumps) return deny(DUMPS_ENVIRONMENT);
+  return printsSecretVariable(command, texts) ? deny(PRINTS_SECRET_VARIABLE) : null;
+}
+
+const PRINTS_SECRET_VARIABLE =
+  'This prints a variable that holds a token, a password or a key. Commands that need it read it on their own.';
+// A variable that holds a secret, by its name: GITHUB_TOKEN, NPM_TOKEN, DB_PASSWORD, OPENAI_API_KEY.
+const isSecretVariable = (name) => /TOKEN|SECRET|PASSWORD|API_KEY|PRIVATE_KEY|CREDENTIAL/i.test(name);
+const PRINTERS = new Set(['echo', 'printf', 'print', 'write-output', 'write', 'write-host', 'out-host']);
+const READS_ENV_DRIVE = new Set(['get-childitem', 'gci', 'dir', 'ls', 'get-item', 'gi', 'get-content', 'gc', 'cat']);
+
+// The variables a word expands: $NAME, ${NAME}, $env:NAME, ${env:NAME} and %NAME%.
+const variablesIn = (text) =>
+  [...text.matchAll(/\$\{?(?:env:)?([A-Za-z_]\w*)|%([A-Za-z_]\w*)%/gi)].map((m) => m[1] ?? m[2]);
+
+// echo $GH_TOKEN, printenv GH_TOKEN, Get-Item env:GH_TOKEN, a bare $env:GH_TOKEN (PowerShell prints it) and
+// [Environment]::GetEnvironmentVariable('GH_TOKEN') print a secret. curl -H "token $GH_TOKEN" only uses it.
+function printsSecretVariable(command, texts) {
+  const args = texts.slice(1);
+  const drive = (arg) => /^env:[\\/]?(\w+)$/i.exec(arg)?.[1] ?? '';
+  const call = texts.map((t) => /getenvironmentvariable\(\s*["']?(\w+)/i.exec(t)?.[1] ?? '');
+  return (
+    (PRINTERS.has(command) && args.some((a) => variablesIn(a).some(isSecretVariable))) ||
+    (command === 'printenv' && args.some(isSecretVariable)) ||
+    (READS_ENV_DRIVE.has(command) && args.some((a) => isSecretVariable(drive(a)))) ||
+    variablesIn(texts[0]).some(isSecretVariable) ||
+    call.some(isSecretVariable)
+  );
 }
 
 // ---------------------------------------------------------------------------------------------------------------
