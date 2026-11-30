@@ -27,8 +27,11 @@ const CREDENTIAL_PATHS = [
   '.azure/',
   '.ssh/',
 ];
-// curl's short flags are case-sensitive: -F and -T upload, while -f (fail) and -t (telnet option) do not.
-const UPLOAD_SHORT_FLAGS = new Set(['-d', '-F', '-T']);
+// curl's short flags are case-sensitive: -d, -F and -T upload, while -f (fail) and -t (telnet option) do not.
+// Short flags join (-sd x, -dx): a flag that takes a value ends the group.
+const UPLOAD_LETTERS = new Set(['d', 'F', 'T']);
+const CURL_VALUED_LETTERS = new Set('AbcCDeEHKmoPQrtuUwxXyYz'.split(''));
+const WRITE_METHODS = /^(post|put|patch)$/i;
 const UPLOAD_LONG_FLAGS = new Set([
   '--data',
   '--data-raw',
@@ -57,21 +60,44 @@ export function isSecretPath(path) {
 // A command that sends data out of the machine: an upload with curl, wget or PowerShell, a copy to a remote host,
 // or a raw socket.
 function sendsDataOut(command, args) {
-  const lower = args.map((a) => a.toLowerCase());
-  if (['curl', 'wget'].includes(command)) {
-    return args.some(
-      (a) =>
-        UPLOAD_SHORT_FLAGS.has(a) ||
-        UPLOAD_LONG_FLAGS.has(a.toLowerCase().split('=')[0]) ||
-        /^--method=(post|put|patch)$/i.test(a),
-    );
-  }
-  if (['iwr', 'irm', 'invoke-webrequest', 'invoke-restmethod'].includes(command)) {
-    const method = lower[lower.indexOf('-method') + 1];
-    return lower.includes('-body') || lower.includes('-infile') || ['post', 'put', 'patch'].includes(method);
-  }
+  if (command === 'curl' || command === 'wget') return uploadsWithCurl(args, command === 'curl');
+  if (['iwr', 'irm', 'invoke-webrequest', 'invoke-restmethod'].includes(command)) return uploadsWithPowerShell(args);
   if (['scp', 'rsync'].includes(command)) return args.some((a) => /^[^/\\]*@?[^/\\:]+:/.test(a) && !/^[a-z]:/i.test(a));
   return ['nc', 'ncat', 'netcat', 'socat'].includes(command);
+}
+
+// curl and wget: an upload flag, or a POST, PUT or PATCH method. wget's short flags upload nothing.
+function uploadsWithCurl(args, shortFlags) {
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg.startsWith('--')) {
+      const eq = arg.indexOf('=');
+      const name = (eq > 0 ? arg.slice(0, eq) : arg).toLowerCase();
+      if (UPLOAD_LONG_FLAGS.has(name)) return true;
+      if ((name === '--request' || name === '--method') && WRITE_METHODS.test(eq > 0 ? arg.slice(eq + 1) : args[i + 1])) {
+        return true;
+      }
+    } else if (shortFlags && /^-[A-Za-z]/.test(arg)) {
+      for (let j = 1; j < arg.length; j++) {
+        if (UPLOAD_LETTERS.has(arg[j])) return true;
+        if (arg[j] === 'X' && WRITE_METHODS.test(arg.slice(j + 1) || (args[i + 1] ?? ''))) return true;
+        if (CURL_VALUED_LETTERS.has(arg[j])) break;
+      }
+    }
+  }
+  return false;
+}
+
+// Invoke-WebRequest and Invoke-RestMethod: -Body, -InFile, -Form or a write method, in any prefix and in the
+// -Name:value form.
+function uploadsWithPowerShell(args) {
+  return args.some((arg, i) => {
+    const match = /^(-[A-Za-z]+)(?::(.*))?$/s.exec(arg);
+    if (!match) return false;
+    const [, name, inline] = match;
+    if (['-body', '-infile', '-form'].some((param) => isParam(name, param, 3))) return true;
+    return isParam(name, '-method', 3) && WRITE_METHODS.test(inline ?? args[i + 1] ?? '');
+  });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -768,7 +794,53 @@ function checkGh({ command, texts }) {
   }
   if (sub === 'pr' && action === 'merge') return ask('Merging a pull request is a decision for the person.');
   if (sub === 'repo' && action === 'delete') return deny('Deleting a repository is not allowed.');
+  if (sub === 'gist' && (action === 'create' || action === 'new')) {
+    return ask('This uploads files to a gist on GitHub. Check what goes out before allowing it.');
+  }
+  if (sub === 'release' && action === 'delete') {
+    if (texts.includes('--cleanup-tag')) {
+      return deny('Deleting a release tag is not allowed: a released version is never reused.');
+    }
+    return ask('Deleting a release is a decision for the person.');
+  }
+  if (sub === 'api') return checkGhApi(texts.slice(2));
   return null;
+}
+
+const GH_API_VALUED = ['-H', '--header', '-q', '--jq', '-t', '--template', '--hostname', '--cache', '-p', '--preview'];
+
+// gh api: a write (POST, PUT, PATCH, or fields without a method) asks; a GraphQL query without a mutation does not.
+// Deleting a repository, a protected branch or a tag is denied, like gh repo delete and git push --delete.
+function checkGhApi(args) {
+  let method = null;
+  let endpoint = null;
+  let input = false;
+  const fields = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    const long = /^(--[a-z-]+)=(.*)$/s.exec(arg);
+    const short = /^(-[XfF])(.+)$/s.exec(arg);
+    const [name, inline] = long ? [long[1], long[2]] : short ? [short[1], short[2]] : [arg, undefined];
+    const value = () => inline ?? args[++i] ?? '';
+    if (name === '-X' || name === '--method') method = value().toUpperCase();
+    else if (['-f', '-F', '--field', '--raw-field'].includes(name)) fields.push(value());
+    else if (name === '--input') input = Boolean(value());
+    else if (GH_API_VALUED.includes(name)) value();
+    else if (!arg.startsWith('-') && endpoint === null) endpoint = arg;
+  }
+  method ??= fields.length > 0 || input ? 'POST' : 'GET';
+  const path = (endpoint ?? '').replace(/^\//, '').split('?')[0];
+  if (method === 'DELETE') {
+    if (/^repos\/[^/]+\/[^/]+\/?$/.test(path)) return deny('Deleting a repository is not allowed.');
+    const ref = /^repos\/[^/]+\/[^/]+\/git\/refs\/(tags\/.+|heads\/(main|master|develop))$/.exec(path);
+    if (ref?.[2]) return deny(`Deleting ${ref[2]} is not allowed. It changes only through pull requests.`);
+    if (ref) return deny(`Deleting the tag ${ref[1].slice(5)} is not allowed: a released version is never reused.`);
+  } else if (method === 'GET' || method === 'HEAD') {
+    return null;
+  } else if (path === 'graphql' && !input && !fields.some((f) => /\bmutation\b/i.test(f))) {
+    return null;
+  }
+  return ask('This changes data on GitHub through its API. Check the call before allowing it.');
 }
 
 function checkUploads({ command, texts }) {

@@ -320,7 +320,69 @@ describe('data leaving the machine', () => {
       'wget https://example.com/file.zip',
       'Invoke-WebRequest https://example.com -OutFile x.zip',
       'scp C:/a.txt C:/b.txt',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
+  it('asks before a write method or joined upload flags', () => {
+    for (const command of [
+      'curl -X POST https://example.com',
+      'curl -XPOST https://example.com',
+      'curl --request PUT https://example.com',
+      'curl --request=PATCH https://example.com',
+      'curl -dfoo https://example.com',
+      'curl -sd foo https://example.com',
+      'curl -Fa=@x.txt https://example.com',
+      'wget --method POST https://example.com',
+      'irm https://example.com -Method:Post',
+      'iwr https://example.com -Body:x',
+      'Invoke-WebRequest https://example.com -Meth Put',
+    ]) {
+      assert.equal(decisionOf(command), 'ask', command);
+    }
+    for (const command of [
+      'curl -fo out.json https://example.com',
+      'curl -X GET https://example.com',
+      'curl -sSL -H "X-Mode: d" https://example.com',
+      'curl -u me:pass https://example.com',
+      'wget -d https://example.com',
+      'irm https://example.com -Method:Get',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
+  it('asks before gh writes: gists, API writes and release deletion', () => {
+    for (const command of [
+      'gh gist create notes.md',
       'gh api --method POST repos/o/r/issues/1/sub_issues -F sub_issue_id=1',
+      'gh api repos/o/r/issues -f title=x',
+      'gh api -XPATCH repos/o/r -f description=x',
+      'gh api --method=PUT repos/o/r/topics --input t.json',
+      'gh api -X DELETE repos/o/r/git/refs/heads/feature-x',
+      "gh api graphql -f query='mutation { addStar(input: {starrableId: \"x\"}) { clientMutationId } }'",
+      'gh release delete v1.0.0 --yes',
+    ]) {
+      assert.equal(decisionOf(command), 'ask', command);
+    }
+  });
+  it('denies deleting a repository, a protected branch or a tag through gh', () => {
+    for (const command of [
+      'gh api -X DELETE repos/o/r',
+      'gh api --method DELETE /repos/o/r/git/refs/tags/v1.2.3',
+      'gh api -X DELETE repos/o/r/git/refs/heads/main',
+      'gh release delete v1.2.3 --cleanup-tag --yes',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+  });
+  it('lets gh reads through', () => {
+    for (const command of [
+      'gh api repos/o/r/pulls --jq ".[].number"',
+      'gh api -X GET search/issues -f q=repo:o/r',
+      "gh api graphql -f query='query { viewer { login } }'",
+      'gh api --paginate "repos/o/r/issues?state=open&per_page=100"',
+      'gh release view v1.0.0',
+      'gh gist list',
     ]) {
       assert.equal(decisionOf(command), 'allow', command);
     }
