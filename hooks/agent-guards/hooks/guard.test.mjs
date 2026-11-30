@@ -356,12 +356,14 @@ describe('more git rules', () => {
     ]) {
       assert.equal(decisionOf(command), 'deny', command);
     }
-    for (const command of ['git switch -C feature/x origin/develop', 'git checkout -B fix/y', 'git switch -c develop-2']) {
+    const others = ['git switch -C feature/x origin/develop', 'git checkout -B fix/y', 'git switch -c develop-2'];
+    for (const command of others) {
       assert.equal(decisionOf(command), 'allow', command);
     }
   });
   it('asks before a checkout of one file, which discards its changes', () => {
-    for (const command of ['git checkout src/a.ts', 'git checkout README.md', 'git checkout ./src', 'git checkout src/']) {
+    const files = ['git checkout src/a.ts', 'git checkout README.md', 'git checkout ./src', 'git checkout src/'];
+    for (const command of files) {
       assert.equal(decisionOf(command), 'ask', command);
     }
     for (const command of [
@@ -479,6 +481,21 @@ describe('packages', () => {
     assert.equal(decisionOf('pnpm publish'), 'deny');
     assert.equal(decisionOf('dotnet nuget push bin/x.nupkg'), 'deny');
     assert.equal(decisionOf('dotnet pack -c Release'), 'allow');
+  });
+  it('denies changeset publish and lerna publish, also through a package manager', () => {
+    for (const command of [
+      'pnpm changeset publish',
+      'npx changeset publish',
+      'pnpm exec changeset publish',
+      'yarn changeset publish',
+      'changeset publish',
+      'pnpm -r exec lerna publish from-package',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    for (const command of ['pnpm changeset', 'pnpm changeset version', 'pnpm changeset status', 'pnpm run publish:docs']) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
   });
   it('lets a dry run of publish through, which publishes nothing', () => {
     for (const command of ['pnpm publish --dry-run', 'npm publish --dry-run', 'yarn npm publish --dry-run']) {

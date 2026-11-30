@@ -26,7 +26,7 @@ The guard reads git options as git does: any unique prefix of a long option (`--
 ### Packages
 
 - One-off downloads: `npx`, `pnpx`, `bunx`, `bun x`, `pnpm dlx`, `yarn dlx`, `npm exec`, `uvx`, `uv tool run`, `pipx run`, `dnx` and `dotnet tool exec`, also after options such as `pnpm --filter x dlx`. Also the starters that `npm`, `pnpm`, `yarn` or `bun create x` and `npm init x` download. `npm init` without a starter stays allowed.
-- Publishing by hand: `npm`, `pnpm`, `yarn` or `bun publish`, also after options such as `pnpm -r publish`, `pnpm --filter x publish`, `npm --tag beta publish` or `npm -C x publish`, and as `yarn npm publish`, and `dotnet nuget push` or `nuget push`. A `--dry-run` publishes nothing, so it stays allowed.
+- Publishing by hand: `npm`, `pnpm`, `yarn` or `bun publish`, also after options such as `pnpm -r publish`, `pnpm --filter x publish`, `npm --tag beta publish` or `npm -C x publish`, and as `yarn npm publish`, `changeset publish` or `lerna publish` (also as `pnpm changeset publish`), and `dotnet nuget push` or `nuget push`. A `--dry-run` publishes nothing, so it stays allowed.
 
 ### Downloads that run
 

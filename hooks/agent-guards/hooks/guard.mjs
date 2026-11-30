@@ -1324,6 +1324,7 @@ const MANAGER_VALUED = {
   uv: ['--directory', '--project', '--python', '-p'],
 };
 const NODE_MANAGERS = ['npm', 'pnpm', 'yarn', 'bun'];
+const PUBLISH_TOOLS = ['changeset', 'lerna'];
 
 function subcommands(command, args) {
   const valued = own(MANAGER_VALUED, command) ?? [];
@@ -1350,7 +1351,11 @@ function checkPackages({ command, texts }) {
         'Add the tool to the project (a devDependency, a local tool) and run it from there.',
     );
   }
+  // changeset publish and lerna publish, run alone or through a package manager (pnpm changeset publish).
+  const words = [command, ...subcommands(command, texts.slice(1))];
+  const toolPublish = words.some((word, i) => PUBLISH_TOOLS.includes(word) && words[i + 1] === 'publish');
   const publish =
+    toolPublish ||
     (NODE_MANAGERS.includes(command) && sub === 'publish') ||
     yarnPublish ||
     (command === 'dotnet' && sub === 'nuget' && second === 'push') ||
