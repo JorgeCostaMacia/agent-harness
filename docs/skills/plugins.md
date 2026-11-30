@@ -23,12 +23,13 @@ plugins/<name>/
   README.md                    what it blocks, asks or does, and how to run its tests
 ```
 
-An output-style plugin has no skill either:
+A plugin can also hold an output style, which changes how the agent writes to the person in the conversation. When a skill and an output style share their rules (how to write, for example), they live in the same plugin: the skill for the text that stays in the repository, the output style for the conversation. Each language gets its own plugin, named after the subject and the language (`simplified-technical-english`, `simplified-technical-spanish`), and a plugin starts with the piece it needs today:
 
 ```text
 plugins/<name>/
   .claude-plugin/plugin.json
-  output-styles/<style>.md     frontmatter (name, description, keep-coding-instructions: true) and the style
+  SKILL.md                     optional: the rules for the text that stays in the repository
+  output-styles/<style>.md     optional: frontmatter (name, description, keep-coding-instructions: true) and the style
 ```
 
 An output style replaces part of the agent's system prompt. Without `keep-coding-instructions: true` it also drops the agent's software-engineering instructions, so every style in this repo sets it.
