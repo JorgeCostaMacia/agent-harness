@@ -46,6 +46,11 @@
       "description": "Package-management baseline for any Node.js work: pnpm 12 with dependency build scripts denied unless reviewed (allowBuilds), a strict 3-day minimum release age, no exotic transitive sources, pinned package manager and Node 26, frozen lockfile in CI, no one-off dlx/npx downloads, and the Prettier baseline every Node repo formats with (120 columns, single quotes, Markdown one paragraph per line)."
     },
     {
+      "name": "agent-guards",
+      "source": "./plugins/agent-guards",
+      "description": "PreToolUse hooks that stop an agent before it breaks the repo rules: no push, commit or deletion on main or develop, no force push, --no-verify or amend, no removal of release tags, no one-off npx or dlx downloads, no publishing by hand, no reading or staging secret files, and no download piped into a shell. Discarding work, deleting recursively, merging a pull request and global git configuration ask the person first."
+    },
+    {
       "name": "astro",
       "source": "./plugins/astro",
       "description": "How a static website is built with Astro and served as plain files: the configuration from the first commit, static output with clean URLs and real redirects in the server, scoped CSS that never wins by order and stays in cacheable files, behaviour as custom elements, a strict hash-based CSP with third-party hosts added per environment variable, build-time configuration with a hidden review build, self-hosted fonts, images sized to their boxes, per-page SEO and JSON-LD, prefixed locales with hreflang, content link tests, the server's headers and caching whatever the server, and testing on the real domain before the DNS moves."
