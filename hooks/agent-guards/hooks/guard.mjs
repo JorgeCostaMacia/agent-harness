@@ -896,11 +896,11 @@ function scriptProgram(command, words) {
     const t = args[i].text;
     if (spec.code.includes(t)) return { language: name, words: args.slice(i + 1, i + 2) };
     if ((name === 'python' && t === '-m') || (name === 'php' && t === '-f')) return { file: args[i + 1] };
-    if (t === '-') return { stdin: true };
+    if (t === '-') return { language: name, stdin: true };
     if (spec.valued.includes(t)) i++;
     else if (!t.startsWith('-')) return { file: args[i] };
   }
-  return { stdin: true };
+  return { language: name, stdin: true };
 }
 
 // Code that prints the whole environment, per language: process.env, but not process.env.HOME.
@@ -927,9 +927,9 @@ function stringsIn(source) {
   return strings;
 }
 
-// The code that python -c, node -e and the like run: a secret file it names in a string, or the whole environment.
-function checkCode(language, words) {
-  const source = words.map((w) => w.text).join(' ');
+// The code that python -c, node -e and the like run, from the command line or from a heredoc on stdin: a secret
+// file it names in a string, or the whole environment.
+function checkCode(language, source) {
   if (ENV_DUMPS[language]?.test(source)) return deny(DUMPS_ENVIRONMENT);
   if (stringsIn(source).some((s) => mentionsSecret(s.replace(/^[+<>]+\s*/, '')))) return deny(READS_SECRET);
   return null;
@@ -943,7 +943,10 @@ function checkInterpreter(ctx) {
   const runs = [...(program.words ?? []), ...(program.file ? [program.file] : [])];
   const runsDownload = runs.some((w) => callsDownload(w.text) || w.subs.some((sub) => containsDownload(sub.segments)));
   if (runsDownload || (program.stdin && ctx.input.download)) return deny(DOWNLOAD_RUN);
-  if (program.language) return checkCode(program.language, program.words);
+  if (program.language) {
+    const sources = program.words ? [program.words.map((w) => w.text).join(' ')] : ctx.input.bodies;
+    return sources.reduce((result, source) => merge(result, checkCode(program.language, source)), null);
+  }
   if (!program.dialect) return null;
   const inner = ctx.state.deeper();
   if (program.code !== undefined) return evaluate(parse(program.code, program.dialect, inner.depth), inner);

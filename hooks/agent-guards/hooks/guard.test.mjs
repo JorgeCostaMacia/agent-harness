@@ -1251,6 +1251,28 @@ describe('heredocs', () => {
     assert.equal(decisionOf("cat <<'EOF' | bash\ngit push --force\nEOF"), 'deny');
     assert.equal(decisionOf('bash <<< "git push origin main"'), 'deny');
   });
+  it('checks a heredoc that an interpreter reads as its program', () => {
+    for (const command of [
+      "python3 - <<'EOF'\nprint(open('.env').read())\nEOF",
+      "node <<'EOF'\nconsole.log(process.env)\nEOF",
+      "ruby <<'EOF'\nputs File.read('.env')\nEOF",
+      "perl <<'EOF'\nprint \"$_\\n\" for keys %ENV\nEOF",
+      "cat <<'EOF' | python3\nimport os; print(os.environ)\nEOF",
+      "python3 <<< \"print(open('.env').read())\"",
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    assert.equal(ps("pwsh -Command - <<'EOF'\ngit push --force\nEOF"), 'deny');
+    assert.equal(decisionOf("pwsh -Command - <<'EOF'\ngit push --force\nEOF"), 'deny');
+    for (const command of [
+      "python3 - <<'EOF'\nprint(open('README.md').read())\nEOF",
+      "node <<'EOF'\nconsole.log(process.env.HOME)\nEOF",
+      "python3 script.py <<'EOF'\nprint(open('.env').read())\nEOF",
+      "cat > notes.py <<'EOF'\nprint(open('.env').read())\nEOF",
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
   it('checks the substitutions of an unquoted heredoc, which the shell runs', () => {
     assert.equal(decisionOf('cat <<EOF\n$(cat .env)\nEOF'), 'deny');
     assert.equal(decisionOf("cat <<'EOF'\n$(cat .env)\nEOF"), 'allow');
