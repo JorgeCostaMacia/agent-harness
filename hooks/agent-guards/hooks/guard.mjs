@@ -952,14 +952,18 @@ function checkGit({ texts, state, env }) {
 
 // The options of each package manager that take a value, so the subcommand after them is found: pnpm -r publish,
 // pnpm --filter x publish, npm -w x publish.
+const PUBLISH_VALUED = ['--tag', '--otp', '--registry', '--access'];
 const MANAGER_VALUED = {
-  npm: ['-w', '--workspace', '--prefix', '--loglevel', '--registry', '--userconfig'],
-  pnpm: ['-F', '--filter', '--filter-prod', '-C', '--dir', '--reporter', '--loglevel', '--workspace-concurrency'],
-  yarn: ['--cwd'],
-  bun: ['-F', '--filter', '--cwd'],
-  dotnet: [],
-  nuget: [],
-  pipx: [],
+  npm: [
+    ...['-w', '--workspace', '-C', '--prefix', '--loglevel', '--userconfig', '--globalconfig', '--cache', '--scope'],
+    ...['--auth-type', '--before', '--omit', '--include', ...PUBLISH_VALUED],
+  ],
+  pnpm: [
+    ...['-F', '--filter', '--filter-prod', '-C', '--dir', '--reporter', '--loglevel', '--workspace-concurrency'],
+    ...['--store-dir', '--publish-branch', ...PUBLISH_VALUED],
+  ],
+  yarn: ['--cwd', '--cache-folder', '--modules-folder', '--network-timeout', '--mutex', ...PUBLISH_VALUED],
+  bun: ['-F', '--filter', '--cwd', '-c', '--config', ...PUBLISH_VALUED],
   uv: ['--directory', '--project', '--python', '-p'],
 };
 
@@ -974,6 +978,9 @@ function checkPackages({ command, texts }) {
   const oneOffDownload =
     ['npx', 'pnpx', 'bunx', 'uvx', 'dnx'].includes(command) ||
     (['pnpm', 'yarn'].includes(command) && sub === 'dlx') ||
+    // npm create x, and npm init x, which runs create-x, download the starter they run.
+    (['npm', 'pnpm', 'yarn', 'bun'].includes(command) && sub === 'create') ||
+    (command === 'npm' && (sub === 'init' || sub === 'innit') && second !== undefined) ||
     (command === 'npm' && (sub === 'exec' || sub === 'x')) ||
     (command === 'bun' && sub === 'x') ||
     (command === 'pipx' && sub === 'run') ||

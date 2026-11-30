@@ -269,6 +269,39 @@ describe('packages', () => {
       assert.equal(decisionOf(command), 'allow', command);
     }
   });
+  it('denies the starters that npm create, npm init x and the like download', () => {
+    for (const command of [
+      'npm create vite@latest app',
+      'npm init vite@latest',
+      'npm init @scope/app',
+      'npm -w packages/web init vite',
+      'pnpm create vite',
+      'yarn create next-app',
+      'bun create elysia app',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    for (const command of ['npm init', 'npm init -y', 'npm init --scope=@me -y', 'pnpm init', 'npm run create']) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
+  it('finds the publish after the options that take a value', () => {
+    for (const command of [
+      'npm --tag beta publish',
+      'npm -C packages/x publish',
+      'npm --otp 123456 publish',
+      'npm --registry https://registry.example.com publish',
+      'npm --access public publish',
+      'pnpm --tag next publish',
+      'yarn --cwd packages/x publish',
+      'bun --cwd packages/x publish',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    for (const command of ['npm --tag beta view x', 'npm -C packages/x test', 'pnpm --tag next run publish']) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
   it('denies publishing by hand', () => {
     assert.equal(decisionOf('pnpm publish'), 'deny');
     assert.equal(decisionOf('dotnet nuget push bin/x.nupkg'), 'deny');
