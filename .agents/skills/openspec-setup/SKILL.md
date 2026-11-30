@@ -41,7 +41,7 @@ Run `openspec --version`.
 ## 3. Initialize or update
 
 - **No `openspec/` folder yet:** `openspec init --tools claude --scope project --profile core --no-animation`. Add the other agents that the team uses to `--tools` (`claude,cursor`; `agents` for any tool that reads `AGENTS.md`). When the repository's docs are not in English, add `--language <language>`. It writes language lines into the config's `context`; keep them in step 4.
-- **`openspec/` already there:** first `openspec update --dry-run`, and show the person what it would change. Then `openspec update`. It refreshes the generated skills. It does not touch the specs or the changes.
+- **`openspec/` already there:** first set `skillsScope: project` in `openspec/config.yaml`. Then run `openspec update --dry-run`, show the person the result, and wait for a yes. Then run `openspec update`. It refreshes the generated skills. It does not touch the specs or the changes.
 
 **Always project scope.** Without it, the CLI installs its skills for the whole machine, not in the repository. `init` takes `--scope project`. `update` has no scope flag: it reads `skillsScope: project` from the config, and without that key it asks, and the answer "global" deletes the repository's copies. So the config of step 4 always carries `skillsScope: project`.
 
@@ -55,7 +55,7 @@ If the CLI says that it collects usage data, tell the person how to turn it off,
 
 - **The schema:** copy [`references/schema/spec-plan/`](references/schema/spec-plan) to `openspec/schemas/spec-plan/` in the repository, as it is. When the repository already has it, replace it with this version and show the person the difference. Never edit the rules inside the repository's copy: a repository rule goes in the config (below).
 - **New config:** replace the one that `init` wrote with [`references/config.yaml`](references/config.yaml). Fill `context` from the repository's `AGENTS.md`: what the repository is, what counts as observable behavior there, its stack, the exact build and test commands, the workflow and the base branch of its pull requests. Keep the language lines that `--language` wrote. Summarize; never paste `AGENTS.md` whole. OpenSpec puts the context in the prompt of every artifact and of `apply`.
-- **Existing config:** make it match the template. Set `schema: spec-plan` and `skillsScope: project`. Remove the rules and the operations guidance that an older setup wrote, because the schema now holds them. Keep the rules that the repository added itself, under `rules:` with the artifact ids `specs` and `plan`. Read the `context` against the repository's `AGENTS.md` and correct what is no longer true. Show the person the difference before you write it.
+- **Existing config:** make it match the template. Set `schema: spec-plan` and `skillsScope: project`. Remove the rules and the operations guidance that an older setup wrote, because the schema now holds them. Keep the rules that the repository added itself, under `rules:` with the artifact ids `specs` and `plan`. Read the `context` against the repository's `AGENTS.md` and correct what is no longer true. Show the person the difference and wait for a yes before you write it.
 - **Changes in progress:** a change keeps the schema that it was created with. Let the person finish the changes listed by `openspec list` on their old schema, or ask before you move one.
 
 ## 5. Tell the repository how to use it
