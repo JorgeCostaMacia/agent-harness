@@ -1,0 +1,25 @@
+# Skill frontmatter
+
+Every `SKILL.md` starts with a YAML frontmatter that holds `name`, `description` and, for a skill with side effects, `disable-model-invocation: true`. Nothing else: author, license and version live in the plugin's `plugin.json`.
+
+```markdown
+---
+name: git-commit
+description: >-
+  Create git commits in the Conventional Commits format: one commit per logical
+  change, the co-author trailer of the agent that made it, and the safety rules.
+  Use when the user asks to commit, and when a step of the work ends in a commit.
+---
+```
+
+## Rules
+
+- **`name`** is the plugin folder's name: lowercase letters, digits and hyphens, 1 to 64 characters, no hyphen at the start, at the end or twice in a row. A skill that belongs to a family carries its prefix (`git-commit`, `git-pull-request`); a stack realization carries the stack as a suffix (`testing-dotnet`).
+- **`description`** says what the skill does and when to use it, with the words a user would say ("cut a release", "commit this"). The agent picks skills by this text alone, so a vague description is a skill that never runs. Keep it under about 1,500 characters, as a folded block (`>-`) wrapped like YAML.
+- **`disable-model-invocation: true`** for a skill whose run changes things the person must decide to change: setting up a repository, planning or implementing work. It then runs only when the person types it. A skill that only states how something is done (conventions, principles) leaves the field out, so the agent loads it whenever it fits.
+
+## Why
+
+The name ties the folder, the plugin and the `/name` command together, so none of them drifts. The description is the only thing the agent reads before deciding to load a skill. A side-effect skill that the agent can start on its own may act before the person meant it to.
+
+**Enforced by:** not enforced; checked in review.
