@@ -16,20 +16,11 @@ A pull request is read by someone who did not write the change and may not run i
 
 ## Base branch
 
-The repo's workflow names the base. With `git-workflow`:
-
-| Branch | Base |
-| --- | --- |
-| `feature/*`, `bugfix/*`, `release/*` | `develop` |
-| `hotfix/*` | `main` |
-| the release, from `develop` | `main` |
-| the back-merge, from `main` | `develop` |
-
-Never open a pull request against a branch the workflow does not name.
+The base is the branch that the repo's workflow names for this kind of branch; the repo's `AGENTS.md` says which workflow it follows. Never open a pull request against a branch the workflow does not name, and ask when it is not clear.
 
 ## Title
 
-The title is a Conventional Commit, written as the `git-commit` skill says: `type(scope): summary`. A squash merge turns it into the commit on the base branch, so it obeys the same rules. When the repo limits the scopes (a CI check, a config file), use one of its scopes.
+The title is a Conventional Commit, `type(scope): summary`, written like the repo's commit messages. A squash merge turns it into the commit on the base branch, so it obeys the same rules. When the repo limits the scopes (a CI check, a config file), use one of its scopes.
 
 ## Label and assignee
 
@@ -49,7 +40,7 @@ Write it in plain English: short sentences, active voice, the same word for the 
 
 - **Why.** The problem or the goal, not the solution, in one to three sentences. Link the issue when there is one.
 - **What changes.** Two to five bullets with what a reviewer cannot see quickly in the diff: decisions, trade-offs, side effects. Never the list of commits.
-- **Changelog.** What whoever consumes or deploys the repo has to do because of this change, as the `changelog` skill defines it: a new required setting, a migration, a renamed id, a removed endpoint. "None." when there is nothing to do. The section is never removed: the release collects these sections into the changelog entry.
+- **Changelog.** What whoever consumes or deploys the repo has to do because of this change: a new required setting, a migration, a renamed id, a removed endpoint. "None." when there is nothing to do. The section is never removed: the release collects these sections into the changelog entry.
 - **Evidence.** See below.
 - **How it was verified.** The commands that were run and their actual result, the manual checks, and what was not checked. Never list a check that was not done.
 - **Complexity.** One line: low, medium or high, and the reason (`medium · a new message handler and a table`). It measures how hard the change is to review. When the repo has a `REVIEW.md` that defines the levels, use its definition.
