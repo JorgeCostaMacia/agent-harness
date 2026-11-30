@@ -14,12 +14,62 @@ const READERS = new Set(['cat', 'head', 'tail', 'less', 'more', 'bat', 'type', '
 const deny = (reason) => ({ decision: 'deny', reason });
 const ask = (reason) => ({ decision: 'ask', reason });
 
+const CREDENTIAL_FILES = new Set(['.netrc', '_netrc', '.git-credentials', '.npmrc', '.pypirc']);
+const CREDENTIAL_PATHS = [
+  '.aws/credentials',
+  '.config/gh/hosts.yml',
+  'github cli/hosts.yml',
+  '.docker/config.json',
+  '.kube/config',
+  'nuget/nuget.config',
+  '.azure/',
+  '.ssh/',
+];
+// curl's short flags are case-sensitive: -F and -T upload, while -f (fail) and -t (telnet option) do not.
+const UPLOAD_SHORT_FLAGS = new Set(['-d', '-F', '-T']);
+const UPLOAD_LONG_FLAGS = new Set([
+  '--data',
+  '--data-raw',
+  '--data-binary',
+  '--data-urlencode',
+  '--form',
+  '--form-string',
+  '--upload-file',
+  '--json',
+  '--post-data',
+  '--post-file',
+  '--body-data',
+  '--body-file',
+]);
+
 export function isSecretPath(path) {
-  const name = basename(String(path).replace(/["']/g, '')).toLowerCase();
+  const clean = String(path).replace(/["']/g, '').replace(/\\/g, '/').toLowerCase();
+  const name = basename(clean);
   if (/^\.env(\..+)?$/.test(name)) {
     return !/\.(example|sample|template|dist)$/.test(name);
   }
+  if (CREDENTIAL_FILES.has(name) || CREDENTIAL_PATHS.some((part) => clean.includes(part))) return true;
   return /\.(pem|key|pfx|p12)$/.test(name) || /^id_(rsa|dsa|ecdsa|ed25519)$/.test(name);
+}
+
+// A command that sends data out of the machine: an upload with curl, wget or PowerShell, a copy to a remote host,
+// or a raw socket.
+function sendsDataOut(command, args) {
+  const lower = args.map((a) => a.toLowerCase());
+  if (['curl', 'wget'].includes(command)) {
+    return args.some(
+      (a) =>
+        UPLOAD_SHORT_FLAGS.has(a) ||
+        UPLOAD_LONG_FLAGS.has(a.toLowerCase().split('=')[0]) ||
+        /^--method=(post|put|patch)$/i.test(a),
+    );
+  }
+  if (['iwr', 'irm', 'invoke-webrequest', 'invoke-restmethod'].includes(command)) {
+    const method = lower[lower.indexOf('-method') + 1];
+    return lower.includes('-body') || lower.includes('-infile') || ['post', 'put', 'patch'].includes(method);
+  }
+  if (['scp', 'rsync'].includes(command)) return args.some((a) => /^[^/\\]*@?[^/\\:]+:/.test(a) && !/^[a-z]:/i.test(a));
+  return ['nc', 'ncat', 'netcat', 'socat'].includes(command);
 }
 
 // Splits a shell command into segments of tokens, honouring quotes. Each segment records whether it is fed by a pipe.
@@ -203,6 +253,13 @@ function checkSegment(tokens, state, previous) {
   if (READERS.has(command) && tokens.slice(1).some(isSecretPath)) {
     return deny('That file holds secrets. Ask the person for the value you need instead of reading it.');
   }
+  const showsToken = tokens[2] === 'token' || tokens.includes('--show-token') || tokens.includes('-t');
+  if (command === 'gh' && sub === 'auth' && showsToken) {
+    return deny('Printing the GitHub token is not allowed. Commands that need it get it from gh on their own.');
+  }
+  if (sendsDataOut(command, tokens.slice(1))) {
+    return ask('This sends data out of this machine. Check what goes out and where before allowing it.');
+  }
   if (command === 'gh' && sub === 'pr' && tokens[2] === 'merge') {
     return ask('Merging a pull request is a decision for the person.');
   }
@@ -219,7 +276,34 @@ function checkSegment(tokens, state, previous) {
   return null;
 }
 
+// The commands nested in $( … ) and backticks, innermost first, so they are checked like the outer command.
+function nestedCommands(command) {
+  const found = [];
+  for (const match of command.matchAll(/`([^`]*)`/g)) found.push(match[1]);
+  const stack = [];
+  for (let i = 0; i < command.length; i++) {
+    if (command[i] === '$' && command[i + 1] === '(') {
+      stack.push(i + 2);
+      i++;
+    } else if (command[i] === ')' && stack.length > 0) {
+      found.push(command.slice(stack.pop(), i));
+    }
+  }
+  return found;
+}
+
 export function checkCommand(command, currentBranch) {
+  let result = null;
+  for (const inner of nestedCommands(command)) {
+    const verdict = checkCommand(inner, currentBranch);
+    if (verdict?.decision === 'deny') return verdict;
+    if (verdict && !result) result = verdict;
+  }
+  const outer = checkSegments(command.replace(/\$\(|`/g, ' '), currentBranch);
+  return outer?.decision === 'deny' ? outer : (result ?? outer);
+}
+
+function checkSegments(command, currentBranch) {
   const branches = new Map();
   const state = {
     branchFor: (dir) => (branches.has(dir ?? '') ? branches.get(dir ?? '') : currentBranch(dir)),
