@@ -266,7 +266,8 @@ class Lexer {
         endWord();
         nest('process', 2);
       } else if (c === '(') {
-        if (word) {
+        // PowerShell's [void](git push) casts what the parentheses run.
+        if (word && !(ps && word.subs.length === 0 && /^(\[[^\]]*\])+$/.test(word.text))) {
           parens++;
           word.text += c;
           this.i++;
@@ -281,7 +282,8 @@ class Lexer {
           if (closer === ')') return segments;
         }
       } else if (ps && (c === '{' || c === '}')) {
-        endSegment(false);
+        // The block of ForEach-Object { … } reads the pipeline that leads to it.
+        endSegment(c === '{' && segment.piped);
         this.i++;
       } else if (c === '\n') {
         endSegment(false);
@@ -510,9 +512,14 @@ function unwrap(words) {
       rest = rest.slice(1);
       continue;
     }
-    // PowerShell: $out = git push … runs git push.
+    // PowerShell: $out = git push …, $out= git push … and $out=git push … run git push.
     if (text.startsWith('$') && /^[-+*/]?=$/.test(rest[1]?.text ?? '')) {
       rest = rest.slice(2);
+      continue;
+    }
+    const glued = /^\$[\w:]+[-+*/]?=(.*)$/s.exec(text);
+    if (glued) {
+      rest = glued[1] ? [{ ...rest[0], text: glued[1] }, ...rest.slice(1)] : rest.slice(1);
       continue;
     }
     const name = commandName(text);
@@ -563,6 +570,56 @@ const isParam = (token, name, min = 2) => token.length >= min && name.startsWith
 
 const code = (dialect, words) => ({ dialect, words, code: words.map((w) => w.text).join(' ') });
 
+// The parameters of pwsh and powershell: the name, its shortest accepted prefix, and whether it takes a value.
+const PWSH_PARAMETERS = [
+  ['command', 'c'],
+  ['configurationfile', 'configurationf', true],
+  ['configurationname', 'config', true],
+  ['custompipename', 'cus', true],
+  ['encodedcommand', 'e'],
+  ['encodedarguments', 'encodeda', true],
+  ['executionpolicy', 'ex', true],
+  ['file', 'f'],
+  ['help', 'h'],
+  ['inputformat', 'inp', true],
+  ['interactive', 'i'],
+  ['login', 'l'],
+  ['mta', 'mta'],
+  ['noexit', 'noe'],
+  ['nologo', 'nol'],
+  ['noninteractive', 'noni'],
+  ['noprofile', 'nop'],
+  ['noprofileloadtime', 'noprofilel'],
+  ['outputformat', 'o', true],
+  ['psconsolefile', 'psc', true],
+  ['settingsfile', 'settings', true],
+  ['sta', 'sta'],
+  ['version', 'v', true],
+  ['windowstyle', 'w', true],
+  ['workingdirectory', 'wo', true],
+];
+const PWSH_ALIASES = {
+  ec: 'encodedcommand',
+  ea: 'encodedarguments',
+  ep: 'executionpolicy',
+  if: 'inputformat',
+  of: 'outputformat',
+  wd: 'workingdirectory',
+};
+const PWSH_VALUED = new Set(PWSH_PARAMETERS.filter(([, , valued]) => valued).map(([name]) => name));
+
+// The pwsh parameter a token names (-NoProfile, -nop, --command, /c, -Exec), or null.
+function pwshParameter(token) {
+  const match = /^(?:--?|\/)([a-z]+)$/i.exec(token);
+  if (!match) return null;
+  const name = match[1].toLowerCase();
+  if (PWSH_ALIASES[name]) return PWSH_ALIASES[name];
+  return PWSH_PARAMETERS.find(([full, min]) => name.startsWith(min) && full.startsWith(name))?.[0] ?? null;
+}
+
+// The pipeline item that ForEach-Object passes on: iex $_ runs what came down the pipe.
+const PIPELINE_ITEM = /^\$(_|psitem|input)$/i;
+
 // What a shell runs: { code } from its arguments, { file } for a script, or { stdin } when it reads stdin.
 function shellProgram(command, words) {
   const args = words.slice(1);
@@ -570,7 +627,8 @@ function shellProgram(command, words) {
   if (command === 'eval') return code('bash', args);
   if (command === 'iex' || command === 'invoke-expression') {
     const rest = args.filter((w) => !isParam(w.text, '-command'));
-    return rest.length > 0 ? code('powershell', rest) : { dialect: 'powershell', stdin: true };
+    const fromPipe = rest.every((w) => PIPELINE_ITEM.test(w.text));
+    return fromPipe ? { dialect: 'powershell', stdin: true } : code('powershell', rest);
   }
   const dialect = SHELLS[command];
   if (!dialect) return null;
@@ -580,18 +638,16 @@ function shellProgram(command, words) {
   }
   if (dialect === 'powershell') {
     for (let i = 0; i < texts.length; i++) {
-      const t = texts[i].toLowerCase();
-      if (['-ex', '-ep', '-wd', '-of', '-if', '-v'].includes(t) || /^-(executionpolicy|workingdirectory)/.test(t)) {
-        i++;
-      } else if (isParam(t, '-command')) {
+      const param = pwshParameter(texts[i]);
+      if (param === 'command') {
         return texts[i + 1] === '-' ? { dialect, stdin: true } : code(dialect, args.slice(i + 1));
-      } else if (t === '-e' || t === '-ec' || isParam(t, '-encodedcommand', 4)) {
-        const decoded = Buffer.from(texts[i + 1] ?? '', 'base64').toString('utf16le');
-        return code(dialect, [{ text: decoded, subs: [] }]);
-      } else if (isParam(t, '-file')) {
-        return { dialect, file: args[i + 1] };
-      } else if (!t.startsWith('-')) {
-        return /\.ps1$/.test(t) ? { dialect, file: args[i] } : code(dialect, args.slice(i));
+      }
+      if (param === 'encodedcommand') return { dialect, encoded: true };
+      if (param === 'file') return { dialect, file: args[i + 1] };
+      if (PWSH_VALUED.has(param)) {
+        if (texts[i + 1] !== undefined && !texts[i + 1].startsWith('-')) i++;
+      } else if (!param && !texts[i].startsWith('-')) {
+        return /\.ps1$/i.test(texts[i]) ? { dialect, file: args[i] } : code(dialect, args.slice(i));
       }
     }
     return { dialect, stdin: true };
@@ -689,7 +745,8 @@ function containsDownload(segments) {
 function checkInterpreter(ctx) {
   const program = shellProgram(ctx.command, ctx.words) ?? scriptProgram(ctx.command, ctx.words);
   if (!program) return null;
-  const runs = [...(program.words ?? []), ...(program.file ? [program.file] : [])];
+  if (program.encoded) return deny('An encoded command hides the code it runs. Pass the code as text with -Command.');
+  const runs =[...(program.words ?? []), ...(program.file ? [program.file] : [])];
   const runsDownload = runs.some((w) => callsDownload(w.text) || w.subs.some((sub) => containsDownload(sub.segments)));
   if (runsDownload || (program.stdin && ctx.input.download)) return deny(DOWNLOAD_RUN);
   if (program.language) return checkCode(program.language, program.words);

@@ -27,8 +27,9 @@ Hooks that Claude Code runs before every `Bash`, `PowerShell`, `Read` and `Grep`
 
 ### Downloads that run
 
-- A download piped into a shell or an interpreter, through any pipe: `curl … | tee x | sudo bash`, `| sh`, `| python3`, `| node`, `| iex`.
+- A download piped into a shell or an interpreter, through any pipe: `curl … | tee x | sudo bash`, `| sh`, `| python3`, `| node`, `| iex`, `| % { iex $_ }`.
 - A download in the program argument: `bash <(curl …)`, `source <(curl …)`, `bash -c "$(curl …)"`, `eval "$(wget …)"`, `iex (iwr …)` and `DownloadString`.
+- `pwsh -EncodedCommand` in any form (`-enc`, `-e`, `-ec`): it hides the code it runs.
 - An interpreter that reads the download as data stays allowed: `python3 -m json.tool`, `node -e …`, a script file.
 
 ### Secrets
@@ -64,7 +65,7 @@ In the permission modes that never ask the person (`auto`, `bypassPermissions`, 
 
 The guard splits a command as the shell does: quotes, escapes, `;`, `&&`, `||`, pipes, redirects and comments. In PowerShell the backslash is a path separator and the backtick is the escape.
 
-It checks the commands inside `$( … )`, backticks, `<( … )`, subshells and `{ }` groups, and the command after `env`, `sudo`, `command`, `time`, `nohup` and `xargs`. It checks the code that `bash -c`, `pwsh -Command`, `cmd /c`, `eval` and `Invoke-Expression` run. A heredoc or a here-string is data, unless a shell reads it as its program (`bash <<EOF`).
+It checks the commands inside `$( … )`, backticks, `<( … )`, subshells, `{ }` groups and PowerShell casts (`[void](…)`), the command after `$x=` in PowerShell, and the command after `env`, `sudo`, `command`, `time`, `nohup` and `xargs`. It checks the code that `bash -c`, `pwsh -Command`, `cmd /c`, `eval` and `Invoke-Expression` run. It skips the values of the `pwsh` and `powershell` launch parameters, in any prefix (`-WindowStyle Hidden`, `-Exec Bypass`). A heredoc or a here-string is data, unless a shell reads it as its program (`bash <<EOF`).
 
 It follows `cd`, `pushd`, `popd` and `Set-Location`, `git -C`, `--git-dir`, `--work-tree` and `GIT_DIR` earlier in the command, and a branch switch too. It asks git for the branch of that repo only when a rule needs it. A folder it cannot know, such as `git -C "$(…)"` or `cd "$REPO"`, counts as the folder the command is in, so the session's folder if nothing moved before. It writes out `$HOME` and `$PWD`.
 
