@@ -1,0 +1,10 @@
+{
+  "name": "simplified-technical-english",
+  "description": "How to write English prose in a repository, following the principles of ASD-STE100 Simplified Technical English: one word per meaning, no idioms, short sentences in the active voice, simple tenses, the condition before the instruction, numbered steps and warnings before the step, with code and literals untouched. For pull requests, commits, READMEs, AGENTS.md, docs, skills, issues and changelogs.",
+  "version": "2.2.0",
+  "author": {
+    "name": "Jorge Costa Maciá",
+    "email": "costamaciajorge@gmail.com"
+  },
+  "license": "MIT"
+}

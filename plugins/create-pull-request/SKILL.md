@@ -29,7 +29,7 @@ The title is a Conventional Commit, `type(scope): summary`, written like the rep
 
 ## Body
 
-Write it in plain English: short sentences, active voice, the same word for the same thing every time, no idioms. Code, commands and identifiers stay exactly as they are.
+Write it in simplified technical English. Code, commands and identifiers stay exactly as they are.
 
 1. Take the repo's `.github/pull_request_template.md`, or [`references/template.md`](references/template.md) when the repo has none. `gh pr create --body` ignores the repo's template, so always build the body from the file.
 2. Copy it to a temporary file outside the repo and fill it from the diff and from the session.
