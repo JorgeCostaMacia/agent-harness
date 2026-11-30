@@ -638,7 +638,9 @@ describe('data leaving the machine', () => {
   it('asks before gh writes: gists, API writes and release deletion', () => {
     for (const command of [
       'gh gist create notes.md',
-      'gh api --method POST repos/o/r/issues/1/sub_issues -F sub_issue_id=1',
+      'gh api -X DELETE repos/o/r/issues/1/sub_issue -F sub_issue_id=1',
+      'gh api -X PATCH repos/o/r/issues/1/sub_issues/priority -F sub_issue_id=1',
+      'gh api --method POST repos/o/r/issues/1/sub_issues/extra -F sub_issue_id=1',
       'gh api repos/o/r/issues -f title=x',
       'gh api -XPATCH repos/o/r -f description=x',
       'gh api --method=PUT repos/o/r/topics --input t.json',
@@ -659,12 +661,16 @@ describe('data leaving the machine', () => {
       assert.equal(decisionOf(command), 'deny', command);
     }
   });
-  it('lets gh reads through', () => {
+  it('lets gh reads and the sub-issue link through', () => {
     for (const command of [
       'gh api repos/o/r/pulls --jq ".[].number"',
       'gh api -X GET search/issues -f q=repo:o/r',
       "gh api graphql -f query='query { viewer { login } }'",
       'gh api --paginate "repos/o/r/issues?state=open&per_page=100"',
+      'gh api --method POST repos/o/r/issues/12/sub_issues -F sub_issue_id=345',
+      'gh api -X POST /repos/o/r/issues/12/sub_issues -F sub_issue_id=345',
+      'gh api -XPOST repos/o/r/issues/12/sub_issues -F sub_issue_id=345',
+      'gh api repos/o/r/issues/12/sub_issues -F sub_issue_id=345',
       'gh release view v1.0.0',
       'gh gist list',
     ]) {

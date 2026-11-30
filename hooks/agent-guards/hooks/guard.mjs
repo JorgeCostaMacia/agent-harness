@@ -1111,6 +1111,8 @@ function checkGhApi(args) {
     if (ref) return deny(`Deleting the tag ${ref[1].slice(5)} is not allowed: a released version is never reused.`);
   } else if (method === 'GET' || method === 'HEAD') {
     return null;
+  } else if (method === 'POST' && /^repos\/[^/]+\/[^/]+\/issues\/\d+\/sub_issues$/.test(path)) {
+    return null; // links a sub-issue, as create-backlog does after the person approved the backlog
   } else if (path === 'graphql' && !input && !fields.some((f) => /\bmutation\b/i.test(f))) {
     return null;
   }
