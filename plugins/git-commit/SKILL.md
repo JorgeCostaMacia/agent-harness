@@ -16,7 +16,7 @@ When the user gives no message, look before writing one: `git status`, `git diff
 
 ## Checks before committing
 
-- **Branch.** No commits on `main` or `develop`. On one of them, stop and propose a branch as the repo's workflow says (`git-workflow` or `gitflow`).
+- **Branch.** No commits on `main` or `develop`. On one of them, stop and propose a branch as the repo's workflow says (its `AGENTS.md` names the workflow).
 - **Secrets.** `.env*` files, keys, certificates, tokens and configuration with credentials are never staged. When the diff shows something that looks like a secret, stop and tell the user before committing anything.
 - **Files that do not belong.** Unstage them with `git restore --staged <file>`; never throw away someone's changes to tidy the index.
 
