@@ -1,0 +1,10 @@
+{
+  "name": "simplified-technical-spanish",
+  "description": "Clear, brief technical Spanish, following the same principles as simplified-technical-english. Today it holds the output style \"Simplified Technical Spanish\" for the conversation: the result first, short sentences in the active voice, one word per concept, the team's technical terms kept in English, no chained gerunds, and code and literals untouched. It keeps the coding instructions.",
+  "version": "2.2.0",
+  "author": {
+    "name": "Jorge Costa Maciá",
+    "email": "costamaciajorge@gmail.com"
+  },
+  "license": "MIT"
+}
