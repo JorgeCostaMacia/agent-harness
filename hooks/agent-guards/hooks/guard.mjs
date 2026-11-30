@@ -88,6 +88,7 @@ const CREDENTIAL_FILES = new Set([
   '.npmrc',
   '.pypirc',
   '.pgpass',
+  '.envrc',
   '.htpasswd',
   '.dev.vars',
   'secrets.json',
@@ -1434,8 +1435,18 @@ function findReadsSecret(args) {
   return false;
 }
 
+// dotnet user-secrets list prints the secrets of a project; set, remove and clear do not print them.
+function listsUserSecrets(command, texts) {
+  const at = texts.indexOf('user-secrets');
+  if (command !== 'dotnet' || at < 0) return false;
+  const args = texts.slice(at + 1);
+  const valued = ['-p', '--project', '--id', '-c', '--configuration'];
+  return args.find((a, i) => !a.startsWith('-') && !valued.includes(args[i - 1]))?.toLowerCase() === 'list';
+}
+
 function checkSecrets({ command, texts, redirects }) {
   if (redirects.some((r) => r.op === '<' && mentionsSecret(r.word.text))) return deny(READS_SECRET);
+  if (listsUserSecrets(command, texts)) return deny(READS_SECRET);
   const call = FILE_READS.exec(texts[0]);
   if (call && call[5].split(',').some((arg) => mentionsSecret(arg.trim()))) return deny(READS_SECRET);
   if (command === 'find' && findReadsSecret(texts.slice(1))) return deny(READS_SECRET);

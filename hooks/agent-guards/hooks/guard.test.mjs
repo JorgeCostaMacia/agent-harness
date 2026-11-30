@@ -740,6 +740,29 @@ describe('secrets', () => {
       assert.equal(decisionOf(command), 'allow', command);
     }
   });
+  it('denies reading .envrc and listing the .NET user secrets', () => {
+    for (const command of [
+      'cat .envrc',
+      'source .envrc',
+      'dotnet user-secrets list',
+      'dotnet user-secrets list --project src/Api',
+      'dotnet user-secrets --project src/Api list',
+      'dotnet user-secrets -p src/Api list --json',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    for (const command of [
+      'cat .envrc.example',
+      'direnv allow',
+      'echo "export A=1" >> .envrc',
+      'dotnet user-secrets init',
+      'dotnet user-secrets set "Db:Password" x --project src/Api',
+      'dotnet user-secrets remove Db:Password',
+      'dotnet build',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
   it('still lets a .NET repo stage the config files it commits', () => {
     assert.equal(decisionOf('git add src/Api/appsettings.json Properties/launchSettings.json nuget.config'), 'allow');
     assert.equal(decisionOf('git add secrets.json'), 'deny');
