@@ -50,6 +50,23 @@
       "Bash(Get-Content *.env*)",
       "Bash(Get-Content *appsettings*)",
 
+      "PowerShell(Get-Content *.env*)",
+      "PowerShell(Get-Content *appsettings*)",
+      "PowerShell(Get-Content *secrets.json*)",
+      "PowerShell(Get-Content *.pgpass*)",
+      "PowerShell(gc *.env*)",
+      "PowerShell(gc *appsettings*)",
+      "PowerShell(gc *secrets.json*)",
+      "PowerShell(gc *.pgpass*)",
+      "PowerShell(cat *.env*)",
+      "PowerShell(cat *appsettings*)",
+      "PowerShell(cat *secrets.json*)",
+      "PowerShell(cat *.pgpass*)",
+      "PowerShell(type *.env*)",
+      "PowerShell(type *appsettings*)",
+      "PowerShell(type *secrets.json*)",
+      "PowerShell(type *.pgpass*)",
+
       "Bash(git push)",
       "Bash(git push:*)"
     ],
