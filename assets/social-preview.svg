@@ -40,8 +40,8 @@
   <rect x="1.5" y="1.5" width="253" height="253" rx="58.5" fill="none" stroke="#fff" stroke-opacity="0.42" stroke-width="2"/>
 </svg>
 
-  <text x="548" y="296" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="104" font-weight="700" fill="#FFFFFF">skills</text>
+  <text x="548" y="296" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="80" font-weight="700" fill="#FFFFFF">agent-harness</text>
   <text x="552" y="352" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="34" fill="#AEB9CC">Reusable skills for AI coding agents</text>
-  <text x="552" y="410" font-family="Consolas, ui-monospace, monospace" font-size="32" fill="#E0A22B">JorgeCostaMacia/skills</text>
+  <text x="552" y="410" font-family="Consolas, ui-monospace, monospace" font-size="32" fill="#E0A22B">JorgeCostaMacia/agent-harness</text>
   <text x="552" y="470" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26" fill="#6E7C92">Claude Code plugin marketplace · agentskills.io</text>
 </svg>

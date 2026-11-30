@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/JorgeCostaMacia/skills/main/assets/social-preview.png" width="100%" alt="skills" />
+  <img src="https://raw.githubusercontent.com/JorgeCostaMacia/agent-harness/main/assets/social-preview.png" width="100%" alt="agent-harness" />
 </p>
 
-# skills
+# agent-harness
 
 Curated agent skills and workflows for AI coding agents — installable as a Claude Code plugin marketplace ([agentskills.io](https://agentskills.io) standard).
 
@@ -40,7 +40,7 @@ Each skill lives as its own plugin under `plugins/`, so you can install only wha
 In Claude Code:
 
 ```
-/plugin marketplace add JorgeCostaMacia/skills
+/plugin marketplace add JorgeCostaMacia/agent-harness
 /plugin install gitflow@jorgecostamacia-agent-skills
 ```
 
