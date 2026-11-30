@@ -71,7 +71,7 @@ A release has three steps, and the first two are pull requests.
    - `git switch develop && git pull --ff-only && git switch -c release/<version>`
    - Bump the version where the repo keeps it (its `AGENTS.md` or build conventions say where; a repo with several version files bumps all of them) and write the changelog entry (see the `changelog` skill) in one commit.
    - Pull request to `develop`, squash. In a repo whose CI prepares releases, CI opens this pull request and the person only reviews it.
-2. **Promote `develop` to `main`.** Pull request from `develop` to `main`, merged with a merge commit. Merging it is the decision to go to production, and only a person makes it.
+2. **Promote `develop` to `main`.** Pull request from `develop` to `main`, titled `chore(release): v<version>`, merged with a merge commit. The `chore` type keeps release tooling from counting the changes it carries a second time. Merging it is the decision to go to production, and only a person makes it.
 3. **Tag `main`.** On the merge commit: `git tag -a v<version> <commit> --cleanup=verbatim -m "Release v<version>"` and push the tag. Where the repo has a tagging workflow, CI does this step when the release pull request is merged. The pushed tag triggers the repo's release workflow (GitHub Release, publishing, deploying).
 
 Before step 1, check the version:
