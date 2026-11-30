@@ -227,3 +227,14 @@ describe('permission modes', () => {
     assert.equal(decisionOf('gh auth switch --user someone'), 'ask');
   });
 });
+
+describe('quoting', () => {
+  it('ignores backticks and $( ) inside single quotes, which the shell does not run', () => {
+    assert.equal(decisionOf("node -e 'console.log(\"switch with `gh auth switch --user x`\")'"), 'allow');
+    assert.equal(decisionOf("echo 'not run: $(cat .env)'"), 'allow');
+  });
+  it('still checks substitutions inside double quotes, which the shell runs', () => {
+    assert.equal(decisionOf('echo "$(cat .env)"'), 'deny');
+    assert.equal(decisionOf('echo "`gh auth token`"'), 'deny');
+  });
+});
