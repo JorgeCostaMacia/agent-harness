@@ -74,7 +74,7 @@ Reject a value that is not valid. Do not correct it.
 The finish merges into `develop` first, then into `main`. If any step fails, undo all of them.
 
 1. Before you merge anything, check that the working tree is clean and that `v<version>` exists neither locally (`git tag -l v<version>`) nor on origin (`git ls-remote --tags origin v<version>`). Run `git pull` on `main` and on `develop`, then record their commits for the rollback.
-2. Before the first merge, tell the person what the finish does: it merges `<branch>` into `develop` and `main`, tags `v<version>`, pushes `main`, `develop` and the tag, and deletes the branch. Show the commands (`git push --atomic origin main develop --tags`, `git push origin --delete <branch>`, `git branch -d <branch>`). Wait for a yes.
+2. Before the first merge, tell the person what the finish does. It merges `<branch>` into `develop` and `main`, tags `v<version>`, pushes `main`, `develop` and the tag, and deletes the branch. Show the commands (`git push --atomic origin main develop --tags`, `git push origin --delete <branch>`, `git branch -d <branch>`). Wait for a yes.
 3. Run `git checkout develop && git merge --no-ff --no-edit <branch>`.
 4. Run `git checkout main && git merge --no-ff --no-edit <branch>`.
 5. Run `git tag -a v<version> main --cleanup=verbatim -m "Release v<version>"`. For a hotfix, the message is `Hotfix v<version>`. Longer notes are possible.
@@ -100,4 +100,4 @@ Commit with the identity that git already has. Do not set one in the command. If
 Sometimes a release cannot fit in one `release/<version>` branch. When packages depend on each other through a package registry, a dependent can only build against a version that is already published. So a set of packages in tiers (for example tier0, then tier1, then the top) must publish in separate pushes. The registry must index each tier before the next tier references it, and one release branch cannot span that time.
 
 > [!IMPORTANT]
-> When this happens, tell the person before you continue, and agree the plan with them. Never change to merges from `develop` to `main` for each tier without telling them. When you release the tiers one by one, the final tag still goes on `main` at the end, as a normal annotated tag with an atomic push.
+> When this happens, tell the person before you continue, and agree the plan with them. Never change to merges from `develop` to `main` for each tier without telling them. When you release the tiers one by one, the final tag still goes on `main` at the end. It is a normal annotated tag with an atomic push.

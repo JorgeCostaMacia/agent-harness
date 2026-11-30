@@ -60,7 +60,7 @@ They return lists, never file contents.
 
 When the sources disagree, the tests win over the code, and the code wins over the docs. A behavior that only a doc describes is a wish, not behavior: report it, and do not specify it.
 
-Ask the person about every doubtful candidate in one round, numbered, each with its evidence and the two readings, so the person answers them all at once.
+Ask the person about every doubtful candidate in one round. Number the candidates and give each one its evidence and the two readings, so the person answers them all at once.
 
 ## 5. Write the specs
 
