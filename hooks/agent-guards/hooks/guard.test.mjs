@@ -83,7 +83,7 @@ describe('the repo a git command runs in', () => {
       assert.equal(repos(command), 'deny', command);
     }
     const lookup = (dir) => (dir === '../other' ? 'main' : 'feature/x');
-    for (const command of [String.raw`Set-Location ..\other; git commit -m x`, 'Set-Location -Path ../other; git push']) {
+    for (const command of [String.raw`Set-Location ..\other; git commit -m x`, 'sl -Path ../other; git push']) {
       assert.equal(checkCommand(command, lookup, 'powershell')?.decision, 'deny', command);
     }
   });
@@ -291,7 +291,7 @@ describe('secrets', () => {
     ]) {
       assert.ok(isSecretPath(path), path);
     }
-    for (const path of ['.dev.vars.example', 'appsettings.cs', 'launch.json', 'backup.md', 'terraform.tf', 'user.json']) {
+    for (const path of ['.dev.vars.example', 'appsettings.cs', 'launch.json', 'backup.md', 'main.tf', 'user.json']) {
       assert.ok(!isSecretPath(path), path);
     }
   });
@@ -474,7 +474,7 @@ describe('credentials', () => {
     ]) {
       assert.ok(isSecretPath(path), path);
     }
-    for (const path of ['docker-compose.yml', 'src/config.json', 'package.json', '.ssh-notes.md']) {
+    for (const path of ['docker-compose.yml', 'src/config.json', '.ssh-notes.md', '~/.ssh/id_ed25519.pub']) {
       assert.ok(!isSecretPath(path), path);
     }
   });

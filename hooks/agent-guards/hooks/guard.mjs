@@ -59,7 +59,7 @@ const cleanPath = (path) => String(path).replace(/["']/g, '').replace(/\\/g, '/'
 export function isSecretPath(path) {
   const clean = cleanPath(path);
   const name = posix.basename(clean);
-  if (!name || /\.(example|sample|template|dist)$/.test(name)) return false;
+  if (!name || /\.(example|sample|template|dist|pub)$/.test(name)) return false;
   if (/^\.env(\..+)?$/.test(name) || CREDENTIAL_FILES.has(name) || SECRET_EXTENSIONS.test(name)) return true;
   if (/^appsettings(\..+)?\.json$/.test(name) || /^(service[-_]?account|client[-_]?secret).*\.json$/.test(name)) {
     return true;
@@ -97,7 +97,8 @@ function globToRegExp(glob) {
     else if (close < 0) source += escape(c);
     else {
       const inner = glob.slice(i + 1, close);
-      source += c === '[' ? `[${inner.replace(/^!/, '^').replace(/\\/g, '\\\\')}]` : `(${inner.split(',').map(escape).join('|')})`;
+      if (c === '[') source += `[${inner.replace(/^!/, '^').replace(/\\/g, '\\\\')}]`;
+      else source += `(${inner.split(',').map(escape).join('|')})`;
       i = close;
     }
   }
@@ -134,9 +135,8 @@ function uploadsWithCurl(args, shortFlags) {
       const eq = arg.indexOf('=');
       const name = (eq > 0 ? arg.slice(0, eq) : arg).toLowerCase();
       if (UPLOAD_LONG_FLAGS.has(name)) return true;
-      if ((name === '--request' || name === '--method') && WRITE_METHODS.test(eq > 0 ? arg.slice(eq + 1) : args[i + 1])) {
-        return true;
-      }
+      const method = eq > 0 ? arg.slice(eq + 1) : (args[i + 1] ?? '');
+      if ((name === '--request' || name === '--method') && WRITE_METHODS.test(method)) return true;
     } else if (shortFlags && /^-[A-Za-z]/.test(arg)) {
       for (let j = 1; j < arg.length; j++) {
         if (UPLOAD_LETTERS.has(arg[j])) return true;
@@ -604,7 +604,10 @@ function shellProgram(command, words) {
 // Script interpreters: the flag that passes code on the command line, and the options that take a value.
 const INTERPRETERS = {
   python: { code: ['-c'], valued: ['-W', '-X'] },
-  node: { code: ['-e', '--eval', '-p', '--print'], valued: ['-r', '--require', '--import', '--loader', '--input-type'] },
+  node: {
+    code: ['-e', '--eval', '-p', '--print'],
+    valued: ['-r', '--require', '--import', '--loader', '--input-type'],
+  },
   perl: { code: ['-e', '-E'], valued: [] },
   ruby: { code: ['-e'], valued: ['-r', '-I'] },
   php: { code: ['-r'], valued: ['-c', '-d'] },
@@ -960,7 +963,8 @@ function readArguments(command, args) {
   );
   if (SEARCHES.has(command)) {
     const powershell = command === 'select-string' || command === 'sls';
-    const named = (arg) => (powershell ? isParam(arg, '-pattern', 4) : ['-e', '--regexp', '-f', '--file'].includes(arg));
+    const named = (arg) =>
+      powershell ? isParam(arg, '-pattern', 4) : ['-e', '--regexp', '-f', '--file'].includes(arg);
     const at = kept.findIndex(named);
     if (at >= 0) kept = kept.filter((_, i) => i !== at + 1 || /^(-f|--file)$/.test(kept[at]));
     else {
