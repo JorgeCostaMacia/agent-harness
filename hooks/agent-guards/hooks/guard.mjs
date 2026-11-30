@@ -264,7 +264,7 @@ class Lexer {
         word.text += SUBST;
       } else if (bash && (c === '<' || c === '>') && next === '(') {
         endWord();
-        nest('process', 2);
+        nest(c === '>' ? 'output' : 'input', 2);
       } else if (c === '(') {
         // PowerShell's [void](git push) casts what the parentheses run.
         if (word && !(ps && word.subs.length === 0 && /^(\[[^\]]*\])+$/.test(word.text))) {
@@ -1378,14 +1378,14 @@ function checkDeletes({ command, texts }) {
 
 const RULES = [checkInterpreter, checkEnvironment, checkPackages, checkSecrets, checkGh, checkUploads, checkDeletes];
 
-function checkSegment(segment, state, feed) {
+function checkSegment(segment, state, feed, piped) {
   if (segment.words.length > 0) track(segment.words.map((w) => w.text), state);
   const { words, env } = unwrap(segment.words);
   const bodies = [
     ...segment.heredocs.map((h) => h.body),
     ...segment.redirects.filter((r) => r.op === '<<<').map((r) => r.word.text),
   ];
-  const input = segment.piped ? { download: feed.download, bodies: [...feed.bodies, ...bodies] } : { bodies };
+  const input = piped ? { download: feed.download, bodies: [...feed.bodies, ...bodies] } : { bodies };
   if (words.length === 0) return null;
   const texts = words.map((w) => w.text);
   const command = commandName(texts[0]);
@@ -1410,19 +1410,26 @@ const subsOf = (segment) => [
   ...segment.heredocs.flatMap((h) => h.subs),
 ];
 
-function evaluate(segments, state) {
+// True when a segment downloads something itself.
+const segmentDownloads = (segment) => isDownload(unwrap(segment.words).words.map((w) => w.text));
+
+// Checks the segments in order. input is what the first one reads on stdin, for the commands in >( … ), which read
+// what the command around them prints: tee >(bash) after curl runs the download.
+function evaluate(segments, state, input = null) {
   let result = null;
-  const feed = { download: false, bodies: [] };
-  for (const segment of segments) {
-    if (!segment.piped) {
+  const feed = { download: input?.download ?? false, bodies: [] };
+  for (const [i, segment] of segments.entries()) {
+    const piped = segment.piped || (i === 0 && input !== null);
+    if (!piped) {
       feed.download = false;
       feed.bodies = [];
     }
     for (const sub of subsOf(segment)) {
-      result = merge(result, evaluate(sub.segments, state.clone()));
+      const output = sub.kind === 'output' ? { download: (piped && feed.download) || segmentDownloads(segment) } : null;
+      result = merge(result, evaluate(sub.segments, state.clone(), output));
       if (result?.decision === 'deny') return result;
     }
-    result = merge(result, checkSegment(segment, state, feed));
+    result = merge(result, checkSegment(segment, state, feed, piped));
     if (result?.decision === 'deny') return result;
   }
   return result;

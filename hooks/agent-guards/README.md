@@ -29,7 +29,7 @@ The guard reads git options as git does: any unique prefix of a long option (`--
 
 ### Downloads that run
 
-- A download piped into a shell or an interpreter, through any pipe: `curl … | tee x | sudo bash`, `| sh`, `| python3`, `| node`, `| iex`, `| % { iex $_ }`.
+- A download piped into a shell or an interpreter, through any pipe: `curl … | tee x | sudo bash`, `| sh`, `| python3`, `| node`, `| iex`, `| % { iex $_ }`, and into a process substitution that reads it (`| tee >(bash)`, `> >(bash)`).
 - A download in the program argument: `bash <(curl …)`, `source <(curl …)`, `bash -c "$(curl …)"`, `eval "$(wget …)"`, `iex (iwr …)` and `DownloadString`.
 - `pwsh -EncodedCommand` in any form (`-enc`, `-e`, `-ec`): it hides the code it runs.
 - An interpreter that reads the download as data stays allowed: `python3 -m json.tool`, `node -e …`, a script file.
