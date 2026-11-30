@@ -1,0 +1,10 @@
+{
+  "name": "git-workflow",
+  "description": "A pull-request workflow on two long-lived branches, main and develop: features, bugfixes and hotfixes enter through pull requests, a release is a pull request from develop to main, squash into the branches and merge commits between them, SemVer tags on main, the hotfix back-merge, what an agent may do on shared branches, and the one-time repository settings.",
+  "version": "2.2.0",
+  "author": {
+    "name": "Jorge Costa Maciá",
+    "email": "costamaciajorge@gmail.com"
+  },
+  "license": "MIT"
+}
