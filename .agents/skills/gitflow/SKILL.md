@@ -56,10 +56,11 @@ Reject a value that is not valid. Do not correct it.
 ## Feature or bugfix finish
 
 1. Check that the working tree is clean and that the branch exists.
-2. Run `git checkout develop && git pull`.
-3. Run `git merge --no-ff --no-edit <branch>`.
-4. Push `develop`.
-5. Delete the branch on the remote first (`git push origin --delete <branch>`), then locally (`git branch -d <branch>`). The remote delete removes the upstream tracking ref, so `-d` does not refuse the branch as "not merged to its upstream".
+2. Before the merge, tell the person what the finish does: it merges `<branch>` into `develop`, pushes `develop`, and deletes the branch. Show the commands (`git push origin develop`, `git push origin --delete <branch>`, `git branch -d <branch>`). Wait for a yes.
+3. Run `git checkout develop && git pull`.
+4. Run `git merge --no-ff --no-edit <branch>`.
+5. Push `develop`.
+6. Delete the branch on the remote first (`git push origin --delete <branch>`), then locally (`git branch -d <branch>`). The remote delete removes the upstream tracking ref, so `-d` does not refuse the branch as "not merged to its upstream".
 
 ## Release or hotfix start
 
@@ -73,13 +74,14 @@ Reject a value that is not valid. Do not correct it.
 The finish merges into `develop` first, then into `main`. If any step fails, undo all of them.
 
 1. Before you merge anything, check that the working tree is clean and that `v<version>` exists neither locally (`git tag -l v<version>`) nor on origin (`git ls-remote --tags origin v<version>`). Run `git pull` on `main` and on `develop`, then record their commits for the rollback.
-2. Run `git checkout develop && git merge --no-ff --no-edit <branch>`.
-3. Run `git checkout main && git merge --no-ff --no-edit <branch>`.
-4. Run `git tag -a v<version> main --cleanup=verbatim -m "Release v<version>"`. For a hotfix, the message is `Hotfix v<version>`. Longer notes are possible.
-5. Push all the refs at once, so the remote gets all of them or none: `git push --atomic origin main develop --tags`.
-6. Delete the branch on the remote first, then locally, as in the feature finish.
-7. Leave the repository on `develop`.
-8. On any failure (a conflict, a rejected push): abort the merge, delete the tag if you created it, and reset `main` and `develop` to the commits from step 1. Never leave `main` half merged.
+2. Before the first merge, tell the person what the finish does: it merges `<branch>` into `develop` and `main`, tags `v<version>`, pushes `main`, `develop` and the tag, and deletes the branch. Show the commands (`git push --atomic origin main develop --tags`, `git push origin --delete <branch>`, `git branch -d <branch>`). Wait for a yes.
+3. Run `git checkout develop && git merge --no-ff --no-edit <branch>`.
+4. Run `git checkout main && git merge --no-ff --no-edit <branch>`.
+5. Run `git tag -a v<version> main --cleanup=verbatim -m "Release v<version>"`. For a hotfix, the message is `Hotfix v<version>`. Longer notes are possible.
+6. Push all the refs at once, so the remote gets all of them or none: `git push --atomic origin main develop --tags`.
+7. Delete the branch on the remote first, then locally, as in the feature finish.
+8. Leave the repository on `develop`.
+9. On any failure (a conflict, a rejected push): abort the merge, delete the tag if you created it, and reset `main` and `develop` to the commits from step 1. Never leave `main` half merged.
 
 ## Pushing
 
