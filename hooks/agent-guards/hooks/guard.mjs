@@ -134,15 +134,20 @@ function isCommittedConfig(path) {
 // ~/.s*h/*. It is matched with a table over the glob and the sample, in time linear in their lengths.
 // ---------------------------------------------------------------------------------------------------------------
 
-const SAMPLE_PATHS = [
+// Sample file names, secret and ordinary. Each one is also a sample one and two plain folders down (a/.env,
+// a/b/.env), so */.env* and **/*.pem aim at secrets as .env* and *.pem do.
+const SAMPLE_NAMES = [
   ...['.env', '.env.local', '.npmrc', '.netrc', '.pgpass', '.git-credentials', '.htpasswd', '.dev.vars', 'id_rsa'],
   ...['server.pem', 'server.key', 'site.pfx', 'site.crt', 'putty.ppk', 'app.jks', 'terraform.tfstate', 'db.dump'],
   ...['db.bak', 'app.csproj.user', 'appsettings.json', 'appsettings.development.json', 'secrets.json'],
   ...['nuget.config', 'launchsettings.json', 'credentials.json'],
+  ...['readme.md', 'index.ts', 'package.json', 'main.go', 'app.py', 'program.cs', 'web.config', 'a'],
+];
+const SAMPLE_PATHS = [
+  ...SAMPLE_NAMES.flatMap((name) => [name, `a/${name}`, `a/b/${name}`]),
   ...['.ssh/id_rsa', '.ssh/config', '.ssh/known_hosts', '.aws/credentials', '.aws/config', '.azure/config'],
   ...['.config/gcloud/credentials.db', 'gcloud/credentials.db', '.kube/config', '.docker/config.json'],
   ...['.config/gh/hosts.yml', 'gh/hosts.yml'],
-  ...['readme.md', 'index.ts', 'package.json', 'main.go', 'app.py', 'program.cs', 'web.config', 'a', 'a/a', 'a/a/a'],
   ...['src/index.ts', 'docs/readme.md', '.github/ci.yml', '.vscode/settings.json', '.git/config', '.config/app.json'],
   ...['.cache/a', 'node_modules/a'],
 ];

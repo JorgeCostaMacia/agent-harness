@@ -627,8 +627,21 @@ describe('secrets', () => {
       'cat {.env,README.md}',
       'cat .e{n,x}v',
       'cat {,a}{,a}{,a}{,a}{,a}{,a}{,a}.env',
+      'cat **/.env*',
+      'cat */.env*',
+      'cat */.e*',
+      'cat */*.pe?',
+      'cat **/appsettings*.json',
+      'cat src/**/secrets.json',
+      'rg KEY -g "**/.env*"',
     ]) {
       assert.equal(decisionOf(command), 'deny', command);
+    }
+    const grep = (glob) => checkToolCall({ tool_name: 'Grep', tool_input: { pattern: 'x', glob } }, on('x'))?.decision;
+    assert.equal(grep('**/.env*'), 'deny');
+    assert.equal(grep('**/*.{ts,tsx}'), undefined);
+    for (const command of ['cat */*.json', 'cat **/*.ts', 'cat */*/*', 'cat **/README*', 'cat */.github/*.yml']) {
+      assert.equal(decisionOf(command), 'allow', command);
     }
     // Long globs and remote paths are matched in linear time.
     const started = performance.now();
