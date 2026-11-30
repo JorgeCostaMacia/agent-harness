@@ -36,6 +36,37 @@ describe('git push', () => {
     assert.equal(decisionOf('git push --no-verify'), 'deny');
     assert.equal(decisionOf('git push --all'), 'deny');
   });
+  it('denies a wildcard refspec that matches a protected branch, like --all', () => {
+    for (const command of [
+      "git push origin 'refs/heads/*:refs/heads/*'",
+      "git push origin '*:*'",
+      "git push origin 'refs/*:refs/*'",
+      "git push origin ':refs/heads/*'",
+      'git push origin --branches',
+      'git push origin --al',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    for (const command of [
+      "git push origin 'refs/heads/feature/*:refs/heads/feature/*'",
+      "git push origin 'refs/tags/*:refs/tags/*'",
+      'git push origin --tags',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
+  it('does not take the value of an option for a refspec', () => {
+    assert.equal(decisionOf('git push -o ci.skip origin', 'develop'), 'deny');
+    assert.equal(decisionOf('git push --push-option ci.skip origin', 'main'), 'deny');
+    assert.equal(decisionOf('git push -o ci.skip origin feature/x'), 'allow');
+    assert.equal(decisionOf('git push -o ci.skip origin'), 'allow');
+  });
+  it('reads abbreviated options and groups of flags', () => {
+    for (const command of ['git push --forc', 'git push --mirr', 'git push -uf origin x', 'git push origin --del main']) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    assert.equal(decisionOf('git push --follow-tags origin feature/x'), 'allow');
+  });
 });
 
 describe('git commit', () => {
@@ -54,6 +85,14 @@ describe('git commit', () => {
     assert.equal(decisionOf('git commit --no-verify -m "x"'), 'deny');
     assert.equal(decisionOf('git commit -nm "x"'), 'deny');
     assert.equal(decisionOf('git commit --amend --no-edit'), 'deny');
+  });
+  it('denies any prefix of --amend, and reads the value of -m as a message', () => {
+    for (const command of ['git commit --amen --no-edit', 'git commit --am', 'git commit -an -m x', 'git commit -F .env']) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    for (const command of ['git commit -m "-n"', 'git commit -am "fix: -n flag"', 'git commit --all -m x']) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
   });
 });
 
@@ -199,6 +238,34 @@ describe('more git rules', () => {
       'git tag -d tmp',
       'git tag -a v2.4.0 -m "Release v2.4.0"',
       'git update-ref refs/heads/feature/y HEAD',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
+  it('denies renaming or copying onto a protected branch, and forcing a release tag in a group of flags', () => {
+    for (const [command, branch] of [
+      ['git branch -M develop main'],
+      ['git branch -m main old-main'],
+      ['git branch -m feature/x develop'],
+      ['git branch --move develop x'],
+      ['git branch -m feature/renamed', 'develop'],
+      ['git branch -C feature/x main'],
+      ['git branch --dele main'],
+      ['git tag -fam "msg" v1.0.0'],
+      ['git tag -fm msg v1.0.0'],
+      ['git tag --forc v1.0.0'],
+      ['git tag --del v1.0.0'],
+    ]) {
+      assert.equal(decisionOf(command, branch), 'deny', command);
+    }
+    for (const command of [
+      'git branch -m feature/renamed',
+      'git branch -m feature/x feature/y',
+      'git branch -c main feature/from-main',
+      'git branch --merged develop',
+      'git branch -u origin/main',
+      'git tag -am "v1.0.0 notes" v1.0.0',
+      'git tag -m "force -f" v1.1.0',
     ]) {
       assert.equal(decisionOf(command), 'allow', command);
     }

@@ -786,27 +786,73 @@ function gitArgs(tokens) {
 
 const shortFlagHas = (token, letter) => /^-[A-Za-z]+$/.test(token) && token.includes(letter);
 const branchOf = (ref) => ref.replace(/^refs\/heads\//, '');
+const isProtected = (ref) => PROTECTED_BRANCHES.has(branchOf(ref));
 const isReleaseTag = (ref) => /^refs\/tags\//.test(ref) || /^v?\d+\.\d+\.\d+/.test(ref);
-// git accepts an unambiguous prefix of a long option: --no-veri is --no-verify.
-const isNoVerify = (arg) => arg.length >= 7 && '--no-verify'.startsWith(arg);
+// git accepts an unambiguous prefix of a long option: --no-veri is --no-verify, --amen is --amend. min is the
+// length of the shortest prefix that no other option of that command shares.
+const isLong = (arg, name, min) => arg.length >= min && name.startsWith(arg.split('=')[0]);
+const isNoVerify = (arg) => isLong(arg, '--no-verify', 7);
 const DISCARDS_CHANGES = 'This discards uncommitted changes in the working tree.';
+const NEVER_REUSED = 'a released version is never reused.';
+const THROUGH_PULL_REQUESTS = 'It changes only through pull requests.';
 
-// The positional arguments, without the values of the options that take one.
-const positionalsOf = (args, valued) =>
-  args.filter((arg, i) => !arg.startsWith('-') && !(i > 0 && valued.includes(args[i - 1])));
+// Reads the options of a git command: the long ones, the letters of the short ones (-fam is f, a and m), the value
+// each valued option takes (joined, after =, or as the next argument) and the positional arguments.
+function gitOptions(args, { long: valuedLong = [], short: valuedShort = '' } = {}) {
+  const options = { long: [], short: new Set(), values: [], positionals: [] };
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--') {
+      options.positionals.push(...args.slice(i + 1));
+      break;
+    }
+    if (arg.startsWith('--')) {
+      const eq = arg.indexOf('=');
+      const name = eq > 0 ? arg.slice(0, eq) : arg;
+      options.long.push(name);
+      if (eq > 0) options.values.push([name, arg.slice(eq + 1)]);
+      else if (valuedLong.includes(name)) options.values.push([name, args[++i] ?? '']);
+    } else if (/^-./.test(arg)) {
+      for (let j = 1; j < arg.length; j++) {
+        options.short.add(arg[j]);
+        if (!valuedShort.includes(arg[j])) continue;
+        options.values.push([arg[j], j + 1 < arg.length ? arg.slice(j + 1) : (args[++i] ?? '')]);
+        break;
+      }
+    } else {
+      options.positionals.push(arg);
+    }
+  }
+  return options;
+}
+
+// A refspec pattern such as refs/heads/* that matches a protected branch. git allows one * in a pattern.
+function patternHitsProtected(pattern) {
+  const parts = pattern.split('*');
+  if (parts.length > 2) return true;
+  const [before, after] = parts;
+  const matches = (ref) => ref.length >= pattern.length - 1 && ref.startsWith(before) && ref.endsWith(after);
+  return [...PROTECTED_BRANCHES].some((name) => matches(name) || matches(`refs/heads/${name}`));
+}
+
+const PUSH_OPTIONS = { long: ['--push-option', '--repo', '--receive-pack', '--exec'], short: 'o' };
 
 function checkPush(args, branch) {
-  const flags = args.filter((a) => a.startsWith('-'));
-  const positionals = args.filter((a) => !a.startsWith('-'));
-  const isForce =
-    flags.some((f) => f === '--force' || f.startsWith('--force-') || f === '--mirror' || shortFlagHas(f, 'f')) ||
-    positionals.slice(1).some((p) => p.startsWith('+'));
-  if (isForce) return deny('Force pushes rewrite shared history and are not allowed. Push a new commit instead.');
-  const isDelete = flags.includes('--delete') || flags.some((f) => shortFlagHas(f, 'd'));
+  const { long, short, positionals } = gitOptions(args, PUSH_OPTIONS);
+  const has = (name, min) => long.some((f) => isLong(f, name, min));
   const refspecs = positionals.slice(1);
+  const isForce =
+    short.has('f') ||
+    long.some((f) => isLong(f, '--force', 6) || f.startsWith('--force-')) ||
+    has('--mirror', 4) ||
+    refspecs.some((p) => p.startsWith('+'));
+  if (isForce) return deny('Force pushes rewrite shared history and are not allowed. Push a new commit instead.');
+  const isDelete = short.has('d') || has('--delete', 4);
   if (refspecs.length === 0) {
-    if (flags.includes('--all')) return deny('git push --all would push main and develop. Push only your branch.');
-    if (flags.includes('--tags')) return null;
+    if (has('--all', 4) || has('--branches', 4)) {
+      return deny('git push --all would push main and develop. Push only your branch.');
+    }
+    if (has('--tags', 4)) return null;
     if (branch && PROTECTED_BRANCHES.has(branch)) {
       return deny(`The current branch is ${branch}. Changes reach it only through a pull request.`);
     }
@@ -816,11 +862,12 @@ function checkPush(args, branch) {
     const deleting = isDelete || spec.startsWith(':');
     const destination = spec.includes(':') ? spec.slice(spec.indexOf(':') + 1) : spec;
     const target = branchOf(destination === 'HEAD' || destination === '@' ? (branch ?? '') : destination);
-    if (deleting && isReleaseTag(target)) {
-      return deny(`Deleting the remote tag ${target} is not allowed: a released version is never reused.`);
+    if (deleting && isReleaseTag(target)) return deny(`Deleting the remote tag ${target} is not allowed: ${NEVER_REUSED}`);
+    if (target.includes('*') && patternHitsProtected(target)) {
+      return deny(`The pattern ${spec} pushes main and develop too, like --all. Push only your branch.`);
     }
     if (PROTECTED_BRANCHES.has(target)) {
-      return deny(`Pushing to or deleting ${target} is not allowed. It changes only through pull requests.`);
+      return deny(`Pushing to or deleting ${target} is not allowed. ${THROUGH_PULL_REQUESTS}`);
     }
   }
   return null;
@@ -849,32 +896,69 @@ function checkSwitch(sub, rest, state, where) {
   return null;
 }
 
-// git branch, update-ref and tag: deleting or moving a protected branch or a release tag.
-function checkRefs(sub, rest) {
-  const has = (long, letter) => rest.some((a) => a === long || shortFlagHas(a, letter));
-  if (sub === 'branch') {
-    const names = positionalsOf(rest, []).map(branchOf);
-    const deleting = has('--delete', 'd') || has('--delete', 'D');
-    const hit = deleting ? names.find((n) => PROTECTED_BRANCHES.has(n)) : has('--force', 'f') && names[0];
-    if (hit && PROTECTED_BRANCHES.has(hit)) {
-      return deny(`Deleting or moving ${hit} is not allowed. It changes only through pull requests.`);
-    }
+const BRANCH_OPTIONS = {
+  long: ['--set-upstream-to', '--contains', '--no-contains', '--merged', '--no-merged', '--points-at', '--format'],
+  short: 'u',
+};
+
+// git branch: deleting, forcing, renaming or copying onto a protected branch. A rename of one name renames the
+// current branch.
+function checkBranch(rest, branch) {
+  const { long, short, positionals } = gitOptions(rest, BRANCH_OPTIONS);
+  const has = (letters, name, min) => [...letters].some((l) => short.has(l)) || long.some((f) => isLong(f, name, min));
+  const names = positionals.map(branchOf);
+  let hits = [];
+  if (has('dD', '--delete', 4)) hits = names;
+  else if (has('mM', '--move', 4)) hits = names.length === 1 ? [branch() ?? '', names[0]] : names.slice(0, 2);
+  else if (has('cC', '--copy', 5)) hits = names.slice(-1);
+  else if (has('f', '--force', 6)) hits = names.slice(0, 1);
+  const hit = hits.find(isProtected);
+  return hit ? deny(`Deleting, moving or renaming ${hit} is not allowed. ${THROUGH_PULL_REQUESTS}`) : null;
+}
+
+function checkUpdateRef(rest) {
+  const { short, positionals } = gitOptions(rest, { short: 'm' });
+  const [ref] = positionals;
+  if (ref && isProtected(ref)) return deny(`Changing ${branchOf(ref)} by hand is not allowed. ${THROUGH_PULL_REQUESTS}`);
+  if (ref && short.has('d') && isReleaseTag(ref)) return deny(`Deleting the tag ${ref} is not allowed: ${NEVER_REUSED}`);
+  return null;
+}
+
+const TAG_OPTIONS = {
+  long: ['--message', '--file', '--local-user', '--cleanup', '--format', '--sort', '--contains', '--points-at'],
+  short: 'mFu',
+};
+
+// git tag: deleting or moving a release tag, also in a group of flags such as -fam.
+function checkTag(rest) {
+  const { long, short, positionals } = gitOptions(rest, TAG_OPTIONS);
+  const has = (letter, name, min) => short.has(letter) || long.some((f) => isLong(f, name, min));
+  const hit = has('d', '--delete', 4) ? positionals.find(isReleaseTag) : has('f', '--force', 6) && positionals[0];
+  if (hit && isReleaseTag(hit)) {
+    return deny(`Deleting or moving the release tag ${hit} is not allowed: ${NEVER_REUSED}`);
   }
-  if (sub === 'update-ref') {
-    const [ref] = positionalsOf(rest, ['-m']);
-    if (ref && PROTECTED_BRANCHES.has(branchOf(ref))) {
-      return deny(`Changing ${branchOf(ref)} by hand is not allowed. It changes only through pull requests.`);
-    }
-    if (ref && rest.includes('-d') && isReleaseTag(ref)) {
-      return deny(`Deleting the tag ${ref} is not allowed: a released version is never reused.`);
-    }
+  return null;
+}
+
+const COMMIT_OPTIONS = {
+  long: [
+    ...['--message', '--file', '--reuse-message', '--reedit-message', '--fixup', '--squash', '--author', '--date'],
+    ...['--template', '--cleanup', '--trailer', '--pathspec-from-file'],
+  ],
+  short: 'mFCct',
+};
+
+// git commit: -n in any group of flags, --amend in any prefix, a message read from a secret file, and a commit on
+// a protected branch. The value of -m is a message, so git commit -m "-n" is a plain commit.
+function checkCommit(rest, branch) {
+  const { long, short, values } = gitOptions(rest, COMMIT_OPTIONS);
+  if (short.has('n')) return deny('Committing with --no-verify skips the hooks. Fix what the hook reports.');
+  if (long.some((f) => isLong(f, '--amend', 4))) return deny('Amending is not allowed. Make a new commit instead.');
+  if (values.some(([name, value]) => ['F', '--file', 't', '--template'].includes(name) && mentionsSecret(value))) {
+    return deny(READS_SECRET);
   }
-  if (sub === 'tag') {
-    const names = positionalsOf(rest, ['-m', '-F', '-u', '--message', '--file', '--local-user']);
-    const hit = has('--delete', 'd') ? names.find(isReleaseTag) : has('--force', 'f') && names[0];
-    if (hit && isReleaseTag(hit)) {
-      return deny(`Deleting or moving the release tag ${hit} is not allowed: a released version is never reused.`);
-    }
+  if (PROTECTED_BRANCHES.has(branch())) {
+    return deny(`Commits on ${branch()} are not allowed. Create a branch as the repo's workflow says.`);
   }
   return null;
 }
@@ -946,14 +1030,7 @@ function checkGit({ texts, state, env }) {
     case 'push':
       return checkPush(rest, branch());
     case 'commit':
-      if (rest.some((a) => shortFlagHas(a, 'n'))) {
-        return deny('Committing with --no-verify skips the hooks. Fix what the hook reports.');
-      }
-      if (rest.includes('--amend')) return deny('Amending is not allowed. Make a new commit instead.');
-      if (PROTECTED_BRANCHES.has(branch())) {
-        return deny(`Commits on ${branch()} are not allowed. Create a branch as the repo's workflow says.`);
-      }
-      return null;
+      return checkCommit(rest, branch);
     case 'add':
       if (gitReadArguments(sub, rest).some((a) => mentionsSecret(a) && !isCommittedConfig(a))) {
         return deny('That file holds secrets and must never be staged.');
@@ -973,9 +1050,11 @@ function checkGit({ texts, state, env }) {
     case 'checkout':
       return checkSwitch(sub, rest, state, where);
     case 'branch':
+      return checkBranch(rest, branch);
     case 'update-ref':
+      return checkUpdateRef(rest);
     case 'tag':
-      return checkRefs(sub, rest);
+      return checkTag(rest);
     case 'stash':
       if (rest[0] === 'drop' || rest[0] === 'clear') return ask('This deletes stashed changes for good.');
       return null;
