@@ -556,6 +556,14 @@ function gitArgs(tokens) {
 
 const shortFlagHas = (token, letter) => /^-[A-Za-z]+$/.test(token) && token.includes(letter);
 const branchOf = (ref) => ref.replace(/^refs\/heads\//, '');
+const isReleaseTag = (ref) => /^refs\/tags\//.test(ref) || /^v?\d+\.\d+\.\d+/.test(ref);
+// git accepts an unambiguous prefix of a long option: --no-veri is --no-verify.
+const isNoVerify = (arg) => arg.length >= 7 && '--no-verify'.startsWith(arg);
+const DISCARDS_CHANGES = 'This discards uncommitted changes in the working tree.';
+
+// The positional arguments, without the values of the options that take one.
+const positionalsOf = (args, valued) =>
+  args.filter((arg, i) => !arg.startsWith('-') && !(i > 0 && valued.includes(args[i - 1])));
 
 function checkPush(args, branch) {
   const flags = args.filter((a) => a.startsWith('-'));
@@ -564,9 +572,6 @@ function checkPush(args, branch) {
     flags.some((f) => f === '--force' || f.startsWith('--force-') || f === '--mirror' || shortFlagHas(f, 'f')) ||
     positionals.slice(1).some((p) => p.startsWith('+'));
   if (isForce) return deny('Force pushes rewrite shared history and are not allowed. Push a new commit instead.');
-  if (flags.includes('--no-verify')) {
-    return deny('Pushing with --no-verify skips the hooks. Fix what the hook reports.');
-  }
   const isDelete = flags.includes('--delete') || flags.some((f) => shortFlagHas(f, 'd'));
   const refspecs = positionals.slice(1);
   if (refspecs.length === 0) {
@@ -580,8 +585,8 @@ function checkPush(args, branch) {
   for (const spec of refspecs) {
     const deleting = isDelete || spec.startsWith(':');
     const destination = spec.includes(':') ? spec.slice(spec.indexOf(':') + 1) : spec;
-    const target = branchOf(destination === 'HEAD' ? (branch ?? '') : destination);
-    if (deleting && (/^refs\/tags\//.test(target) || /^v?\d+\.\d+\.\d+/.test(target))) {
+    const target = branchOf(destination === 'HEAD' || destination === '@' ? (branch ?? '') : destination);
+    if (deleting && isReleaseTag(target)) {
       return deny(`Deleting the remote tag ${target} is not allowed: a released version is never reused.`);
     }
     if (PROTECTED_BRANCHES.has(target)) {
@@ -591,19 +596,94 @@ function checkPush(args, branch) {
   return null;
 }
 
+// git switch and git checkout: asks before they discard changes, and records the branch they move to.
+function checkSwitch(sub, rest, state, where) {
+  if (rest.some((a) => a === '--force' || a === '--discard-changes' || shortFlagHas(a, 'f'))) {
+    return ask(DISCARDS_CHANGES);
+  }
+  const create = rest.findIndex((a) => ['-b', '-B', '-c', '-C', '--create', '--force-create', '--orphan'].includes(a));
+  if (create >= 0) {
+    if (rest[create + 1]) state.switchTo(where, rest[create + 1]);
+    return null;
+  }
+  const dashes = rest.indexOf('--');
+  const positionals = (dashes >= 0 ? rest.slice(0, dashes) : rest).filter((a) => !a.startsWith('-'));
+  // git checkout <ref> <paths> and git checkout -- <paths> overwrite files; they do not switch.
+  if (sub === 'checkout' && (dashes >= 0 || positionals.length > 1 || positionals.includes('.'))) {
+    return ask(DISCARDS_CHANGES);
+  }
+  let target = positionals[0];
+  if (target && (rest.includes('--track') || rest.includes('-t'))) target = target.replace(/^[^/]+\//, '');
+  if (rest.includes('--detach')) target = 'HEAD';
+  if (target) state.switchTo(where, target);
+  return null;
+}
+
+// git branch, update-ref and tag: deleting or moving a protected branch or a release tag.
+function checkRefs(sub, rest) {
+  const has = (long, letter) => rest.some((a) => a === long || shortFlagHas(a, letter));
+  if (sub === 'branch') {
+    const names = positionalsOf(rest, []).map(branchOf);
+    const deleting = has('--delete', 'd') || has('--delete', 'D');
+    const hit = deleting ? names.find((n) => PROTECTED_BRANCHES.has(n)) : has('--force', 'f') && names[0];
+    if (hit && PROTECTED_BRANCHES.has(hit)) {
+      return deny(`Deleting or moving ${hit} is not allowed. It changes only through pull requests.`);
+    }
+  }
+  if (sub === 'update-ref') {
+    const [ref] = positionalsOf(rest, ['-m']);
+    if (ref && PROTECTED_BRANCHES.has(branchOf(ref))) {
+      return deny(`Changing ${branchOf(ref)} by hand is not allowed. It changes only through pull requests.`);
+    }
+    if (ref && rest.includes('-d') && isReleaseTag(ref)) {
+      return deny(`Deleting the tag ${ref} is not allowed: a released version is never reused.`);
+    }
+  }
+  if (sub === 'tag') {
+    const names = positionalsOf(rest, ['-m', '-F', '-u', '--message', '--file', '--local-user']);
+    const hit = has('--delete', 'd') ? names.find(isReleaseTag) : has('--force', 'f') && names[0];
+    if (hit && isReleaseTag(hit)) {
+      return deny(`Deleting or moving the release tag ${hit} is not allowed: a released version is never reused.`);
+    }
+  }
+  return null;
+}
+
+// git config core.hooksPath with a value, or --unset: it turns the repo's hooks off or replaces them.
+function setsHooksPath(rest) {
+  const key = rest.findIndex((a) => a.toLowerCase() === 'core.hookspath');
+  if (key < 0 || rest.some((a) => ['--get', '--get-all', 'get'].includes(a))) return false;
+  const value = rest.slice(key + 1).some((a) => !a.startsWith('-'));
+  return value || rest.some((a) => ['--unset', '--unset-all', '--replace-all', '--add', 'unset'].includes(a));
+}
+
+const ADDS_COMMITS = new Set(['merge', 'cherry-pick', 'revert', 'am']);
+const RESUMES = ['--abort', '--continue', '--quit', '--skip', '--show-current-patch'];
+
 function checkGit({ texts, state, env }) {
-  const { args, dir, gitDir, workTree } = gitArgs(texts);
+  const { args, dir, gitDir, workTree, configs } = gitArgs(texts);
   const [sub, ...rest] = args;
   const where = state.location(dir, {
     gitDir: gitDir ?? env.GIT_DIR ?? state.env.GIT_DIR,
     workTree: workTree ?? env.GIT_WORK_TREE ?? state.env.GIT_WORK_TREE,
   });
   const branch = () => state.branchFor(where);
+  if (configs.some((c) => /^core\.hookspath(=|$)/i.test(c)) || (sub === 'config' && setsHooksPath(rest))) {
+    return deny('Changing core.hooksPath turns the hooks off. Fix what the hook reports.');
+  }
+  if (rest.some(isNoVerify)) return deny(`git ${sub} --no-verify skips the hooks. Fix what the hook reports.`);
+  if (ADDS_COMMITS.has(sub)) {
+    if (rest.some((a) => RESUMES.includes(a)) || (sub === 'merge' && rest.includes('--ff-only'))) return null;
+    if (PROTECTED_BRANCHES.has(branch())) {
+      return deny(`git ${sub} adds commits to ${branch()}, which changes only through pull requests.`);
+    }
+    return null;
+  }
   switch (sub) {
     case 'push':
       return checkPush(rest, branch());
     case 'commit':
-      if (rest.includes('--no-verify') || rest.some((a) => shortFlagHas(a, 'n'))) {
+      if (rest.some((a) => shortFlagHas(a, 'n'))) {
         return deny('Committing with --no-verify skips the hooks. Fix what the hook reports.');
       }
       if (rest.includes('--amend')) return deny('Amending is not allowed. Make a new commit instead.');
@@ -615,19 +695,17 @@ function checkGit({ texts, state, env }) {
       if (rest.some(isSecretPath)) return deny('That file holds secrets and must never be staged.');
       return null;
     case 'switch':
-    case 'checkout': {
-      if (sub === 'checkout' && (rest.includes('--') || rest.includes('.'))) {
-        return ask('This discards uncommitted changes in the working tree.');
-      }
-      const create = rest.findIndex((a) => ['-b', '-B', '-c', '-C', '--create'].includes(a));
-      const target = create >= 0 ? rest[create + 1] : rest.find((a) => !a.startsWith('-'));
-      if (target) state.switchTo(where, target);
+    case 'checkout':
+      return checkSwitch(sub, rest, state, where);
+    case 'branch':
+    case 'update-ref':
+    case 'tag':
+      return checkRefs(sub, rest);
+    case 'stash':
+      if (rest[0] === 'drop' || rest[0] === 'clear') return ask('This deletes stashed changes for good.');
       return null;
-    }
     case 'restore':
-      if (!rest.includes('--staged') && !rest.includes('-S')) {
-        return ask('This discards uncommitted changes in the working tree.');
-      }
+      if (!rest.includes('--staged') && !rest.includes('-S')) return ask(DISCARDS_CHANGES);
       return null;
     case 'reset':
       if (rest.includes('--hard')) return ask('git reset --hard discards uncommitted changes.');

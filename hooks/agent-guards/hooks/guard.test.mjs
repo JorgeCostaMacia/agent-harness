@@ -110,6 +110,86 @@ describe('the repo a git command runs in', () => {
   });
 });
 
+describe('more git rules', () => {
+  it('denies abbreviated --no-verify and turning the hooks off', () => {
+    for (const command of [
+      'git commit --no-ver -m "x"',
+      'git push --no-veri',
+      'git merge --no-verify feature/y',
+      'git -c core.hooksPath=/dev/null commit -m "x"',
+      'git -c core.hookspath= push',
+      'git config core.hooksPath .nohooks',
+      'git config --unset core.hooksPath',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    assert.equal(decisionOf('git config core.hooksPath'), 'allow');
+    assert.equal(decisionOf('git config --get core.hooksPath'), 'allow');
+    assert.equal(decisionOf('git commit --verbose -m "x"'), 'allow');
+  });
+  it('denies pushing @ or HEAD from a protected branch', () => {
+    assert.equal(decisionOf('git push origin @', 'main'), 'deny');
+    assert.equal(decisionOf('git push -u origin HEAD', 'develop'), 'deny');
+    assert.equal(decisionOf('git push -u origin @'), 'allow');
+  });
+  it('denies merge, cherry-pick, revert and am on a protected branch', () => {
+    for (const command of ['git merge feature/y', 'git cherry-pick abc123', 'git revert HEAD', 'git am 0001.patch']) {
+      assert.equal(decisionOf(command, 'develop'), 'deny', command);
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+    assert.equal(decisionOf('git merge --abort', 'main'), 'allow');
+    assert.equal(decisionOf('git merge --ff-only origin/develop', 'develop'), 'allow');
+    assert.equal(decisionOf('git merge origin/develop'), 'allow');
+  });
+  it('asks before discarding work with checkout -f, switch --discard-changes or stash drop', () => {
+    for (const command of [
+      'git checkout -f feature/y',
+      'git checkout --force main',
+      'git switch --discard-changes feature/y',
+      'git switch -f feature/y',
+      'git stash drop',
+      'git stash clear',
+    ]) {
+      assert.equal(decisionOf(command), 'ask', command);
+    }
+    assert.equal(decisionOf('git stash push -m wip'), 'allow');
+    assert.equal(decisionOf('git stash pop'), 'allow');
+  });
+  it('denies deleting or moving protected branches and release tags', () => {
+    for (const command of [
+      'git branch -D main',
+      'git branch -d develop',
+      'git branch --delete feature/x master',
+      'git branch -f develop HEAD~3',
+      'git update-ref refs/heads/main HEAD',
+      'git update-ref -d refs/heads/develop',
+      'git tag -d v2.3.0',
+      'git tag --delete 1.4.0',
+      'git tag -f v2.3.0',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    for (const command of [
+      'git branch -D feature/x-202611301200',
+      'git branch -f feature/y main',
+      'git branch --merged develop',
+      'git tag -d tmp',
+      'git tag -a v2.4.0 -m "Release v2.4.0"',
+      'git update-ref refs/heads/feature/y HEAD',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
+  it('reads a checkout with paths as a file checkout, not a switch', () => {
+    assert.equal(decisionOf('git checkout develop README.md'), 'ask');
+    assert.equal(decisionOf('git checkout develop -- README.md'), 'ask');
+    assert.equal(decisionOf('git checkout develop README.md; git commit -m "x"'), 'ask');
+    assert.equal(decisionOf('git checkout develop && git commit -m "x"'), 'deny');
+    assert.equal(decisionOf('git checkout --track origin/main && git commit -m "x"'), 'deny');
+    assert.equal(decisionOf('git checkout --detach main && git commit -m "x"'), 'allow');
+  });
+});
+
 describe('destructive git commands ask first', () => {
   it('asks before discarding work', () => {
     assert.equal(decisionOf('git reset --hard origin/develop'), 'ask');
