@@ -3,6 +3,7 @@
 // blocks it (exit 2, the reason on stderr) or asks the person (a permissionDecision of "ask" on stdout).
 
 import { execFileSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1844,8 +1845,10 @@ async function main() {
   const input = JSON.parse(raw || '{}');
   const verdict = checkToolCall(input, (dir, options) => gitBranch(input.cwd ?? process.cwd(), dir, options));
   if (verdict?.decision === 'deny') {
+    // exitCode, not exit(): Node then ends after stderr is flushed, so the reason reaches Claude Code on a pipe.
     process.stderr.write(`agent-guards: ${verdict.reason}\n`);
-    process.exit(2);
+    process.exitCode = 2;
+    return;
   }
   if (verdict?.decision === 'ask') {
     process.stdout.write(
@@ -1860,7 +1863,22 @@ async function main() {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// The same file under two names: links resolved, and on Windows without case (c:\x and C:\X are one file).
+export function isSameFile(a, b, platform = process.platform) {
+  const real = (path) => {
+    try {
+      return realpathSync(path);
+    } catch {
+      return resolve(path);
+    }
+  };
+  const [x, y] = [real(a), real(b)];
+  return platform === 'win32' ? x.toLowerCase() === y.toLowerCase() : x === y;
+}
+
+// Runs only when node runs this file, not when the tests import it. A path that names the file in another way
+// still runs it, so the guard never stops checking without a word.
+if (process.argv[1] && isSameFile(process.argv[1], fileURLToPath(import.meta.url))) {
   main().catch((error) => {
     process.stderr.write(`agent-guards: guard failed, call allowed: ${error.message}\n`);
   });

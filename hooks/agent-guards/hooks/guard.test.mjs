@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
-import { applyPermissionMode, checkCommand, checkToolCall, isSecretPath } from './guard.mjs';
+import { applyPermissionMode, checkCommand, checkToolCall, isSameFile, isSecretPath } from './guard.mjs';
 
 const on = (branch) => () => branch;
 const decisionOf = (command, branch = 'feature/x-202611301200') =>
@@ -1197,6 +1199,30 @@ describe('wrappers', () => {
       'git log --oneline | head -5 # last five',
     ]) {
       assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
+});
+
+describe('the entry point', () => {
+  const script = fileURLToPath(new URL('./guard.mjs', import.meta.url));
+  const run = (path, input) => spawnSync(process.execPath, [path], { input: JSON.stringify(input), encoding: 'utf8' });
+  const read = (path) => ({ tool_name: 'Read', tool_input: { file_path: path } });
+  it('blocks with exit code 2 and the reason on stderr, and asks on stdout', () => {
+    const blocked = run(script, read('.env'));
+    assert.equal(blocked.status, 2);
+    assert.match(blocked.stderr, /^agent-guards: That file holds secrets/);
+    const asked = run(script, { tool_name: 'Bash', tool_input: { command: 'rm -rf dist' } });
+    assert.equal(asked.status, 0);
+    assert.equal(JSON.parse(asked.stdout).hookSpecificOutput.permissionDecision, 'ask');
+    assert.equal(run(script, read('README.md')).status, 0);
+  });
+  it('still runs when the path names the script in another case on Windows', () => {
+    assert.ok(isSameFile('C:/Repo/Guard.mjs', 'c:/repo/guard.mjs', 'win32'));
+    assert.ok(!isSameFile('/repo/Guard.mjs', '/repo/guard.mjs', 'linux'));
+    assert.ok(!isSameFile('C:/repo/a.mjs', 'C:/repo/b.mjs', 'win32'));
+    if (process.platform === 'win32') {
+      const other = script.replace(/^[a-z]/i, (d) => (d === d.toUpperCase() ? d.toLowerCase() : d.toUpperCase()));
+      assert.equal(run(other, read('.env')).status, 2);
     }
   });
 });
