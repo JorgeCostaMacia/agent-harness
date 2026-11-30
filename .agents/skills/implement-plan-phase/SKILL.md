@@ -1,5 +1,6 @@
 ---
 name: implement-plan-phase
+argument-hint: "[change-id or plan]"
 description: >-
   Implement the next phase of an approved plan, and only that phase: find the
   plan (an OpenSpec change or a plan file), get the test list approved before

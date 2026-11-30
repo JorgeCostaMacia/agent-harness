@@ -12,6 +12,12 @@
 
 -
 
+## Not now
+
+<!-- Ideas left out of this backlog, each with the condition that would bring it back. Remove the section when there are none. -->
+
+- <!-- idea -->: comes back when <!-- condition -->
+
 ## Stories
 
 <!-- One checkbox per story issue, in order. GitHub checks each one when its issue closes. -->

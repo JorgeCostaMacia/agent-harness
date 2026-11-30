@@ -36,7 +36,9 @@ artifacts:
       - Tasks: a task that follows an existing pattern names the file to copy it from. Each phase ends with the verification task of the template.
       - Only phase tasks are checkboxes: every `- [ ]` in this file counts as a task.
       - Write in English, unless the repository's AGENTS.md names another language for its docs.
-      - When the plan is written, run `openspec validate <change-id> --strict` and fix what it reports. Then show the person the specs and the plan, and wait for their approval.
+      - When the plan is written, run `openspec validate <change-id> --strict` and fix what it reports.
+      - For a plan with more than one phase, first give the specs and the plan to a new read-only subagent that did not write them. It checks that every behavior has a phase and a test, that the phases are in dependency order and each one works alone, and that the contracts agree with each other. It answers OK or a list of concerns. Fix what is clear, and show the person the rest.
+      - Then show the person the specs and the plan, and wait for their approval.
     requires:
       - specs
 
