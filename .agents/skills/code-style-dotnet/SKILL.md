@@ -86,7 +86,7 @@ The `.editorconfig` turns these into build errors. This section states them only
 - **UTF-8 and a final newline for every text file** (`[*]` in `.editorconfig`). Trim trailing whitespace, except where the format gives it meaning (`[*.md]`, where two spaces are a line break).
 - **CRLF for `.cs`**, pinned twice, for two readers. `.editorconfig` (`[*.cs] end_of_line = crlf`) is the hook for `dotnet format`. If a shell tool wrote a `.cs` with LF, or left it with mixed endings, the next `dotnet format` run rewrites it to one ending. That keeps the editor quiet on Windows. `.gitattributes` (`*.cs text diff=csharp eol=crlf`) is for the checkout: git stores LF. Without the attribute, a Linux CI runner checks the files out LF, and `dotnet format --verify-no-changes` flags every line (`ENDOFLINE`) of code that is fine. Every other file is git's: `* text=auto` stores LF and checks out the platform's ending. An attribute keeps `.sh` LF and `.cmd` / `.ps1` CRLF, and nobody normalizes line endings by hand.
 - C# indented with 4 spaces; `.csproj` / `.props` / `.targets` with **tabs**.
-- **Run `dotnet format <solution>` before every commit** — using order, whitespace, charset, line endings. It is the normalizer, not a check: `--verify-no-changes` is the check-only form, the one CI runs after the build. On a Linux runner that check needs `*.cs text eol=crlf` in `.gitattributes`, or the checkout is LF and the CRLF rule flags every file.
+- **Run `dotnet format <solution>` before every commit** — using order, whitespace, charset, line endings. It is the normalizer, not a check: `--verify-no-changes` is the check-only form, the one CI runs after the build. On a Linux runner it needs the `.gitattributes` line above.
 
 ## The gates
 

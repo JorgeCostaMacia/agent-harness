@@ -34,7 +34,7 @@ entity
 
 - **The legacy timestamp switch stays**: `AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true)` in `Program.cs`, before the code builds the host, and every date column mapped as **`HasColumnType("timestamp without time zone")`**. A move to `timestamptz` means a migration of live columns: that is the end state, deferred on purpose. Don't mix models: new date columns follow the same convention.
 - Without the switch, Npgsql refuses to write a `DateTime` of `Kind.Utc` into a `timestamp without time zone` column. With the switch, a read comes back `Unspecified`. So the columns that this layer writes in UTC get the kind converter on the mapping (see `efcore-dotnet`).
-- **Postgres keeps microseconds**; .NET carries 100 ns. The round trip truncates a date that the code writes and reads back, or sends as a parameter. So truncate the dates that the code compares (a version guard, a sweep) to microseconds before you store them. Otherwise a redelivered `…4567` looks newer than the stored `…4560`. The truncation lives in the value object's conversion (see `ddd-dotnet`).
+- **Postgres keeps microseconds (6 decimal places); .NET carries 100 ns (7).** Postgres drops the seventh decimal of every date that the code writes, or sends as a parameter, so the date read back is not the date written. So truncate the dates that the code compares (a version guard, a sweep) to microseconds before you store them. Otherwise a redelivered `…4567` looks newer than the stored `…4560`. The truncation lives in the value object's conversion (see `ddd-dotnet`).
 - Test fixtures set the same switch before the first connection, or the suite runs under different rules than production.
 
 ## Collation, schemas, names
