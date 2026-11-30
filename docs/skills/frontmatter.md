@@ -14,7 +14,10 @@ description: >-
 
 ## Rules
 
-- **`name`** is the plugin folder's name: lowercase letters, digits and hyphens, 1 to 64 characters, no hyphen at the start, at the end or twice in a row. A skill that belongs to a family carries its prefix (`git-commit`, `git-pull-request`); a stack realization carries the stack as a suffix (`testing-dotnet`).
+- **`name`** is the plugin folder's name: lowercase letters, digits and hyphens, 1 to 64 characters, no hyphen at the start, at the end or twice in a row.
+  - A skill that **does something** when invoked is named by its action, verb then object: `create-pull-request`, `create-rule`. When it belongs to a tool, the tool goes first: `openspec-setup`. A name that already reads as the command stays as it is: `git-commit`.
+  - A skill that **describes how things are done** is named by its subject, a noun: `gitflow`, `changelog`, `testing`, `ddd`. A family shares its prefix (`git-workflow`, `code-style-md`).
+  - A stack realization adds the stack as a suffix: `testing-dotnet`.
 - **`description`** says what the skill does and when to use it, with the words a user would say ("cut a release", "commit this"). The agent picks skills by this text alone, so a vague description is a skill that never runs. Keep it under about 1,500 characters, as a folded block (`>-`) wrapped like YAML.
 - **`disable-model-invocation: true`** for a skill whose run changes things the person must decide to change: setting up a repository, planning or implementing work. It then runs only when the person types it. A skill that only states how something is done (conventions, principles) leaves the field out, so the agent loads it whenever it fits.
 

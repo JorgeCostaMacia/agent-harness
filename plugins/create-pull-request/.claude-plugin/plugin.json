@@ -1,5 +1,5 @@
 {
-  "name": "git-pull-request",
+  "name": "create-pull-request",
   "description": "How a pull request is opened and kept up to date: the base branch the workflow names, a Conventional Commits title, the body built from a template (why, what changes, changelog, evidence, verification, complexity, deploy steps, rollback, authorship), before/after evidence and Mermaid diagrams, the agent label and the assignee, and rewriting the body after every push.",
   "version": "2.2.0",
   "author": {
