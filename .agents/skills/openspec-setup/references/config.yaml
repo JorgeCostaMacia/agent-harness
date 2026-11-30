@@ -1,0 +1,11 @@
+schema: spec-plan
+skillsScope: project
+
+context: |
+  <What the repository is, in one or two sentences.>
+  Observable behavior here is <what its users see: the HTTP API and the messages of a service, the screens of an app, the public API of a library>.
+  Stack: <languages, frameworks, storage, messaging>.
+  Build and test: <the exact commands that build, check the format and run the tests>.
+  Workflow: <the branching workflow from AGENTS.md, and the base branch of pull requests>.
+  Conventions: follow the repository's AGENTS.md and the skills that it lists for the code.
+  <The language lines that `openspec init --language` wrote, when the docs are not in English.>

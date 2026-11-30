@@ -1,68 +1,82 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/JorgeCostaMacia/skills/main/assets/social-preview.png" width="100%" alt="skills" />
+  <img src="https://raw.githubusercontent.com/JorgeCostaMacia/agent-harness/main/assets/social-preview.png" width="100%" alt="agent-harness" />
 </p>
 
-# skills
+# agent-harness
 
-Curated agent skills and workflows for AI coding agents — installable as a Claude Code plugin marketplace ([agentskills.io](https://agentskills.io) standard).
+Skills, hooks and an output style for AI coding agents, for how work moves: git, pull requests, releases, plans, guards and writing rules. You install them as a Claude Code plugin marketplace ([agentskills.io](https://agentskills.io) standard).
 
-Each skill lives as its own plugin under `plugins/`, so you can install only what you need. The stack-agnostic skills (`ddd`, `testing`, `logging`, `messaging`…) hold the principles; each `-dotnet` skill is their .NET realization and declares a `dependencies` entry on them, so installing a `-dotnet` skill enables the principles it builds on.
+Every skill lives once, in `.agents/skills/`, and the marketplace groups the skills into plugins by topic. Agents that read `.agents/skills/` directly, such as Cursor, can use the same skills without the marketplace.
 
-## Available plugins
+The skills for how code is written (principles, .NET, messaging, Node) are in [code-harness](https://github.com/JorgeCostaMacia/code-harness).
 
-| Plugin | Description |
+## Plugins
+
+| Plugin | What it holds |
 | --- | --- |
-| [gitflow](plugins/gitflow) | A GitFlow workflow for branches and releases: feature/bugfix/release/hotfix start and finish, SemVer tags, default merge messages, commit identity, and the phased-publish caveat. |
-| [changelog](plugins/changelog) | How a repository keeps its changelog: one CHANGELOG.md listing, newest first, only what a consumer has to act on (majors, behavior changes, new requirements), written on the release branch with the version bump, while README and AGENTS describe the present and carry no history. |
-| [code-style-md](plugins/code-style-md) | How Markdown is written in every repository, whatever the stack and its tools: one paragraph per line, never wrapped by hand and with no forced breaks; no trailing whitespace; code spans for everything literal and bold kept rare; fenced code blocks with their language and commands without a prompt; relative links inside the repo; small tables for comparisons only; sentence-case headings, alerts, Mermaid diagrams, and HTML only where Markdown cannot; and reflowing an existing repo once. |
-| [solid](plugins/solid) | Transversal software-engineering principles: SOLID, simple design, clean code, code smells and complexity management — applied with judgment, not dogma. |
-| [pnpm](plugins/pnpm) | Package-management baseline for any Node.js work: pnpm 12 with dependency build scripts denied unless reviewed (allowBuilds), a strict 3-day minimum release age, no exotic transitive sources, pinned package manager and Node 26, frozen lockfile in CI, and the Prettier baseline every Node repo formats with (120 columns, single quotes, Markdown one paragraph per line). |
-| [astro](plugins/astro) | How a static website is built with Astro and served as plain files: clean URLs with real redirects, scoped CSS in cacheable files, custom elements, a strict hash-based CSP, build-time configuration, self-hosted fonts, images sized to their boxes, SEO and JSON-LD, languages, content link tests, the server's headers and caching whatever the server, and testing on the real domain before the DNS moves. |
-| [clean-architecture](plugins/clean-architecture) | Clean architecture layering with hexagonal (ports & adapters) boundaries, stack-agnostic and canon-anchored: the four layers inside each bounded context, the inward dependency rule, ports for external capabilities, and the name mapping to Evans, Uncle Bob, Microsoft and Jason Taylor. |
-| [clean-architecture-dotnet](plugins/clean-architecture-dotnet) | The .NET realization of clean architecture: one project per module with its four layer folders, internal by default with one public *Context per module, the static Add<Module>Context / Map<Module>…Context composition, the host as composition only (ProgramBuilder / ProgramApplication), the published Contracts and Query and the internal Shared kernels, and the composition test. *(depends on `clean-architecture`)* |
-| [ddd](plugins/ddd) | Tactical Domain-Driven Design, stack-agnostic and canon-anchored: ubiquitous language, aggregates, factories & hydration, value objects, validation principles, per-aggregate data accessors, domain events and domain errors. |
-| [ddd-dotnet](plugins/ddd-dotnet) | The .NET realization of tactical DDD: the JorgeCostaMacia.DDD.* base types, value objects with their four factories and Convert, no coercion or defaults, aggregates (From cascades, Create seals), the exception family with fixed codes, events collected on the root, and one DbContext per aggregate as its accessor. *(depends on `ddd`, `validation-dotnet`)* |
-| [validation-dotnet](plugins/validation-dotnet) | The .NET realization of validation with FluentValidation, for anything that gets validated: one validator and one exception per validated thing, per-call validators from DI or static Create() chains, composition with Include/SetValidator, every rule evaluated (no Cascade), rule and message conventions, optional boundary validators, and use-case preconditions in Application. *(depends on `ddd`)* |
-| [testing](plugins/testing) | Testing principles and the pragmatic TDD loop, stack-agnostic and canon-anchored: done means tested, the test pyramid, one test file per unit, names as specification, AAA and independence, classicist test doubles, behavior over implementation, and rule coverage over line coverage. |
-| [testing-dotnet](plugins/testing-dotnet) | The .NET realization of the testing principles: xUnit v3 on Microsoft.Testing.Platform, test project layout and shared props, InternalsVisibleTo, naming, TestContext cancellation (xUnit1051), Testcontainers fixtures built from the repo's own scripts, test-data helpers, the clock, the host composition test, WebApplicationFactory host tests with hand-written fakes, and running the suites. *(depends on `testing`)* |
-| [logging](plugins/logging) | Application logging principles for any stack: the message as a fixed grouping key, all variable data as structured properties, the level as the outcome, correlation in every scope, a failure logged once where it is handled, and observability over log volume. |
-| [logging-dotnet](plugins/logging-dotnet) | The .NET realization of the logging principles with Serilog: GetType().Name as the message, LogContext properties (a using per property for one statement, a PushProperties helper per class for a reused set), destructured payloads, the exception first in LogError, correlation properties in every scope, the pipeline packages, and minimum levels in configuration. *(depends on `logging`)* |
-| [messaging](plugins/messaging) | Asynchronous messaging principles for any stack and broker: commands vs events, contracts with the major in the topic, every message assumed duplicated and out of order, the version in the data with a strict newer-wins guard, optimistic concurrency on the write, retries owned by the broker, and malformed messages parked, not retried. |
-| [bus-dotnet](plugins/bus-dotnet) | The .NET realization of the messaging principles with the JorgeCostaMacia.Bus family, for every transport: Command/Event records with their two constructors, thin CommandHandler/EventSubscriber adapters, Send/Publish with the incoming transport, the standard retry ladder with ValidationException excluded, retries parked in Quartz and run by a separate jobs worker, routes and the producer/admin/consumer maps. *(depends on `messaging`)* |
-| [bus-kafka-dotnet](plugins/bus-kafka-dotnet) | How the services use the Kafka transport of the JorgeCostaMacia.Bus family: the topic as the route with the contracts major, partitions declared per service in the admin map, no message key on purpose, the consumer group as a stable contract named after the handler, parked messages in .error, and one broker user per service. *(depends on `bus-dotnet`)* |
-| [efcore-dotnet](plugins/efcore-dotnet) | EF Core conventions for any provider: value objects as ComplexProperty over .Value, keys, explicit column names, a column date kind stated in the mapping, != null in expression trees, sargable half-open date ranges, the token on every call and the FindAsync trap, scoped contexts, and the schema built from the real scripts. |
-| [efcore-postgres-dotnet](plugins/efcore-postgres-dotnet) | EF Core on PostgreSQL with Npgsql: xmin as a shadow row version for optimistic concurrency, the legacy timestamp switch with timestamp without time zone kept on purpose, microsecond precision, the database collation, one schema per layer, and indexes only on foreign keys. *(depends on `efcore-dotnet`)* |
-| [code-style-dotnet](plugins/code-style-dotnet) | How C# is written, enforced as build errors: explicit types (no var, no target-typed new(), no collection expressions) as a stated departure from Microsoft's defaults, braces always, a 120-column width with all-or-nothing wrapping and growing lists kept vertical, naming and modifier conventions, is null outside expression trees, comments only where the code cannot speak, CRLF, dotnet format before committing, and no NoWarn or pragma. |
-| [build-dotnet](plugins/build-dotnet) | How a .NET repository is built, versioned and restored: the three-tier Directory.Build.props, one VersionPrefix per repo and the separately released piece that keeps its own, Central Package Management, a three-day minimum age for third-party versions, the NuGet vulnerability audit as a build gate, global.json, packing metadata for libraries, and a NuGet configuration without credentials. |
+| `git` | Branches, commits, pull requests and releases: a pull-request workflow on main and develop (git-workflow), GitFlow, Conventional Commits with the agent co-author, pull request bodies built from a template, and the changelog of what a consumer has to act on. |
+| `planning` | From idea to code: a user-story backlog in GitHub issues, plans and phase-by-phase implementation with or without OpenSpec, OpenSpec setup and specs from existing code, and turning corrections into rules that fail fast. |
+| `writing` | How every text in a repo is written: simplified technical English for the prose, and how Markdown is formatted. |
+| `agent-guards` | PreToolUse hooks on Bash, PowerShell, Read and Grep that stop an agent before it breaks the repo rules or leaks data: no push, commit, merge or deletion on main or develop in the repo the command runs in, no force push, --no-verify, hooks path change or amend, no removal of release tags, no one-off npx, dlx or uvx downloads, no publishing by hand, no reading or staging secrets and credential files with any command, no printing the GitHub token or the environment, and no download run by a shell or an interpreter. Uploads, gh API writes, discarding work, recursive deletes, merges and account switches ask first, and are blocked in modes that never ask. |
+| `simplified-technical-spanish` | The output style "Simplified Technical Spanish": answers in clear, brief technical Spanish with the result first, short sentences in the active voice, one word per concept, the team's technical terms kept in English, no chained gerunds, and code and literals untouched. It keeps the coding instructions. |
+
+### Skills in `git`
+
+| Skill | Use it when |
+| --- | --- |
+| [git-workflow](.agents/skills/git-workflow/SKILL.md) | You work in a repo on main and develop with pull requests, and you branch, merge, release or tag. |
+| [gitflow](.agents/skills/gitflow/SKILL.md) | You work in a repo that follows GitFlow, and you start or finish a feature, a release or a hotfix. |
+| [git-commit](.agents/skills/git-commit/SKILL.md) | You want to commit your changes with a Conventional Commit message. |
+| [create-pull-request](.agents/skills/create-pull-request/SKILL.md) | You open or update a pull request, and want a body with the why, the changes, the evidence and the rollback. |
+| [changelog](.agents/skills/changelog/SKILL.md) | You cut a release, or a change asks its consumers to act, and the repo needs a changelog entry. |
+
+### Skills in `planning`
+
+| Skill | Use it when |
+| --- | --- |
+| [create-backlog](.agents/skills/create-backlog/SKILL.md) | You want to turn an idea or a project into user stories, as GitHub issues. |
+| [create-plan](.agents/skills/create-plan/SKILL.md) | You start a feature or a larger change, and want a plan in phases that a person approves before any code. |
+| [implement-plan-phase](.agents/skills/implement-plan-phase/SKILL.md) | You have an approved plan and want to implement its next phase. |
+| [openspec-setup](.agents/skills/openspec-setup/SKILL.md) | You want to add OpenSpec to a repo, or bring its setup up to date. |
+| [openspec-create-spec-from-code](.agents/skills/openspec-create-spec-from-code/SKILL.md) | A change will touch behavior that has no spec yet, and you want its specs from the code first. |
+| [create-rule](.agents/skills/create-rule/SKILL.md) | You correct the agent or agree a convention, and want a check that fails instead of a paragraph to remember. |
+
+### Skills in `writing`
+
+| Skill | Use it when |
+| --- | --- |
+| [simplified-technical-english](.agents/skills/simplified-technical-english/SKILL.md) | You write English text in a repo: a pull request, a commit, a README, a doc or a skill. |
+| [markdown](.agents/skills/markdown/SKILL.md) | You write or review any Markdown file in a repo. |
 
 ## Install
 
-In Claude Code:
+In Claude Code, add the marketplace once, then install the plugins that you want:
 
+```text
+/plugin marketplace add JorgeCostaMacia/agent-harness
+/plugin install git@jorgecostamacia-agent-skills
+/plugin install planning@jorgecostamacia-agent-skills
+/plugin install writing@jorgecostamacia-agent-skills
+/plugin install agent-guards@jorgecostamacia-agent-skills
+/plugin install simplified-technical-spanish@jorgecostamacia-agent-skills
 ```
-/plugin marketplace add JorgeCostaMacia/skills
-/plugin install gitflow@jorgecostamacia-agent-skills
-```
 
-Then `/skills` to view, and invoke with `/gitflow`.
+`planning` depends on `git`, so its installation brings `git` too. Then `/skills` lists them. [CHANGELOG.md](CHANGELOG.md) says what an update asks of you, when it asks anything. To update:
 
-What an update asks of you, when it asks anything, is in [CHANGELOG.md](CHANGELOG.md). Update on demand:
-
-```
+```text
 /plugin marketplace update jorgecostamacia-agent-skills
 ```
 
 ## Layout
 
-```
-.claude-plugin/marketplace.json   # marketplace manifest (lists the plugins)
-plugins/
-  gitflow/
-    .claude-plugin/plugin.json    # plugin manifest: name, description, version (lockstep), author, dependencies
-    SKILL.md                      # the skill
+```text
+.agents/skills/<skill>/SKILL.md     every skill, once, with its references/
+hooks/<name>/                       a hooks plugin: hooks/hooks.json and the code it runs
+output-styles/<name>/               an output-style plugin: output-styles/<name>.md
+.claude-plugin/marketplace.json     the plugins: which skills, hooks and styles each one holds
 ```
 
-To add a new skill: create `plugins/<name>/` with its `SKILL.md` and its `plugin.json` (every plugin carries the release's version, and a `-dotnet` skill declares `dependencies` on the generic skills it builds on), add an entry to `marketplace.json`, and a row to the table above. See [CONTRIBUTING.md](CONTRIBUTING.md).
+To add a skill, a hook or a style, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

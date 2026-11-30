@@ -1,0 +1,1308 @@
+#!/usr/bin/env node
+// PreToolUse guard for Claude Code. Reads the hook input on stdin and either lets the call through (exit 0),
+// blocks it (exit 2, the reason on stderr) or asks the person (a permissionDecision of "ask" on stdout).
+
+import { execFileSync } from 'node:child_process';
+import { homedir } from 'node:os';
+import { posix, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PROTECTED_BRANCHES = new Set(['main', 'master', 'develop']);
+const DOWNLOADERS = new Set(['curl', 'wget', 'iwr', 'irm', 'invoke-webrequest', 'invoke-restmethod']);
+
+const deny = (reason) => ({ decision: 'deny', reason });
+const ask = (reason) => ({ decision: 'ask', reason });
+// The first deny wins; otherwise the first ask.
+const merge = (a, b) => (a?.decision === 'deny' ? a : b?.decision === 'deny' ? b : (a ?? b));
+
+const CREDENTIAL_FILES = new Set([
+  '.netrc',
+  '_netrc',
+  '.git-credentials',
+  '.npmrc',
+  '.pypirc',
+  '.pgpass',
+  '.htpasswd',
+  '.dev.vars',
+  'secrets.json',
+  'nuget.config',
+  'launchsettings.json',
+  'credentials.json',
+  '.credentials.json',
+]);
+const SECRET_EXTENSIONS = /\.(pem|key|pfx|p12|crt|cer|ppk|jks|keystore|user|bak|dump|tfstate|tfstate\.backup)$/;
+// Everything under these folders, wherever they are.
+const CREDENTIAL_FOLDERS = ['.ssh', '.azure', '.aws', '.config/gcloud'];
+const CREDENTIAL_PATHS = ['.config/gh/hosts.yml', 'github cli/hosts.yml', '.docker/config.json', '.kube/config'];
+// curl's short flags are case-sensitive: -d, -F and -T upload, while -f (fail) and -t (telnet option) do not.
+// Short flags join (-sd x, -dx): a flag that takes a value ends the group.
+const UPLOAD_LETTERS = new Set(['d', 'F', 'T']);
+const CURL_VALUED_LETTERS = new Set('AbcCDeEHKmoPQrtuUwxXyYz'.split(''));
+const WRITE_METHODS = /^(post|put|patch)$/i;
+const UPLOAD_LONG_FLAGS = new Set([
+  '--data',
+  '--data-raw',
+  '--data-binary',
+  '--data-urlencode',
+  '--form',
+  '--form-string',
+  '--upload-file',
+  '--json',
+  '--post-data',
+  '--post-file',
+  '--body-data',
+  '--body-file',
+]);
+
+const cleanPath = (path) => String(path).replace(/["']/g, '').replace(/\\/g, '/').toLowerCase();
+
+export function isSecretPath(path) {
+  const clean = cleanPath(path);
+  const name = posix.basename(clean);
+  if (!name || /\.(example|sample|template|dist|pub)$/.test(name)) return false;
+  if (/^\.env(\..+)?$/.test(name) || CREDENTIAL_FILES.has(name) || SECRET_EXTENSIONS.test(name)) return true;
+  if (/^appsettings(\..+)?\.json$/.test(name) || /^(service[-_]?account|client[-_]?secret).*\.json$/.test(name)) {
+    return true;
+  }
+  if (/^id_(rsa|dsa|ecdsa|ed25519)$/.test(name)) return true;
+  const segments = `/${clean}/`;
+  return CREDENTIAL_FOLDERS.some((d) => segments.includes(`/${d}/`)) || CREDENTIAL_PATHS.some((p) => clean.includes(p));
+}
+
+// Files that hold secrets but that a .NET repo commits on purpose: staging them is allowed, reading them is not.
+function isCommittedConfig(path) {
+  const clean = cleanPath(path);
+  const name = posix.basename(clean);
+  if (name === 'nuget.config') return !clean.includes('nuget/nuget.config');
+  return name === 'launchsettings.json' || /^appsettings(\..+)?\.json$/.test(name);
+}
+
+// Sample names: a glob that matches a secret one and no ordinary one, like .e* or *.pem, aims at secrets.
+const SECRET_SAMPLES = [
+  ...['.env', '.env.local', '.npmrc', '.netrc', '.pgpass', '.git-credentials', '.htpasswd', '.dev.vars', 'id_rsa'],
+  ...['server.pem', 'server.key', 'site.pfx', 'site.crt', 'putty.ppk', 'app.jks', 'terraform.tfstate', 'db.dump'],
+  ...['db.bak', 'app.csproj.user', 'appsettings.json', 'appsettings.development.json', 'secrets.json'],
+  ...['nuget.config', 'launchsettings.json', 'credentials.json'],
+];
+const PLAIN_SAMPLES = ['readme.md', 'index.ts', 'package.json', 'main.go', 'app.py', 'program.cs', 'web.config', 'a'];
+
+function globToRegExp(glob) {
+  const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let source = '';
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    const close = c === '[' ? glob.indexOf(']', i + 2) : c === '{' ? glob.indexOf('}', i + 1) : -1;
+    if (c === '*') source += '[^/]*';
+    else if (c === '?') source += '[^/]';
+    else if (close < 0) source += escape(c);
+    else {
+      const inner = glob.slice(i + 1, close);
+      if (c === '[') source += `[${inner.replace(/^!/, '^').replace(/\\/g, '\\\\')}]`;
+      else source += `(${inner.split(',').map(escape).join('|')})`;
+      i = close;
+    }
+  }
+  return new RegExp(`^${source}$`);
+}
+
+// A path that is a secret, or a glob that aims at one.
+export function mentionsSecret(path) {
+  if (isSecretPath(path)) return true;
+  const name = posix.basename(cleanPath(path));
+  if (!/[*?[{]/.test(name)) return false;
+  try {
+    const pattern = globToRegExp(name);
+    return SECRET_SAMPLES.some((s) => pattern.test(s)) && !PLAIN_SAMPLES.some((s) => pattern.test(s));
+  } catch {
+    return false;
+  }
+}
+
+// A command that sends data out of the machine: an upload with curl, wget or PowerShell, a copy to a remote host,
+// or a raw socket.
+function sendsDataOut(command, args) {
+  if (command === 'curl' || command === 'wget') return uploadsWithCurl(args, command === 'curl');
+  if (['iwr', 'irm', 'invoke-webrequest', 'invoke-restmethod'].includes(command)) return uploadsWithPowerShell(args);
+  if (['scp', 'rsync'].includes(command)) return args.some((a) => /^[^/\\]*@?[^/\\:]+:/.test(a) && !/^[a-z]:/i.test(a));
+  return ['nc', 'ncat', 'netcat', 'socat'].includes(command);
+}
+
+// curl and wget: an upload flag, or a POST, PUT or PATCH method. wget's short flags upload nothing.
+function uploadsWithCurl(args, shortFlags) {
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg.startsWith('--')) {
+      const eq = arg.indexOf('=');
+      const name = (eq > 0 ? arg.slice(0, eq) : arg).toLowerCase();
+      if (UPLOAD_LONG_FLAGS.has(name)) return true;
+      const method = eq > 0 ? arg.slice(eq + 1) : (args[i + 1] ?? '');
+      if ((name === '--request' || name === '--method') && WRITE_METHODS.test(method)) return true;
+    } else if (shortFlags && /^-[A-Za-z]/.test(arg)) {
+      for (let j = 1; j < arg.length; j++) {
+        if (UPLOAD_LETTERS.has(arg[j])) return true;
+        if (arg[j] === 'X' && WRITE_METHODS.test(arg.slice(j + 1) || (args[i + 1] ?? ''))) return true;
+        if (CURL_VALUED_LETTERS.has(arg[j])) break;
+      }
+    }
+  }
+  return false;
+}
+
+// Invoke-WebRequest and Invoke-RestMethod: -Body, -InFile, -Form or a write method, in any prefix and in the
+// -Name:value form.
+function uploadsWithPowerShell(args) {
+  return args.some((arg, i) => {
+    const match = /^(-[A-Za-z]+)(?::(.*))?$/s.exec(arg);
+    if (!match) return false;
+    const [, name, inline] = match;
+    if (['-body', '-infile', '-form'].some((param) => isParam(name, param, 3))) return true;
+    return isParam(name, '-method', 3) && WRITE_METHODS.test(inline ?? args[i + 1] ?? '');
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Parsing. A command becomes a list of segments, one per simple command, split at ; & && || | and newlines. Each
+// segment holds its words, its redirects and its heredocs. A word records the commands nested in it, from $( ),
+// backticks, <( ) and ( ), as subs: they run too, so they are checked like the rest. A heredoc body is data, unless
+// the segment is a shell that reads it as its program.
+// ---------------------------------------------------------------------------------------------------------------
+
+// Stands in a word for the output of a substitution, which the guard cannot know.
+const SUBST = '\u0000';
+const ESCAPES = { bash: '\\', powershell: '`', cmd: '^' };
+
+const newSegment = (piped) => ({ words: [], redirects: [], heredocs: [], piped });
+
+export function parse(command, dialect = 'bash') {
+  return new Lexer(command, dialect).list(null);
+}
+
+class Lexer {
+  constructor(src, dialect) {
+    this.src = src;
+    this.i = 0;
+    this.dialect = ESCAPES[dialect] ? dialect : 'bash';
+    this.escape = ESCAPES[this.dialect];
+  }
+
+  // Reads segments up to the closing parenthesis (consumed) when closer is ')', or to the end.
+  list(closer) {
+    const { src } = this;
+    const bash = this.dialect === 'bash';
+    const ps = this.dialect === 'powershell';
+    const segments = [];
+    const pending = [];
+    let segment = newSegment(false);
+    let word = null;
+    let redirect = null;
+    let parens = 0;
+    const start = () => (word ??= { text: '', subs: [] });
+    const endWord = () => {
+      if (!word) return;
+      if (redirect) segment.redirects.push({ op: redirect, word });
+      else segment.words.push(word);
+      redirect = null;
+      word = null;
+    };
+    const endSegment = (piped) => {
+      endWord();
+      redirect = null;
+      if (segment.words.length + segment.redirects.length > 0) segments.push(segment);
+      segment = newSegment(piped);
+    };
+    const nest = (kind, skip) => {
+      start();
+      this.i += skip;
+      word.subs.push({ kind, segments: this.list(')') });
+      word.text += SUBST;
+    };
+    while (this.i < src.length) {
+      const c = src[this.i];
+      const next = src[this.i + 1];
+      if (c === this.escape && next !== undefined) {
+        if (next === '\n') this.i += 2;
+        else if (next === '\r' && src[this.i + 2] === '\n') this.i += 3;
+        else {
+          start().text += next;
+          this.i += 2;
+        }
+      } else if (c === ' ' || c === '\t' || c === '\r') {
+        endWord();
+        this.i++;
+      } else if (ps && c === '<' && next === '#') {
+        const end = src.indexOf('#>', this.i + 2);
+        this.i = end < 0 ? src.length : end + 2;
+      } else if (c === '#' && !word && this.dialect !== 'cmd') {
+        const end = src.indexOf('\n', this.i);
+        this.i = end < 0 ? src.length : end;
+      } else if (c === "'" && this.dialect !== 'cmd') {
+        start().quoted = true;
+        this.i++;
+        this.readSingle(word);
+      } else if (c === '"') {
+        start().quoted = true;
+        this.i++;
+        this.readDouble(word, '"');
+      } else if (ps && c === '@' && (next === "'" || next === '"') && /^[ \t]*\r?\n/.test(src.slice(this.i + 2))) {
+        start().quoted = true;
+        this.readHereString(word, next);
+      } else if (ps && c === '@' && next === '{') {
+        this.readBraces(start());
+      } else if (ps && c === '$' && next === '{') {
+        this.readBraces(start());
+      } else if ((c === '$' || (ps && c === '@')) && next === '(' && this.dialect !== 'cmd') {
+        nest('subst', 2);
+      } else if (bash && c === '`') {
+        start();
+        this.i++;
+        word.subs.push(this.readBacktick());
+        word.text += SUBST;
+      } else if (bash && (c === '<' || c === '>') && next === '(') {
+        endWord();
+        nest('process', 2);
+      } else if (c === '(') {
+        if (word) {
+          parens++;
+          word.text += c;
+          this.i++;
+        } else nest('group', 1);
+      } else if (c === ')') {
+        this.i++;
+        if (parens > 0) {
+          parens--;
+          start().text += c;
+        } else {
+          endSegment(false);
+          if (closer === ')') return segments;
+        }
+      } else if (ps && (c === '{' || c === '}')) {
+        endSegment(false);
+        this.i++;
+      } else if (c === '\n') {
+        endSegment(false);
+        this.i++;
+        this.readHeredocs(pending);
+      } else if (c === ';') {
+        endSegment(false);
+        this.i++;
+      } else if (c === '&') {
+        if (next === '&') {
+          endSegment(false);
+          this.i += 2;
+        } else if (bash && next === '>') {
+          endWord();
+          this.i += src[this.i + 2] === '>' ? 3 : 2;
+          redirect = '>';
+        } else if (ps && !word && segment.words.length === 0) {
+          this.i++; // the call operator: & git push runs git push
+        } else {
+          endSegment(false);
+          this.i++;
+        }
+      } else if (c === '|') {
+        if (next === '|') {
+          endSegment(false);
+          this.i += 2;
+        } else {
+          endSegment(true);
+          this.i += next === '&' ? 2 : 1;
+        }
+      } else if (c === '>' || c === '<') {
+        // A file descriptor before the operator (2>, *>) belongs to the redirect; any other word ends here.
+        if (word && !word.quoted && word.subs.length === 0 && /^(\d+|\*)$/.test(word.text)) word = null;
+        else endWord();
+        this.i++;
+        if (bash && c === '<' && src[this.i] === '<') {
+          if (src[this.i + 1] === '<') {
+            this.i += 2;
+            redirect = '<<<';
+          } else {
+            this.i++;
+            this.readHeredocOperator(segment, pending);
+          }
+          continue;
+        }
+        let op = c;
+        if (src[this.i] === c) op += src[this.i++];
+        if (src[this.i] === '&' || src[this.i] === '|') op += src[this.i++];
+        if (op.endsWith('&') && /[\d-]/.test(src[this.i] ?? '')) {
+          while (/[\d-]/.test(src[this.i] ?? '')) this.i++;
+          continue;
+        }
+        redirect = op;
+      } else {
+        start().text += c;
+        this.i++;
+      }
+    }
+    endSegment(false);
+    return segments;
+  }
+
+  readSingle(word) {
+    const { src } = this;
+    while (this.i < src.length) {
+      const c = src[this.i++];
+      if (c === "'") {
+        if (this.dialect !== 'powershell' || src[this.i] !== "'") return;
+        this.i++;
+      }
+      word.text += c;
+    }
+  }
+
+  // Reads a double-quoted string up to its terminator, or to the end when there is none (a heredoc body).
+  readDouble(word, terminator) {
+    const { src } = this;
+    while (this.i < src.length) {
+      const c = src[this.i];
+      const next = src[this.i + 1];
+      if (terminator && c === terminator) {
+        this.i++;
+        if (this.dialect !== 'powershell' || src[this.i] !== '"') return;
+        word.text += '"';
+        this.i++;
+      } else if (this.dialect === 'bash' && c === '\\' && next !== undefined && '$`"\\\n'.includes(next)) {
+        if (next !== '\n') word.text += next;
+        this.i += 2;
+      } else if (this.dialect === 'powershell' && c === '`' && next !== undefined) {
+        word.text += next;
+        this.i += 2;
+      } else if (this.dialect !== 'cmd' && c === '$' && next === '(') {
+        this.i += 2;
+        word.subs.push({ kind: 'subst', segments: this.list(')') });
+        word.text += SUBST;
+      } else if (this.dialect === 'bash' && c === '`') {
+        this.i++;
+        word.subs.push(this.readBacktick());
+        word.text += SUBST;
+      } else {
+        word.text += c;
+        this.i++;
+      }
+    }
+  }
+
+  readBacktick() {
+    const { src } = this;
+    let end = this.i;
+    while (end < src.length && src[end] !== '`') end += src[end] === '\\' ? 2 : 1;
+    const inner = src.slice(this.i, end).replace(/\\([`\\$])/g, '$1');
+    this.i = end + 1;
+    return { kind: 'subst', segments: parse(inner, 'bash') };
+  }
+
+  // PowerShell's @' … '@ and @" … "@: the text up to the closing line, expanded only in the double-quoted form.
+  readHereString(word, quote) {
+    const { src } = this;
+    const from = src.indexOf('\n', this.i) + 1;
+    let end = src.indexOf(`\n${quote}@`, from - 1);
+    if (end < 0) end = src.length;
+    const body = src.slice(from, end).replace(/\r$/, '');
+    this.i = Math.min(src.length, end + 3);
+    word.text += body;
+    if (quote === '"') word.subs.push(...expansions(body, 'powershell'));
+  }
+
+  // PowerShell's ${name} and @{ hashtable }: kept as literal text, up to the matching brace.
+  readBraces(word) {
+    const { src } = this;
+    let depth = 0;
+    do {
+      const c = src[this.i++];
+      if (c === '{') depth++;
+      else if (c === '}') depth--;
+      word.text += c;
+    } while (this.i < src.length && depth > 0);
+  }
+
+  readHeredocOperator(segment, pending) {
+    const { src } = this;
+    const strip = src[this.i] === '-';
+    if (strip) this.i++;
+    while (src[this.i] === ' ' || src[this.i] === '\t') this.i++;
+    let delimiter = '';
+    let quoted = false;
+    while (this.i < src.length && !/[\s;&|<>()]/.test(src[this.i])) {
+      const c = src[this.i];
+      if (c === "'" || c === '"') {
+        quoted = true;
+        const end = src.indexOf(c, this.i + 1);
+        const stop = end < 0 ? src.length : end;
+        delimiter += src.slice(this.i + 1, stop);
+        this.i = stop + 1;
+      } else if (c === '\\') {
+        quoted = true;
+        delimiter += src[this.i + 1] ?? '';
+        this.i += 2;
+      } else {
+        delimiter += c;
+        this.i++;
+      }
+    }
+    pending.push({ segment, delimiter, quoted, strip });
+  }
+
+  // After a newline, reads the bodies of the heredocs opened on that line.
+  readHeredocs(pending) {
+    const { src } = this;
+    while (pending.length > 0) {
+      const { segment, delimiter, quoted, strip } = pending.shift();
+      const lines = [];
+      while (this.i < src.length) {
+        let end = src.indexOf('\n', this.i);
+        if (end < 0) end = src.length;
+        const line = src.slice(this.i, end).replace(/\r$/, '');
+        this.i = end + 1;
+        if ((strip ? line.replace(/^\t+/, '') : line) === delimiter) break;
+        lines.push(line);
+      }
+      const body = lines.join('\n');
+      segment.heredocs.push({ body, subs: quoted ? [] : expansions(body, 'bash') });
+    }
+  }
+}
+
+// The substitutions in a text that the shell expands, as in an unquoted heredoc or a PowerShell @" "@ string.
+function expansions(text, dialect) {
+  const word = { text: '', subs: [] };
+  new Lexer(text, dialect).readDouble(word, null);
+  return word.subs;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Words. A command name loses its folder and its .exe; wrappers that run the next command (env, sudo, time, nohup,
+// command, xargs, a { group …) are stripped, so the guard sees the command they run.
+// ---------------------------------------------------------------------------------------------------------------
+
+const ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/s;
+const KEYWORDS = new Set(['{', '}', '!', 'if', 'then', 'else', 'elif', 'do', 'while', 'until', 'nohup', 'builtin']);
+const WRAPPER_VALUES = {
+  sudo: /^-[ugpCDrtUTh]$/,
+  doas: /^-[uC]$/,
+  env: /^(-[uCS]|--unset|--chdir|--split-string)$/,
+  nice: /^(-n|--adjustment)$/,
+  timeout: /^(-s|-k|--signal|--kill-after)$/,
+  xargs: /^-[IdELnPsa]$/,
+  exec: /^-a$/,
+  time: /^-[fo]$/,
+  command: /^$/,
+};
+
+export function commandName(text) {
+  return text.replace(/\\/g, '/').split('/').pop().toLowerCase().replace(/\.(exe|cmd|bat)$/, '');
+}
+
+function unwrap(words) {
+  const env = {};
+  let rest = words;
+  for (;;) {
+    const text = rest[0]?.text;
+    if (text === undefined) return { words: rest, env };
+    const assignment = ASSIGNMENT.exec(text);
+    if (assignment) {
+      env[assignment[1]] = assignment[2];
+      rest = rest.slice(1);
+      continue;
+    }
+    // PowerShell: $out = git push … runs git push.
+    if (text.startsWith('$') && /^[-+*/]?=$/.test(rest[1]?.text ?? '')) {
+      rest = rest.slice(2);
+      continue;
+    }
+    const name = commandName(text);
+    if (KEYWORDS.has(name)) {
+      rest = rest.slice(1);
+      continue;
+    }
+    const values = WRAPPER_VALUES[name];
+    if (!values) return { words: rest, env };
+    if (name === 'command' && /^-[vV]/.test(rest[1]?.text ?? '')) return { words: [], env };
+    let i = 1;
+    while (i < rest.length && /^-./.test(rest[i].text)) {
+      if (values.test(rest[i].text)) i++;
+      i++;
+    }
+    if (name === 'env') {
+      while (i < rest.length && ASSIGNMENT.test(rest[i].text)) {
+        const [, key, value] = ASSIGNMENT.exec(rest[i].text);
+        env[key] = value;
+        i++;
+      }
+      // env alone prints the environment: keep it as the command.
+      if (i >= rest.length) return { words: rest.slice(0, 1), env };
+    }
+    if (name === 'timeout') i++;
+    rest = rest.slice(i);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Shells. A shell, eval or Invoke-Expression runs code from a string argument or from stdin: that code is checked
+// like a command of its own.
+// ---------------------------------------------------------------------------------------------------------------
+
+const SHELLS = {
+  sh: 'bash',
+  bash: 'bash',
+  zsh: 'bash',
+  dash: 'bash',
+  ksh: 'bash',
+  pwsh: 'powershell',
+  powershell: 'powershell',
+  cmd: 'cmd',
+};
+
+// True when token is a PowerShell parameter name or an unambiguous prefix of it, at least min characters long.
+const isParam = (token, name, min = 2) => token.length >= min && name.startsWith(token.toLowerCase());
+
+const code = (dialect, words) => ({ dialect, words, code: words.map((w) => w.text).join(' ') });
+
+// What a shell runs: { code } from its arguments, { file } for a script, or { stdin } when it reads stdin.
+function shellProgram(command, words) {
+  const args = words.slice(1);
+  const texts = args.map((w) => w.text);
+  if (command === 'eval') return code('bash', args);
+  if (command === 'iex' || command === 'invoke-expression') {
+    const rest = args.filter((w) => !isParam(w.text, '-command'));
+    return rest.length > 0 ? code('powershell', rest) : { dialect: 'powershell', stdin: true };
+  }
+  const dialect = SHELLS[command];
+  if (!dialect) return null;
+  if (dialect === 'cmd') {
+    const at = texts.findIndex((t) => /^\/[ck]$/i.test(t));
+    return at >= 0 ? code(dialect, args.slice(at + 1)) : { dialect, stdin: true };
+  }
+  if (dialect === 'powershell') {
+    for (let i = 0; i < texts.length; i++) {
+      const t = texts[i].toLowerCase();
+      if (['-ex', '-ep', '-wd', '-of', '-if', '-v'].includes(t) || /^-(executionpolicy|workingdirectory)/.test(t)) {
+        i++;
+      } else if (isParam(t, '-command')) {
+        return texts[i + 1] === '-' ? { dialect, stdin: true } : code(dialect, args.slice(i + 1));
+      } else if (t === '-e' || t === '-ec' || isParam(t, '-encodedcommand', 4)) {
+        const decoded = Buffer.from(texts[i + 1] ?? '', 'base64').toString('utf16le');
+        return code(dialect, [{ text: decoded, subs: [] }]);
+      } else if (isParam(t, '-file')) {
+        return { dialect, file: args[i + 1] };
+      } else if (!t.startsWith('-')) {
+        return /\.ps1$/.test(t) ? { dialect, file: args[i] } : code(dialect, args.slice(i));
+      }
+    }
+    return { dialect, stdin: true };
+  }
+  for (let i = 0; i < texts.length; i++) {
+    const t = texts[i];
+    if (/^[-+][oO]$/.test(t) || t === '--rcfile' || t === '--init-file') i++;
+    else if (/^-[A-Za-z]+$/.test(t) && t.includes('c')) return code(dialect, args.slice(i + 1, i + 2));
+    else if (/^-[A-Za-z]+$/.test(t) && t.includes('s')) return { dialect, stdin: true };
+    else if (!/^[-+]/.test(t)) return { dialect, file: args[i] };
+  }
+  return { dialect, stdin: true };
+}
+
+// Script interpreters: the flag that passes code on the command line, and the options that take a value.
+const INTERPRETERS = {
+  python: { code: ['-c'], valued: ['-W', '-X'] },
+  node: {
+    code: ['-e', '--eval', '-p', '--print'],
+    valued: ['-r', '--require', '--import', '--loader', '--input-type'],
+  },
+  perl: { code: ['-e', '-E'], valued: [] },
+  ruby: { code: ['-e'], valued: ['-r', '-I'] },
+  php: { code: ['-r'], valued: ['-c', '-d'] },
+};
+
+const interpreterName = (command) =>
+  /^(python[\d.]*|py)$/.test(command) ? 'python' : command === 'nodejs' ? 'node' : command;
+
+// What a script interpreter runs. Its code is not shell, so it carries no dialect.
+function scriptProgram(command, words) {
+  const name = interpreterName(command);
+  if (name === 'source' || name === '.') return words[1] ? { file: words[1] } : null;
+  const spec = INTERPRETERS[name];
+  if (!spec) return null;
+  const args = words.slice(1);
+  for (let i = 0; i < args.length; i++) {
+    const t = args[i].text;
+    if (spec.code.includes(t)) return { words: args.slice(i + 1, i + 2) };
+    if ((name === 'python' && t === '-m') || (name === 'php' && t === '-f')) return { file: args[i + 1] };
+    if (t === '-') return { stdin: true };
+    if (spec.valued.includes(t)) i++;
+    else if (!t.startsWith('-')) return { file: args[i] };
+  }
+  return { stdin: true };
+}
+
+const DOWNLOAD_RUN = 'Running a download straight away runs unreviewed code. Download it, read it, then run it.';
+// PowerShell's (New-Object Net.WebClient).DownloadString(…) downloads too.
+const callsDownload = (text) => /download(string|data|file)\(/i.test(text);
+const isDownload = (texts) => DOWNLOADERS.has(commandName(texts[0] ?? '')) || texts.some(callsDownload);
+
+// True when the segments download something, at any depth.
+function containsDownload(segments) {
+  return segments.some((segment) => {
+    const { words } = unwrap(segment.words);
+    if (words.length > 0 && isDownload(words.map((w) => w.text))) return true;
+    return segment.words.some((w) => w.subs.some((sub) => containsDownload(sub.segments)));
+  });
+}
+
+// A shell or an interpreter: denies a download it would run, and checks the shell code it runs.
+function checkInterpreter(ctx) {
+  const program = shellProgram(ctx.command, ctx.words) ?? scriptProgram(ctx.command, ctx.words);
+  if (!program) return null;
+  const runs = [...(program.words ?? []), ...(program.file ? [program.file] : [])];
+  const runsDownload = runs.some((w) => callsDownload(w.text) || w.subs.some((sub) => containsDownload(sub.segments)));
+  if (runsDownload || (program.stdin && ctx.input.download)) return deny(DOWNLOAD_RUN);
+  if (!program.dialect) return null;
+  if (program.code !== undefined) return evaluate(parse(program.code, program.dialect), ctx.state.clone());
+  if (!program.stdin) return null;
+  let result = null;
+  for (const body of ctx.input.bodies) {
+    result = merge(result, evaluate(parse(body, program.dialect), ctx.state.clone()));
+  }
+  return result;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Git.
+// ---------------------------------------------------------------------------------------------------------------
+
+// Reads git's global options: the arguments after them, the -C folder, the -c settings and the repository that
+// --git-dir and --work-tree name.
+function gitArgs(tokens) {
+  let i = 1;
+  const git = { dir: null, configs: [], gitDir: undefined, workTree: undefined };
+  while (i < tokens.length && tokens[i].startsWith('-')) {
+    const token = tokens[i];
+    const eq = token.startsWith('--') ? token.indexOf('=') : -1;
+    const name = eq > 0 ? token.slice(0, eq) : token;
+    const value = () => (eq > 0 ? token.slice(eq + 1) : (tokens[++i] ?? ''));
+    if (name === '-C') git.dir = joinPath(git.dir, value());
+    else if (name === '-c' || name === '--config-env') git.configs.push(value());
+    else if (name === '--git-dir') git.gitDir = value();
+    else if (name === '--work-tree') git.workTree = value();
+    else if (name === '--namespace' || name === '--super-prefix') value();
+    i++;
+  }
+  return { args: tokens.slice(i), ...git };
+}
+
+const shortFlagHas = (token, letter) => /^-[A-Za-z]+$/.test(token) && token.includes(letter);
+const branchOf = (ref) => ref.replace(/^refs\/heads\//, '');
+const isReleaseTag = (ref) => /^refs\/tags\//.test(ref) || /^v?\d+\.\d+\.\d+/.test(ref);
+// git accepts an unambiguous prefix of a long option: --no-veri is --no-verify.
+const isNoVerify = (arg) => arg.length >= 7 && '--no-verify'.startsWith(arg);
+const DISCARDS_CHANGES = 'This discards uncommitted changes in the working tree.';
+
+// The positional arguments, without the values of the options that take one.
+const positionalsOf = (args, valued) =>
+  args.filter((arg, i) => !arg.startsWith('-') && !(i > 0 && valued.includes(args[i - 1])));
+
+function checkPush(args, branch) {
+  const flags = args.filter((a) => a.startsWith('-'));
+  const positionals = args.filter((a) => !a.startsWith('-'));
+  const isForce =
+    flags.some((f) => f === '--force' || f.startsWith('--force-') || f === '--mirror' || shortFlagHas(f, 'f')) ||
+    positionals.slice(1).some((p) => p.startsWith('+'));
+  if (isForce) return deny('Force pushes rewrite shared history and are not allowed. Push a new commit instead.');
+  const isDelete = flags.includes('--delete') || flags.some((f) => shortFlagHas(f, 'd'));
+  const refspecs = positionals.slice(1);
+  if (refspecs.length === 0) {
+    if (flags.includes('--all')) return deny('git push --all would push main and develop. Push only your branch.');
+    if (flags.includes('--tags')) return null;
+    if (branch && PROTECTED_BRANCHES.has(branch)) {
+      return deny(`The current branch is ${branch}. Changes reach it only through a pull request.`);
+    }
+    return null;
+  }
+  for (const spec of refspecs) {
+    const deleting = isDelete || spec.startsWith(':');
+    const destination = spec.includes(':') ? spec.slice(spec.indexOf(':') + 1) : spec;
+    const target = branchOf(destination === 'HEAD' || destination === '@' ? (branch ?? '') : destination);
+    if (deleting && isReleaseTag(target)) {
+      return deny(`Deleting the remote tag ${target} is not allowed: a released version is never reused.`);
+    }
+    if (PROTECTED_BRANCHES.has(target)) {
+      return deny(`Pushing to or deleting ${target} is not allowed. It changes only through pull requests.`);
+    }
+  }
+  return null;
+}
+
+// git switch and git checkout: asks before they discard changes, and records the branch they move to.
+function checkSwitch(sub, rest, state, where) {
+  if (rest.some((a) => a === '--force' || a === '--discard-changes' || shortFlagHas(a, 'f'))) {
+    return ask(DISCARDS_CHANGES);
+  }
+  const create = rest.findIndex((a) => ['-b', '-B', '-c', '-C', '--create', '--force-create', '--orphan'].includes(a));
+  if (create >= 0) {
+    if (rest[create + 1]) state.switchTo(where, rest[create + 1]);
+    return null;
+  }
+  const dashes = rest.indexOf('--');
+  const positionals = (dashes >= 0 ? rest.slice(0, dashes) : rest).filter((a) => !a.startsWith('-'));
+  // git checkout <ref> <paths> and git checkout -- <paths> overwrite files; they do not switch.
+  if (sub === 'checkout' && (dashes >= 0 || positionals.length > 1 || positionals.includes('.'))) {
+    return ask(DISCARDS_CHANGES);
+  }
+  let target = positionals[0];
+  if (target && (rest.includes('--track') || rest.includes('-t'))) target = target.replace(/^[^/]+\//, '');
+  if (rest.includes('--detach')) target = 'HEAD';
+  if (target) state.switchTo(where, target);
+  return null;
+}
+
+// git branch, update-ref and tag: deleting or moving a protected branch or a release tag.
+function checkRefs(sub, rest) {
+  const has = (long, letter) => rest.some((a) => a === long || shortFlagHas(a, letter));
+  if (sub === 'branch') {
+    const names = positionalsOf(rest, []).map(branchOf);
+    const deleting = has('--delete', 'd') || has('--delete', 'D');
+    const hit = deleting ? names.find((n) => PROTECTED_BRANCHES.has(n)) : has('--force', 'f') && names[0];
+    if (hit && PROTECTED_BRANCHES.has(hit)) {
+      return deny(`Deleting or moving ${hit} is not allowed. It changes only through pull requests.`);
+    }
+  }
+  if (sub === 'update-ref') {
+    const [ref] = positionalsOf(rest, ['-m']);
+    if (ref && PROTECTED_BRANCHES.has(branchOf(ref))) {
+      return deny(`Changing ${branchOf(ref)} by hand is not allowed. It changes only through pull requests.`);
+    }
+    if (ref && rest.includes('-d') && isReleaseTag(ref)) {
+      return deny(`Deleting the tag ${ref} is not allowed: a released version is never reused.`);
+    }
+  }
+  if (sub === 'tag') {
+    const names = positionalsOf(rest, ['-m', '-F', '-u', '--message', '--file', '--local-user']);
+    const hit = has('--delete', 'd') ? names.find(isReleaseTag) : has('--force', 'f') && names[0];
+    if (hit && isReleaseTag(hit)) {
+      return deny(`Deleting or moving the release tag ${hit} is not allowed: a released version is never reused.`);
+    }
+  }
+  return null;
+}
+
+// git config core.hooksPath with a value, or --unset: it turns the repo's hooks off or replaces them.
+function setsHooksPath(rest) {
+  const key = rest.findIndex((a) => a.toLowerCase() === 'core.hookspath');
+  if (key < 0 || rest.some((a) => ['--get', '--get-all', 'get'].includes(a))) return false;
+  const value = rest.slice(key + 1).some((a) => !a.startsWith('-'));
+  return value || rest.some((a) => ['--unset', '--unset-all', '--replace-all', '--add', 'unset'].includes(a));
+}
+
+const ADDS_COMMITS = new Set(['merge', 'cherry-pick', 'revert', 'am']);
+const RESUMES = ['--abort', '--continue', '--quit', '--skip', '--show-current-patch'];
+
+function checkGit({ texts, state, env }) {
+  const { args, dir, gitDir, workTree, configs } = gitArgs(texts);
+  const [sub, ...rest] = args;
+  const where = state.location(dir, {
+    gitDir: gitDir ?? env.GIT_DIR ?? state.env.GIT_DIR,
+    workTree: workTree ?? env.GIT_WORK_TREE ?? state.env.GIT_WORK_TREE,
+  });
+  const branch = () => state.branchFor(where);
+  if (configs.some((c) => /^core\.hookspath(=|$)/i.test(c)) || (sub === 'config' && setsHooksPath(rest))) {
+    return deny('Changing core.hooksPath turns the hooks off. Fix what the hook reports.');
+  }
+  if (rest.some(isNoVerify)) return deny(`git ${sub} --no-verify skips the hooks. Fix what the hook reports.`);
+  if (ADDS_COMMITS.has(sub)) {
+    if (rest.some((a) => RESUMES.includes(a)) || (sub === 'merge' && rest.includes('--ff-only'))) return null;
+    if (PROTECTED_BRANCHES.has(branch())) {
+      return deny(`git ${sub} adds commits to ${branch()}, which changes only through pull requests.`);
+    }
+    return null;
+  }
+  switch (sub) {
+    case 'push':
+      return checkPush(rest, branch());
+    case 'commit':
+      if (rest.some((a) => shortFlagHas(a, 'n'))) {
+        return deny('Committing with --no-verify skips the hooks. Fix what the hook reports.');
+      }
+      if (rest.includes('--amend')) return deny('Amending is not allowed. Make a new commit instead.');
+      if (PROTECTED_BRANCHES.has(branch())) {
+        return deny(`Commits on ${branch()} are not allowed. Create a branch as the repo's workflow says.`);
+      }
+      return null;
+    case 'add':
+      if (rest.some((a) => mentionsSecret(a) && !isCommittedConfig(a))) {
+        return deny('That file holds secrets and must never be staged.');
+      }
+      return null;
+    case 'diff':
+    case 'show':
+    case 'log':
+    case 'blame':
+    case 'annotate':
+    case 'cat-file':
+    case 'grep':
+    case 'format-patch':
+      if (rest.some((a) => pathsIn(a).some(mentionsSecret))) return deny(READS_SECRET);
+      return null;
+    case 'switch':
+    case 'checkout':
+      return checkSwitch(sub, rest, state, where);
+    case 'branch':
+    case 'update-ref':
+    case 'tag':
+      return checkRefs(sub, rest);
+    case 'stash':
+      if (rest[0] === 'drop' || rest[0] === 'clear') return ask('This deletes stashed changes for good.');
+      return null;
+    case 'credential':
+      if (rest[0] === 'fill') return deny('git credential fill prints a stored password or token.');
+      return null;
+    case 'restore':
+      if (!rest.includes('--staged') && !rest.includes('-S')) return ask(DISCARDS_CHANGES);
+      return null;
+    case 'reset':
+      if (rest.includes('--hard')) return ask('git reset --hard discards uncommitted changes.');
+      return null;
+    case 'clean':
+      if (rest.some((a) => a === '--force' || shortFlagHas(a, 'f'))) {
+        return ask('git clean deletes untracked files for good.');
+      }
+      return null;
+    case 'config':
+      if (rest.includes('--global') || rest.includes('--system')) {
+        return ask('This changes git configuration outside this repository.');
+      }
+      return null;
+    default:
+      return null;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The other commands.
+// ---------------------------------------------------------------------------------------------------------------
+
+// The options of each package manager that take a value, so the subcommand after them is found: pnpm -r publish,
+// pnpm --filter x publish, npm -w x publish.
+const MANAGER_VALUED = {
+  npm: ['-w', '--workspace', '--prefix', '--loglevel', '--registry', '--userconfig'],
+  pnpm: ['-F', '--filter', '--filter-prod', '-C', '--dir', '--reporter', '--loglevel', '--workspace-concurrency'],
+  yarn: ['--cwd'],
+  bun: ['-F', '--filter', '--cwd'],
+  dotnet: [],
+  nuget: [],
+  pipx: [],
+  uv: ['--directory', '--project', '--python', '-p'],
+};
+
+function subcommands(command, args) {
+  const valued = MANAGER_VALUED[command] ?? [];
+  return args.filter((arg, i) => !arg.startsWith('-') && !valued.includes(args[i - 1])).map((a) => a.toLowerCase());
+}
+
+function checkPackages({ command, texts }) {
+  const [sub, second] = subcommands(command, texts.slice(1));
+  const yarnPublish = command === 'yarn' && texts.some((t, i) => t === 'npm' && texts[i + 1] === 'publish');
+  const oneOffDownload =
+    ['npx', 'pnpx', 'bunx', 'uvx', 'dnx'].includes(command) ||
+    (['pnpm', 'yarn'].includes(command) && sub === 'dlx') ||
+    (command === 'npm' && (sub === 'exec' || sub === 'x')) ||
+    (command === 'bun' && sub === 'x') ||
+    (command === 'pipx' && sub === 'run') ||
+    (command === 'uv' && sub === 'tool' && second === 'run') ||
+    (command === 'dotnet' && (sub === 'dnx' || (sub === 'tool' && second === 'exec')));
+  if (oneOffDownload) {
+    return deny(
+      'One-off package downloads skip the lockfile and the release-age rules. ' +
+        'Add the tool to the project (a devDependency, a local tool) and run it from there.',
+    );
+  }
+  const publish =
+    (['npm', 'pnpm', 'yarn', 'bun'].includes(command) && sub === 'publish') ||
+    yarnPublish ||
+    (command === 'dotnet' && sub === 'nuget' && second === 'push') ||
+    (command === 'nuget' && sub === 'push');
+  if (publish) return deny('Packages are published by CI from a release tag, never by hand.');
+  return null;
+}
+
+const READS_SECRET = 'That file holds secrets. Ask the person for the value you need instead of reading it.';
+
+// Commands that may name a secret file without printing it: they list, test, create, write, delete or use it.
+const USES_WITHOUT_READING = new Set([
+  ...['ls', 'dir', 'stat', 'file', 'test', '[', '[[', 'touch', 'chmod', 'chown', 'icacls', 'attrib', 'realpath'],
+  ...['readlink', 'basename', 'dirname', 'echo', 'printf', 'find', 'mkdir', 'tee', 'rm', 'del', 'erase', 'unlink'],
+  ...['cd', 'chdir', 'pushd', 'ssh', 'ssh-add', 'ssh-keygen', 'ssh-copy-id'],
+  ...['test-path', 'get-item', 'gi', 'get-childitem', 'gci', 'get-acl', 'new-item', 'ni', 'set-content'],
+  ...['add-content', 'out-file', 'remove-item', 'ri', 'set-location', 'sl', 'push-location', 'write-host'],
+  ...['write-output'],
+]);
+const COPIES = new Set(['cp', 'copy', 'copy-item', 'cpi', 'mv', 'move', 'move-item', 'mi', 'ln', 'install']);
+const SEARCHES = new Set(['grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'findstr', 'select-string', 'sls']);
+// Options whose file a program loads without printing it.
+const LOADS_FILE = /^--(env-file|kubeconfig)$/;
+
+// The paths a word can name: the word, the file after @ (curl -d @x), the value of -Name:value or --name=value,
+// and the path after a ref or a host (HEAD:.env, host:~/.ssh/id_rsa). A URL names none.
+function pathsIn(word) {
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(word)) return [];
+  const paths = [word];
+  if (word.includes('@')) paths.push(word.slice(word.indexOf('@') + 1));
+  const option = /^-[^=:]+[=:](.*)$/s.exec(word);
+  if (option) paths.push(option[1]);
+  if (word.lastIndexOf(':') > 1) paths.push(word.slice(word.lastIndexOf(':') + 1));
+  return paths;
+}
+
+// The arguments that name files a command reads: without the search pattern of grep and the like, the destination
+// of a copy, and the files that --env-file and the like only load.
+function readArguments(command, args) {
+  const identity = command === 'scp' || command === 'sftp';
+  let kept = args.filter(
+    (arg, i) =>
+      !LOADS_FILE.test(args[i - 1] ?? '') &&
+      !/^--(env-file|kubeconfig)=/.test(arg) &&
+      !(identity && args[i - 1] === '-i'),
+  );
+  if (SEARCHES.has(command)) {
+    const powershell = command === 'select-string' || command === 'sls';
+    const named = (arg) =>
+      powershell ? isParam(arg, '-pattern', 4) : ['-e', '--regexp', '-f', '--file'].includes(arg);
+    const at = kept.findIndex(named);
+    if (at >= 0) kept = kept.filter((_, i) => i !== at + 1 || /^(-f|--file)$/.test(kept[at]));
+    else {
+      const pattern = kept.findIndex((arg) => !arg.startsWith('-') && !(command === 'findstr' && arg.startsWith('/')));
+      kept = kept.filter((_, i) => i !== pattern);
+    }
+  }
+  if (COPIES.has(command)) {
+    const destination = kept.findIndex((arg) => isParam(arg, '-destination', 4) || arg === '-t');
+    if (destination >= 0) kept = kept.filter((_, i) => i !== destination + 1);
+    else kept = kept.filter((_, i) => i !== kept.findLastIndex((arg) => !arg.startsWith('-')));
+  }
+  return kept;
+}
+
+function checkSecrets({ command, texts, redirects }) {
+  if (redirects.some((r) => r.op === '<' && mentionsSecret(r.word.text))) return deny(READS_SECRET);
+  if (USES_WITHOUT_READING.has(command)) return null;
+  if (readArguments(command, texts.slice(1)).some((arg) => pathsIn(arg).some(mentionsSecret))) {
+    return deny(READS_SECRET);
+  }
+  return null;
+}
+
+function checkGh({ command, texts }) {
+  if (command !== 'gh') return null;
+  const [, sub, action] = texts;
+  const showsToken = action === 'token' || texts.includes('--show-token') || texts.includes('-t');
+  if (sub === 'auth' && showsToken) {
+    return deny('Printing the GitHub token is not allowed. Commands that need it get it from gh on their own.');
+  }
+  if (sub === 'auth' && action === 'switch') {
+    return ask('This changes the active GitHub account for every session and terminal on this machine.');
+  }
+  if (sub === 'pr' && action === 'merge') return ask('Merging a pull request is a decision for the person.');
+  if (sub === 'repo' && action === 'delete') return deny('Deleting a repository is not allowed.');
+  if (sub === 'gist' && (action === 'create' || action === 'new')) {
+    return ask('This uploads files to a gist on GitHub. Check what goes out before allowing it.');
+  }
+  if (sub === 'release' && action === 'delete') {
+    if (texts.includes('--cleanup-tag')) {
+      return deny('Deleting a release tag is not allowed: a released version is never reused.');
+    }
+    return ask('Deleting a release is a decision for the person.');
+  }
+  if (sub === 'api') return checkGhApi(texts.slice(2));
+  return null;
+}
+
+const GH_API_VALUED = ['-H', '--header', '-q', '--jq', '-t', '--template', '--hostname', '--cache', '-p', '--preview'];
+
+// gh api: a write (POST, PUT, PATCH, or fields without a method) asks; a GraphQL query without a mutation does not.
+// Deleting a repository, a protected branch or a tag is denied, like gh repo delete and git push --delete.
+function checkGhApi(args) {
+  let method = null;
+  let endpoint = null;
+  let input = false;
+  const fields = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    const long = /^(--[a-z-]+)=(.*)$/s.exec(arg);
+    const short = /^(-[XfF])(.+)$/s.exec(arg);
+    const [name, inline] = long ? [long[1], long[2]] : short ? [short[1], short[2]] : [arg, undefined];
+    const value = () => inline ?? args[++i] ?? '';
+    if (name === '-X' || name === '--method') method = value().toUpperCase();
+    else if (['-f', '-F', '--field', '--raw-field'].includes(name)) fields.push(value());
+    else if (name === '--input') input = Boolean(value());
+    else if (GH_API_VALUED.includes(name)) value();
+    else if (!arg.startsWith('-') && endpoint === null) endpoint = arg;
+  }
+  method ??= fields.length > 0 || input ? 'POST' : 'GET';
+  const path = (endpoint ?? '').replace(/^\//, '').split('?')[0];
+  if (method === 'DELETE') {
+    if (/^repos\/[^/]+\/[^/]+\/?$/.test(path)) return deny('Deleting a repository is not allowed.');
+    const ref = /^repos\/[^/]+\/[^/]+\/git\/refs\/(tags\/.+|heads\/(main|master|develop))$/.exec(path);
+    if (ref?.[2]) return deny(`Deleting ${ref[2]} is not allowed. It changes only through pull requests.`);
+    if (ref) return deny(`Deleting the tag ${ref[1].slice(5)} is not allowed: a released version is never reused.`);
+  } else if (method === 'GET' || method === 'HEAD') {
+    return null;
+  } else if (path === 'graphql' && !input && !fields.some((f) => /\bmutation\b/i.test(f))) {
+    return null;
+  }
+  return ask('This changes data on GitHub through its API. Check the call before allowing it.');
+}
+
+function checkUploads({ command, texts }) {
+  if (sendsDataOut(command, texts.slice(1))) {
+    return ask('This sends data out of this machine. Check what goes out and where before allowing it.');
+  }
+  return null;
+}
+
+const DUMPS_ENVIRONMENT =
+  'This prints every environment variable, tokens included. Print only the variable you need, by name.';
+
+// env, printenv, export, set and declare with no names print the whole environment; so do PowerShell's env: drive
+// and [Environment]::GetEnvironmentVariables().
+function checkEnvironment({ command, texts }) {
+  const args = texts.slice(1);
+  const dumps =
+    (['env', 'printenv'].includes(command) && args.every((a) => a.startsWith('-'))) ||
+    (command === 'export' && args.every((a) => a === '-p')) ||
+    (command === 'set' && args.length === 0) ||
+    (['declare', 'typeset'].includes(command) && args.every((a) => /^-[px]+$/.test(a))) ||
+    args.some((a) => /^env:[\\/]?\*?$/i.test(a)) ||
+    texts.some((t) => /getenvironmentvariables\(/i.test(t));
+  return dumps ? deny(DUMPS_ENVIRONMENT) : null;
+}
+
+const REMOVERS = new Set(['rm', 'remove-item', 'ri', 'del', 'erase', 'rd', 'rmdir']);
+
+// rm -rf in its bash and PowerShell forms (rm is Remove-Item in PowerShell, -r and -fo are prefixes of -Recurse and
+// -Force), cmd's /s, and find -delete or find -exec rm -rf.
+function deletesRecursively(command, args) {
+  if (command === 'find') {
+    if (args.includes('-delete')) return true;
+    const exec = args.findIndex((a) => /^-(exec|execdir|ok|okdir)$/.test(a));
+    return exec >= 0 && deletesRecursively(commandName(args[exec + 1] ?? ''), args.slice(exec + 2));
+  }
+  if (!REMOVERS.has(command)) return false;
+  if (['rmdir', 'rd', 'del', 'erase'].includes(command) && args.some((a) => /^\/s$/i.test(a))) return true;
+  const name = (arg) => arg.split(':')[0];
+  const cluster = (arg, letters) => /^-[fiIrRdv]+$/.test(arg) && letters.test(arg);
+  const recursive = args.some((a) => cluster(a, /[rR]/) || a === '--recursive' || isParam(name(a), '-recurse', 2));
+  const force = args.some((a) => cluster(a, /f/) || a === '--force' || isParam(name(a), '-force', 3));
+  return recursive && force;
+}
+
+function checkDeletes({ command, texts }) {
+  if (deletesRecursively(command, texts.slice(1))) return ask('This deletes files recursively and cannot be undone.');
+  return null;
+}
+
+const RULES = [checkInterpreter, checkEnvironment, checkPackages, checkSecrets, checkGh, checkUploads, checkDeletes];
+
+function checkSegment(segment, state, feed) {
+  if (segment.words.length > 0) track(segment.words.map((w) => w.text), state);
+  const { words, env } = unwrap(segment.words);
+  const bodies = [
+    ...segment.heredocs.map((h) => h.body),
+    ...segment.redirects.filter((r) => r.op === '<<<').map((r) => r.word.text),
+  ];
+  const input = segment.piped ? { download: feed.download, bodies: [...feed.bodies, ...bodies] } : { bodies };
+  if (words.length === 0) return null;
+  const texts = words.map((w) => w.text);
+  const command = commandName(texts[0]);
+  // What runs later in the pipeline reads what this one prints: a download, or a heredoc that cat passes on.
+  feed.download ||= isDownload(texts);
+  feed.bodies.push(...bodies);
+  const ctx = { command, texts, words, env, state, input, redirects: segment.redirects };
+  if (command === 'git') return checkGit(ctx);
+  let result = null;
+  for (const rule of RULES) {
+    result = merge(result, rule(ctx));
+    if (result?.decision === 'deny') return result;
+  }
+  return result;
+}
+
+const subsOf = (segment) => [
+  ...segment.words.flatMap((w) => w.subs),
+  ...segment.redirects.flatMap((r) => r.word.subs),
+  ...segment.heredocs.flatMap((h) => h.subs),
+];
+
+function evaluate(segments, state) {
+  let result = null;
+  const feed = { download: false, bodies: [] };
+  for (const segment of segments) {
+    if (!segment.piped) {
+      feed.download = false;
+      feed.bodies = [];
+    }
+    for (const sub of subsOf(segment)) {
+      result = merge(result, evaluate(sub.segments, state.clone()));
+      if (result?.decision === 'deny') return result;
+    }
+    result = merge(result, checkSegment(segment, state, feed));
+    if (result?.decision === 'deny') return result;
+  }
+  return result;
+}
+
+// What the guard knows while it reads a command: the folder that cd, pushd and Set-Location moved to, the git
+// variables that export set, and the branch switches made earlier in it.
+class State {
+  constructor(currentBranch) {
+    this.currentBranch = currentBranch;
+    this.cwd = null;
+    this.previous = null;
+    this.stack = [];
+    this.env = {};
+    this.branches = new Map();
+  }
+
+  clone() {
+    const copy = new State(this.currentBranch);
+    Object.assign(copy, this, { stack: [...this.stack], env: { ...this.env }, branches: new Map(this.branches) });
+    return copy;
+  }
+
+  cd(target) {
+    if (target.includes(SUBST)) return; // cd "$(…)": most often the same repo, so the folder stays
+    if (target === '-') [this.cwd, this.previous] = [this.previous, this.cwd];
+    else [this.cwd, this.previous] = [joinPath(this.cwd, target), this.cwd];
+  }
+
+  location(dir, { gitDir, workTree }) {
+    return { dir: dir ? joinPath(this.cwd, dir) : this.cwd, gitDir: gitDir ?? null, workTree: workTree ?? null };
+  }
+
+  branchFor(where) {
+    const key = JSON.stringify(where);
+    if (this.branches.has(key)) return this.branches.get(key);
+    const options = where.gitDir || where.workTree ? { gitDir: where.gitDir, workTree: where.workTree } : undefined;
+    return this.currentBranch(where.dir, options);
+  }
+
+  switchTo(where, branch) {
+    this.branches.set(JSON.stringify(where), branch);
+  }
+}
+
+// Joins a path to the folder the command is in; null stands for the session's folder.
+function joinPath(base, path) {
+  const clean = path.replace(/\\/g, '/');
+  const joined = posix.normalize(!base || /^([/~]|[A-Za-z]:)/.test(clean) ? clean : `${base}/${clean}`);
+  return joined === '.' ? null : joined;
+}
+
+const CHANGES_FOLDER = new Set(['cd', 'chdir', 'pushd', 'set-location', 'sl', 'push-location']);
+const POPS_FOLDER = new Set(['popd', 'pop-location']);
+
+// Follows what a segment changes for the segments after it: the folder and the git variables.
+function track(texts, state) {
+  const command = commandName(texts[0]);
+  if (POPS_FOLDER.has(command)) {
+    if (state.stack.length > 0) state.cwd = state.stack.pop();
+  } else if (CHANGES_FOLDER.has(command)) {
+    if (command === 'pushd' || command === 'push-location') state.stack.push(state.cwd);
+    state.cd(folderArgument(texts.slice(1)) ?? '~');
+  } else if (command === 'export') {
+    for (const match of texts.slice(1).map((t) => ASSIGNMENT.exec(t))) {
+      if (match) state.env[match[1]] = match[2];
+    }
+  } else if (command === 'unset') {
+    for (const key of texts.slice(1)) delete state.env[key];
+  } else {
+    const assignment = /^\$env:([A-Za-z_]\w*)(?:=(.*))?$/is.exec(texts[0]);
+    if (assignment) state.env[assignment[1].toUpperCase()] = assignment[2] || (texts[1] === '=' ? texts[2] : '');
+  }
+}
+
+function folderArgument(args) {
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    const colon = /^-(path|literalpath|lp):(.*)$/is.exec(arg);
+    if (colon) return colon[2];
+    if (isParam(arg, '-path', 3) || isParam(arg, '-literalpath', 3) || arg.toLowerCase() === '-lp') return args[i + 1];
+    if (arg === '-' || !arg.startsWith('-')) return arg;
+  }
+  return undefined;
+}
+
+export function checkCommand(command, currentBranch, dialect = 'bash') {
+  return evaluate(parse(command, dialect), new State(currentBranch));
+}
+
+// Permission modes in which an "ask" would not reach the person, so it would run unseen.
+const MODES_WITHOUT_ASKING = new Set(['auto', 'bypassPermissions', 'dontAsk']);
+
+// In a mode that does not ask the person, a call that should ask is blocked instead,
+// with a reason that says how to go on.
+export function applyPermissionMode(verdict, mode) {
+  if (verdict?.decision !== 'ask' || !MODES_WITHOUT_ASKING.has(mode)) return verdict;
+  return deny(
+    `${verdict.reason} In ${mode} mode nobody would be asked, so it is blocked. ` +
+      'Ask the person in the conversation; if they agree, they run it themselves or leave that mode first.',
+  );
+}
+
+export function checkToolCall(input, currentBranch) {
+  const tool = input.tool_name;
+  const toolInput = input.tool_input ?? {};
+  let verdict = null;
+  if ((tool === 'Bash' || tool === 'PowerShell') && typeof toolInput.command === 'string') {
+    verdict = checkCommand(toolInput.command, currentBranch, tool === 'PowerShell' ? 'powershell' : 'bash');
+  } else if (tool === 'Read' && isSecretPath(toolInput.file_path ?? '')) {
+    verdict = deny(READS_SECRET);
+  } else if (tool === 'Grep' && [toolInput.path, toolInput.glob].some((p) => p && mentionsSecret(p))) {
+    verdict = deny(READS_SECRET);
+  }
+  return applyPermissionMode(verdict, input.permission_mode);
+}
+
+// The branch checked out in a folder, or in the repository that --git-dir names. On Windows, a Git Bash path
+// (/c/…) becomes a Windows path.
+function gitBranch(cwd, dir, { gitDir, workTree } = {}) {
+  const local = (path) => {
+    const home = path.replace(/^~(?=$|[\\/])/, homedir());
+    return process.platform === 'win32' ? home.replace(/^\/([a-zA-Z])(?=\/|$)/, '$1:') : home;
+  };
+  try {
+    const where = dir ? resolve(cwd, local(dir)) : cwd;
+    const args = ['-C', where];
+    if (gitDir) args.push('--git-dir', resolve(where, local(gitDir)));
+    if (workTree) args.push('--work-tree', resolve(where, local(workTree)));
+    args.push('rev-parse', '--abbrev-ref', 'HEAD');
+    return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return null;
+  }
+}
+
+async function main() {
+  let raw = '';
+  for await (const chunk of process.stdin) raw += chunk;
+  const input = JSON.parse(raw || '{}');
+  const verdict = checkToolCall(input, (dir, options) => gitBranch(input.cwd ?? process.cwd(), dir, options));
+  if (verdict?.decision === 'deny') {
+    process.stderr.write(`agent-guards: ${verdict.reason}\n`);
+    process.exit(2);
+  }
+  if (verdict?.decision === 'ask') {
+    process.stdout.write(
+      JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: 'PreToolUse',
+          permissionDecision: 'ask',
+          permissionDecisionReason: `agent-guards: ${verdict.reason}`,
+        },
+      }),
+    );
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    process.stderr.write(`agent-guards: guard failed, call allowed: ${error.message}\n`);
+  });
+}

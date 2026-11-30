@@ -1,0 +1,36 @@
+# Test: run the tests of the code that the plugins ship (the hook scripts) on every pull request to develop and main,
+# and on every push to develop, on Linux, Windows and macOS with the Node versions people use.
+name: Test
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+  push:
+    branches:
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      # A quoted glob, expanded by Node itself, so it works the same in every shell and finds every plugin's tests.
+      - run: node --test "hooks/*/hooks/*.test.mjs"

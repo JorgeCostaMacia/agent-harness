@@ -1,42 +1,36 @@
 # Contributing
 
-This repo is a Claude Code **plugin marketplace** that hosts agent skills. Each skill is its own plugin under `plugins/`.
+This repo is a Claude Code plugin marketplace. Every skill lives once in `.agents/skills/`, the hooks in `hooks/` and the output styles in `output-styles/`. The marketplace groups them into plugins by topic. The conventions are in [`docs/`](docs), one file each. [`AGENTS.md`](AGENTS.md) lists them and says when each one applies.
 
-## Add a new skill
+A skill about how code is written (a principle, a stack, a library) goes to [code-harness](https://github.com/JorgeCostaMacia/code-harness), not here.
 
-1. Create the plugin folder and skill:
+## Add a skill
 
-   ```
-   plugins/<plugin>/
-     .claude-plugin/plugin.json     # name, description, version (the release's — every plugin carries it), author, dependencies
-     SKILL.md                       # the skill (frontmatter + instructions)
-   ```
+1. Create `.agents/skills/<name>/SKILL.md`, with a `references/` folder if it needs one: [docs/skills/plugins.md](docs/skills/plugins.md).
+2. Write the frontmatter: [docs/skills/frontmatter.md](docs/skills/frontmatter.md).
+3. Add its path to the `skills` of the plugin of its topic in `.claude-plugin/marketplace.json`. Add its row to the README table of that plugin: one short sentence that says when to use it.
 
-   A `-dotnet` skill declares `"dependencies": ["<generic skill>"]` so installing it enables the principles it builds on; a generic skill declares none and never names a `-dotnet` one. A `-dotnet` skill with no generic counterpart (`efcore-dotnet`, `code-style-dotnet`, `build-dotnet`) declares none and may name other `-dotnet` skills.
+## Add hooks, an output style or other code
 
-2. `SKILL.md` frontmatter — at minimum a `description` (and `name` for a plugin-root skill). The `description` is what tells the agent *when* to use the skill, so make it specific. Keep it under ~1,500 chars.
+Follow [docs/skills/plugins.md](docs/skills/plugins.md) for the layout and the plugin entry, and [docs/skills/code.md](docs/skills/code.md) for the code and its tests. Run the tests before opening a pull request:
 
-3. Register the plugin in `.claude-plugin/marketplace.json`, with the same `description` as its `plugin.json` (the generic skill first, then its `-dotnet` realization):
+```bash
+node --test hooks/<name>/hooks/
+```
 
-   ```json
-   {
-     "name": "<plugin>",
-     "source": "./plugins/<plugin>",
-     "description": "..."
-   }
-   ```
+## Check the marketplace
 
-4. Add a row to the table in `README.md`.
+```bash
+claude plugin validate .
+```
 
-## Conventions
+## Formatting
 
-- Identifiers (`name`) in **kebab-case**.
-- Markdown/JSON: UTF-8, LF, 2-space indent (see `.editorconfig`); Markdown written as the `code-style-md` skill says (one paragraph per line).
-- Keep each `SKILL.md` focused and actionable; prefer concrete steps over prose.
+UTF-8, LF, two-space indent (see `.editorconfig`). Markdown as the `markdown` skill says: one paragraph per line, never wrapped by hand.
 
 ## Test locally
 
-```
-/plugin marketplace add JorgeCostaMacia/skills
+```text
+/plugin marketplace add JorgeCostaMacia/agent-harness
 /plugin install <plugin>@jorgecostamacia-agent-skills
 ```

@@ -1,5 +1,6 @@
 {
   "permissions": {
+    "disableBypassPermissionsMode": "disable",
     "deny": [
       "Read(.env)",
       "Read(.env.*)",
@@ -41,6 +42,17 @@
       "Read(~/.git-credentials)",
       "Read(~/.netrc)",
 
+      "Read(**/.dev.vars)",
+      "Read(**/*.tfstate)",
+      "Read(**/*.ppk)",
+      "Read(**/*.jks)",
+      "Read(**/*.keystore)",
+      "Read(**/.htpasswd)",
+      "Read(~/.npmrc)",
+      "Read(~/.config/gcloud/**)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/AppData/Roaming/NuGet/NuGet.Config)",
+
       "Bash(cat *.env*)",
       "Bash(cat *appsettings*)",
       "Bash(cat *secrets.json*)",
@@ -49,6 +61,23 @@
       "Bash(type *appsettings*)",
       "Bash(Get-Content *.env*)",
       "Bash(Get-Content *appsettings*)",
+
+      "PowerShell(Get-Content *.env*)",
+      "PowerShell(Get-Content *appsettings*)",
+      "PowerShell(Get-Content *secrets.json*)",
+      "PowerShell(Get-Content *.pgpass*)",
+      "PowerShell(gc *.env*)",
+      "PowerShell(gc *appsettings*)",
+      "PowerShell(gc *secrets.json*)",
+      "PowerShell(gc *.pgpass*)",
+      "PowerShell(cat *.env*)",
+      "PowerShell(cat *appsettings*)",
+      "PowerShell(cat *secrets.json*)",
+      "PowerShell(cat *.pgpass*)",
+      "PowerShell(type *.env*)",
+      "PowerShell(type *appsettings*)",
+      "PowerShell(type *secrets.json*)",
+      "PowerShell(type *.pgpass*)",
 
       "Bash(git push)",
       "Bash(git push:*)"
