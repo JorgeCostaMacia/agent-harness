@@ -31,6 +31,11 @@
       "description": "How a pull request is opened and kept up to date: the base branch the workflow names, a Conventional Commits title, the body built from a template (why, what changes, changelog, evidence, verification, complexity, deploy steps, rollback, authorship), before/after evidence and Mermaid diagrams, the agent label and the assignee, and rewriting the body after every push."
     },
     {
+      "name": "create-backlog",
+      "source": "./plugins/create-backlog",
+      "description": "Turn an idea into a backlog of one-line user stories and create it as GitHub issues: a parent issue with the goal and the expensive decisions, one native sub-issue per story, real dependencies only, no technical stories, the stack and walking-skeleton stories first in a new project, and nothing created before the person approves the list."
+    },
+    {
       "name": "openspec-setup",
       "source": "./plugins/openspec-setup",
       "description": "Set up or update OpenSpec in a repository: check the CLI, run openspec init for Claude Code, and write openspec/config.yaml with the house rules on the built-in spec-driven schema (behavior-only specs, decisions and contracts in the design, vertical phases that end in verification, and test-first implementation one phase per pull request)."

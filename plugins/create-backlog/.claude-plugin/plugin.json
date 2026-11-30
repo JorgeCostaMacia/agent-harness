@@ -1,0 +1,10 @@
+{
+  "name": "create-backlog",
+  "description": "Turn an idea into a backlog of one-line user stories and create it as GitHub issues: a parent issue with the goal and the expensive decisions, one native sub-issue per story, real dependencies only, no technical stories, the stack and walking-skeleton stories first in a new project, and nothing created before the person approves the list.",
+  "version": "2.2.0",
+  "author": {
+    "name": "Jorge Costa Maciá",
+    "email": "costamaciajorge@gmail.com"
+  },
+  "license": "MIT"
+}
