@@ -185,6 +185,19 @@ describe('more git rules', () => {
     ]) {
       assert.equal(decisionOf(command), 'deny', command);
     }
+    for (const command of [
+      'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x',
+      'export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hookspath GIT_CONFIG_VALUE_0=x; git push',
+      'env GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=x git commit -m x',
+      "GIT_CONFIG_PARAMETERS=\"'core.hooksPath'='/dev/null'\" git commit -m x",
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    assert.equal(
+      ps("$env:GIT_CONFIG_COUNT=1; $env:GIT_CONFIG_KEY_0='core.hooksPath'; $env:GIT_CONFIG_VALUE_0='x'; git commit -m x"),
+      'deny',
+    );
+    assert.equal(decisionOf('GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=x git commit -m x'), 'allow');
     assert.equal(decisionOf('git config core.hooksPath'), 'allow');
     assert.equal(decisionOf('git config --get core.hooksPath'), 'allow');
     assert.equal(decisionOf('git commit --verbose -m "x"'), 'allow');
@@ -739,6 +752,27 @@ describe('credentials', () => {
     assert.equal(decisionOf('gh auth status --show-token'), 'deny');
     assert.equal(decisionOf('gh auth status'), 'allow');
   });
+  it('denies printing a token through gh config or a git credential helper', () => {
+    for (const command of [
+      'gh config get oauth_token -h github.com',
+      'gh config get -h github.com oauth_token',
+      'printf "host=github.com\\nprotocol=https\\n" | git credential-manager get',
+      'git credential-store --file ~/.git-credentials get',
+      'echo host=github.com | git-credential-manager get',
+      'git-credential-manager.exe get',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    for (const command of [
+      'gh config get git_protocol',
+      'gh config set editor vim',
+      'git credential-manager --version',
+      'git credential-cache exit',
+      'git-credential-manager configure',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
   it('denies reading credentials from the shell and the Read tool', () => {
     assert.equal(decisionOf('cat ~/.aws/credentials'), 'deny');
     const input = { tool_name: 'Read', tool_input: { file_path: String.raw`C:\Users\me\.npmrc` } };
@@ -823,6 +857,7 @@ describe('data leaving the machine', () => {
       'gh api --method DELETE /repos/o/r/git/refs/tags/v1.2.3',
       'gh api -X DELETE repos/o/r/git/refs/heads/main',
       'gh release delete v1.2.3 --cleanup-tag --yes',
+      'gh release delete v1.2.3 --cleanup-tag=true -y',
     ]) {
       assert.equal(decisionOf(command), 'deny', command);
     }

@@ -1004,6 +1004,14 @@ function gitReadArguments(sub, rest) {
   return args.map(pathspecPath).filter((a) => a !== null);
 }
 
+const PRINTS_CREDENTIAL = 'This prints a stored password or token.';
+
+// git -c core.hooksPath set through the environment: GIT_CONFIG_KEY_<n>=core.hooksPath or GIT_CONFIG_PARAMETERS.
+const setsHooksPathByEnv = (variables) =>
+  Object.entries(variables).some(
+    ([key, value]) => /^GIT_CONFIG_(KEY_\d+|PARAMETERS)$/i.test(key) && /core\.hookspath/i.test(value),
+  );
+
 const ADDS_COMMITS = new Set(['merge', 'cherry-pick', 'revert', 'am']);
 const RESUMES = ['--abort', '--continue', '--quit', '--skip', '--show-current-patch'];
 
@@ -1015,7 +1023,8 @@ function checkGit({ texts, state, env }) {
     workTree: workTree ?? env.GIT_WORK_TREE ?? state.env.GIT_WORK_TREE,
   });
   const branch = () => state.branchFor(where);
-  if (configs.some((c) => /^core\.hookspath(=|$)/i.test(c)) || (sub === 'config' && setsHooksPath(rest))) {
+  const setsHooksPathByOption = configs.some((c) => /^core\.hookspath(=|$)/i.test(c));
+  if (setsHooksPathByOption || setsHooksPathByEnv({ ...state.env, ...env }) || (sub === 'config' && setsHooksPath(rest))) {
     return deny('Changing core.hooksPath turns the hooks off. Fix what the hook reports.');
   }
   if (rest.some(isNoVerify)) return deny(`git ${sub} --no-verify skips the hooks. Fix what the hook reports.`);
@@ -1059,7 +1068,7 @@ function checkGit({ texts, state, env }) {
       if (rest[0] === 'drop' || rest[0] === 'clear') return ask('This deletes stashed changes for good.');
       return null;
     case 'credential':
-      if (rest[0] === 'fill') return deny('git credential fill prints a stored password or token.');
+      if (rest[0] === 'fill') return deny(PRINTS_CREDENTIAL);
       return null;
     case 'restore':
       if (!rest.includes('--staged') && !rest.includes('-S')) return ask(DISCARDS_CHANGES);
@@ -1078,6 +1087,8 @@ function checkGit({ texts, state, env }) {
       }
       return null;
     default:
+      // git credential-manager get and the other helpers print the stored password or token.
+      if (/^credential-/.test(sub) && rest.includes('get')) return deny(PRINTS_CREDENTIAL);
       return null;
   }
 }
@@ -1255,8 +1266,10 @@ function checkSecrets({ command, texts, redirects }) {
 function checkGh({ command, texts }) {
   if (command !== 'gh') return null;
   const [, sub, action] = texts;
-  const showsToken = action === 'token' || texts.includes('--show-token') || texts.includes('-t');
-  if (sub === 'auth' && showsToken) {
+  const showsToken =
+    (sub === 'auth' && (action === 'token' || texts.includes('--show-token') || texts.includes('-t'))) ||
+    (sub === 'config' && action === 'get' && texts.includes('oauth_token'));
+  if (showsToken) {
     return deny('Printing the GitHub token is not allowed. Commands that need it get it from gh on their own.');
   }
   if (sub === 'auth' && action === 'switch') {
@@ -1268,7 +1281,7 @@ function checkGh({ command, texts }) {
     return ask('This uploads files to a gist on GitHub. Check what goes out before allowing it.');
   }
   if (sub === 'release' && action === 'delete') {
-    if (texts.includes('--cleanup-tag')) {
+    if (texts.some((t) => t === '--cleanup-tag' || t === '--cleanup-tag=true')) {
       return deny('Deleting a release tag is not allowed: a released version is never reused.');
     }
     return ask('Deleting a release is a decision for the person.');
@@ -1381,6 +1394,8 @@ function checkSegment(segment, state, feed) {
   feed.bodies.push(...bodies);
   const ctx = { command, texts, words, env, state, input, redirects: segment.redirects };
   if (command === 'git') return checkGit(ctx);
+  // git-credential-manager get runs as git credential-manager get.
+  if (/^git-[a-z]/.test(command)) return checkGit({ ...ctx, texts: ['git', command.slice(4), ...texts.slice(1)] });
   let result = null;
   for (const rule of RULES) {
     result = merge(result, rule(ctx));

@@ -9,18 +9,18 @@ Hooks that Claude Code runs before every `Bash`, `PowerShell`, `Read` and `Grep`
 - A commit, merge, cherry-pick, revert or `git am` on `main`, `master` or `develop`, in the repo where the command runs. `git merge --ff-only` and `--abort`, `--continue`, `--quit` or `--skip` stay allowed.
 - A push to `main`, `master` or `develop`, a push of `HEAD` or `@` from one of them, and a wildcard refspec that matches one (`'refs/heads/*:refs/heads/*'`).
 - A force push in any form (`--force`, `--force-with-lease`, `-f`, `+ref`, `--mirror`), and `git push --all` or `--branches`.
-- `--no-verify` and its prefixes (`--no-veri`), `git commit -n`, `git -c core.hooksPath=…`, and `git config` that sets or unsets `core.hooksPath`.
+- `--no-verify` and its prefixes (`--no-veri`), `git commit -n`, `git -c core.hooksPath=…` or the same through `GIT_CONFIG_KEY_<n>` or `GIT_CONFIG_PARAMETERS`, and `git config` that sets or unsets `core.hooksPath`.
 - `git commit --amend`, and a commit message read from a secret file (`git commit -F .env`).
 - Deleting, moving or renaming a protected branch: `git push --delete`, `git push origin :main`, `git branch -d`, `-D`, `-f`, `-m` or `-M` on one, `git branch -c` or `-C` onto one, and `git update-ref`.
 - Deleting or moving a release tag (`v1.2.3`, `1.2.3`, `refs/tags/…`): `git push --delete`, `git tag -d`, `git tag -f` and `git update-ref -d`.
-- `git credential fill`.
+- `git credential fill`, and `get` of a credential helper (`git credential-manager get`, `git-credential-manager get`).
 
 The guard reads git options as git does: any unique prefix of a long option (`--amen`, `--mirr`), a group of short flags (`git tag -fam msg v1.0.0`), and the value that an option takes, which is not a ref or a flag (`git push -o ci.skip origin`, `git commit -m "-n"`).
 
 ### GitHub CLI
 
 - `gh repo delete`, `gh api -X DELETE` on a repository, a protected branch or a tag, and `gh release delete --cleanup-tag`.
-- Printing the GitHub token: `gh auth token`, `--show-token` and `-t`.
+- Printing the GitHub token: `gh auth token`, `--show-token` and `-t`, and `gh config get oauth_token`.
 
 ### Packages
 
