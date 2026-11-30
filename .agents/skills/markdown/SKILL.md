@@ -52,4 +52,4 @@ Markdown is what every repository is read through: on the forge, in an editor, a
 
 ## Bringing a repository in line
 
-Reflow a repository with hand-wrapped docs once, with whatever tool the stack has. Do it in a feature branch of its own, in a commit that does nothing else. The same commit removes any `trim_trailing_whitespace = false` section for Markdown from its `.editorconfig`. Review the diff: only the source's layout may change, never what the doc renders. Fix by hand what no tool judges — bold, code spans, links, headings — when you change a file.
+If a repository has hand-wrapped docs, reflow them only when the person asks for it. Otherwise, tell the person about them. Reflow them once, with whatever tool the stack has. Do it in a feature branch of its own, in a commit that does nothing else. The same commit removes any `trim_trailing_whitespace = false` section for Markdown from its `.editorconfig`. Review the diff: only the source's layout may change, never what the doc renders. Fix by hand what no tool judges — bold, code spans, links, headings — when you change a file.
