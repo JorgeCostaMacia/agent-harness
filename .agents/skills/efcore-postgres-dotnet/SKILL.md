@@ -8,8 +8,7 @@ description: >-
   registration. It encodes: xmin as a shadow row version, the legacy
   timestamp switch with `timestamp without time zone` kept on purpose,
   microsecond precision, the database collation, one schema per bounded
-  context, and
-  indexes only on foreign keys.
+  context, and indexes only on foreign keys.
 ---
 
 # EF Core on PostgreSQL (Npgsql)
