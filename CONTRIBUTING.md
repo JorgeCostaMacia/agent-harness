@@ -1,42 +1,29 @@
 # Contributing
 
-This repo is a Claude Code **plugin marketplace** that hosts agent skills. Each skill is its own plugin under `plugins/`.
+This repo is a Claude Code plugin marketplace. Each skill, or set of hooks, is its own plugin under `plugins/`. The conventions live in [`docs/`](docs), one file each; [`AGENTS.md`](AGENTS.md) lists them and says when each one applies.
 
-## Add a new skill
+## Add a skill
 
-1. Create the plugin folder and skill:
+1. Decide whether it is generic or `-dotnet`: [docs/skills/kinds.md](docs/skills/kinds.md).
+2. Create `plugins/<name>/` with its `.claude-plugin/plugin.json` and `SKILL.md`: [docs/skills/plugins.md](docs/skills/plugins.md).
+3. Write the frontmatter: [docs/skills/frontmatter.md](docs/skills/frontmatter.md).
+4. Register it in `.claude-plugin/marketplace.json` and add its row to `README.md`, with the same description as its `plugin.json`.
 
-   ```
-   plugins/<plugin>/
-     .claude-plugin/plugin.json     # name, description, version (the release's — every plugin carries it), author, dependencies
-     SKILL.md                       # the skill (frontmatter + instructions)
-   ```
+## Add hooks or other code
 
-   A `-dotnet` skill declares `"dependencies": ["<generic skill>"]` so installing it enables the principles it builds on; a generic skill declares none and never names a `-dotnet` one. A `-dotnet` skill with no generic counterpart (`efcore-dotnet`, `code-style-dotnet`, `build-dotnet`) declares none and may name other `-dotnet` skills.
+Follow [docs/skills/plugins.md](docs/skills/plugins.md) for the layout and [docs/skills/code.md](docs/skills/code.md) for the code and its tests. Run the tests before opening a pull request:
 
-2. `SKILL.md` frontmatter — at minimum a `description` (and `name` for a plugin-root skill). The `description` is what tells the agent *when* to use the skill, so make it specific. Keep it under ~1,500 chars.
+```bash
+node --test plugins/<name>/hooks/
+```
 
-3. Register the plugin in `.claude-plugin/marketplace.json`, with the same `description` as its `plugin.json` (the generic skill first, then its `-dotnet` realization):
+## Formatting
 
-   ```json
-   {
-     "name": "<plugin>",
-     "source": "./plugins/<plugin>",
-     "description": "..."
-   }
-   ```
-
-4. Add a row to the table in `README.md`.
-
-## Conventions
-
-- Identifiers (`name`) in **kebab-case**.
-- Markdown/JSON: UTF-8, LF, 2-space indent (see `.editorconfig`); Markdown written as the `code-style-md` skill says (one paragraph per line).
-- Keep each `SKILL.md` focused and actionable; prefer concrete steps over prose.
+UTF-8, LF, two-space indent (see `.editorconfig`). Markdown as the `code-style-md` skill says: one paragraph per line, never wrapped by hand.
 
 ## Test locally
 
-```
+```text
 /plugin marketplace add JorgeCostaMacia/agent-harness
-/plugin install <plugin>@jorgecostamacia-agent-skills
+/plugin install <name>@jorgecostamacia-agent-skills
 ```
