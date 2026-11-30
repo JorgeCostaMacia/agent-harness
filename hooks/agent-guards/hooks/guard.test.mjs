@@ -805,15 +805,24 @@ describe('other guards', () => {
       'find . -name "*.log" -delete',
       'find . -type d -name node_modules -exec rm -rf {} +',
       'ls -d */ | xargs rm -rf',
+      'Remove-Item -Recurse dist',
+      'ri dist -r',
+      'rm -r dist',
+      'rm -R dist',
+      'rm --recursive dist',
+      'find . -name build -exec rm -r {} +',
     ]) {
       assert.equal(ps(command), 'ask', command);
     }
     for (const command of [
       'Remove-Item -Force x.txt',
       'Remove-Item logs -Filter *.tmp -Force',
+      'Remove-Item dist -Recurse:$false',
       'rmdir build',
+      'rm -d empty-dir',
       'find . -name "*.log"',
       'rm -f dist/old.js',
+      'git rm -r --cached dist',
     ]) {
       assert.equal(ps(command), 'allow', command);
     }

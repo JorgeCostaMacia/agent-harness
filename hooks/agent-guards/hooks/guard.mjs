@@ -1601,8 +1601,8 @@ function checkUploads({ command, texts }) {
 
 const REMOVERS = new Set(['rm', 'remove-item', 'ri', 'del', 'erase', 'rd', 'rmdir']);
 
-// rm -rf in its bash and PowerShell forms (rm is Remove-Item in PowerShell, -r and -fo are prefixes of -Recurse and
-// -Force), cmd's /s, and find -delete or find -exec rm -rf.
+// rm -r in its bash and PowerShell forms (rm is Remove-Item in PowerShell, -r is a prefix of -Recurse), with or
+// without force, cmd's /s, and find -delete or find -exec rm -r.
 function deletesRecursively(command, args) {
   if (command === 'find') {
     if (args.includes('-delete')) return true;
@@ -1611,11 +1611,8 @@ function deletesRecursively(command, args) {
   }
   if (!REMOVERS.has(command)) return false;
   if (['rmdir', 'rd', 'del', 'erase'].includes(command) && args.some((a) => /^\/s$/i.test(a))) return true;
-  const name = (arg) => arg.split(':')[0];
-  const cluster = (arg, letters) => /^-[fiIrRdv]+$/.test(arg) && letters.test(arg);
-  const recursive = args.some((a) => cluster(a, /[rR]/) || a === '--recursive' || isParam(name(a), '-recurse', 2));
-  const force = args.some((a) => cluster(a, /f/) || a === '--force' || isParam(name(a), '-force', 3));
-  return recursive && force;
+  const recurse = (arg) => isParam(arg.split(':')[0], '-recurse', 2) && !/:\$false$/i.test(arg);
+  return args.some((a) => (/^-[fiIrRdv]+$/.test(a) && /[rR]/.test(a)) || a === '--recursive' || recurse(a));
 }
 
 function checkDeletes({ command, texts }) {

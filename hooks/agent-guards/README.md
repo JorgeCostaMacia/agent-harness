@@ -57,7 +57,7 @@ A name that ends in `.example`, `.sample`, `.template`, `.dist` or `.pub` is not
 - `scp` or `rsync` to a remote host, `nc`, `ncat` or `socat`, and `gh gist create`.
 - `gh api` writes: POST, PUT, PATCH or DELETE, or fields without a method. A GraphQL query without a mutation does not ask, and neither does a POST to `repos/…/issues/<n>/sub_issues`, which links a sub-issue as `create-backlog` does after the person approved the backlog.
 - Discarding work: `git reset --hard`, `git clean -f`, `git checkout -- …`, `git checkout <ref> <paths>`, `git checkout .`, `git checkout -f`, `git switch -f` or `--discard-changes`, `git restore` without `--staged`, `git stash drop` and `git stash clear`.
-- Recursive deletes: `rm -rf`, `Remove-Item -Recurse -Force` in any prefix (`ri x -r -fo`), `rmdir /s`, `del /s`, `find -delete` and `find -exec rm -rf`.
+- Recursive deletes, with or without force: `rm -r` or `rm -rf`, `Remove-Item -Recurse` in any prefix (`ri x -r`), `rmdir /s`, `del /s`, `find -delete` and `find -exec rm -r`.
 - `git config --global` or `--system`, `gh auth switch`, `gh pr merge` and `gh release delete`.
 
 A blocked call returns its reason to the agent, which then changes course. A call that asks shows the reason to the person, who approves or rejects it.
