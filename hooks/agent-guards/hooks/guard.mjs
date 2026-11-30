@@ -3,7 +3,8 @@
 // blocks it (exit 2, the reason on stderr) or asks the person (a permissionDecision of "ask" on stdout).
 
 import { execFileSync } from 'node:child_process';
-import { basename, resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { basename, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PROTECTED_BRANCHES = new Set(['main', 'master', 'develop']);
@@ -533,16 +534,24 @@ function checkShell(ctx) {
 // Git.
 // ---------------------------------------------------------------------------------------------------------------
 
-// Returns { args, dir } for a git call: the arguments after the global options, and the -C directory if any.
+// Reads git's global options: the arguments after them, the -C folder, the -c settings and the repository that
+// --git-dir and --work-tree name.
 function gitArgs(tokens) {
   let i = 1;
-  let dir = null;
+  const git = { dir: null, configs: [], gitDir: undefined, workTree: undefined };
   while (i < tokens.length && tokens[i].startsWith('-')) {
-    if (tokens[i] === '-C') dir = tokens[++i];
-    else if (tokens[i] === '-c') i++;
+    const token = tokens[i];
+    const eq = token.startsWith('--') ? token.indexOf('=') : -1;
+    const name = eq > 0 ? token.slice(0, eq) : token;
+    const value = () => (eq > 0 ? token.slice(eq + 1) : (tokens[++i] ?? ''));
+    if (name === '-C') git.dir = joinPath(git.dir, value());
+    else if (name === '-c' || name === '--config-env') git.configs.push(value());
+    else if (name === '--git-dir') git.gitDir = value();
+    else if (name === '--work-tree') git.workTree = value();
+    else if (name === '--namespace' || name === '--super-prefix') value();
     i++;
   }
-  return { args: tokens.slice(i), dir };
+  return { args: tokens.slice(i), ...git };
 }
 
 const shortFlagHas = (token, letter) => /^-[A-Za-z]+$/.test(token) && token.includes(letter);
@@ -582,10 +591,14 @@ function checkPush(args, branch) {
   return null;
 }
 
-function checkGit({ texts, state }) {
-  const { args, dir } = gitArgs(texts);
+function checkGit({ texts, state, env }) {
+  const { args, dir, gitDir, workTree } = gitArgs(texts);
   const [sub, ...rest] = args;
-  const branch = () => state.branchFor(dir);
+  const where = state.location(dir, {
+    gitDir: gitDir ?? env.GIT_DIR ?? state.env.GIT_DIR,
+    workTree: workTree ?? env.GIT_WORK_TREE ?? state.env.GIT_WORK_TREE,
+  });
+  const branch = () => state.branchFor(where);
   switch (sub) {
     case 'push':
       return checkPush(rest, branch());
@@ -608,7 +621,7 @@ function checkGit({ texts, state }) {
       }
       const create = rest.findIndex((a) => ['-b', '-B', '-c', '-C', '--create'].includes(a));
       const target = create >= 0 ? rest[create + 1] : rest.find((a) => !a.startsWith('-'));
-      if (target) state.switchTo(dir, target);
+      if (target) state.switchTo(where, target);
       return null;
     }
     case 'restore':
@@ -701,6 +714,7 @@ function checkDeletes({ command, texts }) {
 const RULES = [checkShell, checkPackages, checkSecrets, checkGh, checkUploads, checkDeletes];
 
 function checkSegment(segment, state, feed) {
+  if (segment.words.length > 0) track(segment.words.map((w) => w.text), state);
   const { words, env } = unwrap(segment.words);
   const bodies = [
     ...segment.heredocs.map((h) => h.body),
@@ -746,25 +760,85 @@ function evaluate(segments, state) {
   return result;
 }
 
-// What the guard knows of the repo while it reads a command: the branch switches made earlier in it.
+// What the guard knows while it reads a command: the folder that cd, pushd and Set-Location moved to, the git
+// variables that export set, and the branch switches made earlier in it.
 class State {
-  constructor(currentBranch, branches = new Map()) {
+  constructor(currentBranch) {
     this.currentBranch = currentBranch;
-    this.branches = branches;
+    this.cwd = null;
+    this.previous = null;
+    this.stack = [];
+    this.env = {};
+    this.branches = new Map();
   }
 
   clone() {
-    return new State(this.currentBranch, new Map(this.branches));
+    const copy = new State(this.currentBranch);
+    Object.assign(copy, this, { stack: [...this.stack], env: { ...this.env }, branches: new Map(this.branches) });
+    return copy;
   }
 
-  branchFor(dir) {
-    const key = dir ?? '';
-    return this.branches.has(key) ? this.branches.get(key) : this.currentBranch(dir);
+  cd(target) {
+    if (target.includes(SUBST)) return; // cd "$(…)": most often the same repo, so the folder stays
+    if (target === '-') [this.cwd, this.previous] = [this.previous, this.cwd];
+    else [this.cwd, this.previous] = [joinPath(this.cwd, target), this.cwd];
   }
 
-  switchTo(dir, branch) {
-    this.branches.set(dir ?? '', branch);
+  location(dir, { gitDir, workTree }) {
+    return { dir: dir ? joinPath(this.cwd, dir) : this.cwd, gitDir: gitDir ?? null, workTree: workTree ?? null };
   }
+
+  branchFor(where) {
+    const key = JSON.stringify(where);
+    if (this.branches.has(key)) return this.branches.get(key);
+    const options = where.gitDir || where.workTree ? { gitDir: where.gitDir, workTree: where.workTree } : undefined;
+    return this.currentBranch(where.dir, options);
+  }
+
+  switchTo(where, branch) {
+    this.branches.set(JSON.stringify(where), branch);
+  }
+}
+
+// Joins a path to the folder the command is in; null stands for the session's folder.
+function joinPath(base, path) {
+  const clean = path.replace(/\\/g, '/');
+  const joined = posix.normalize(!base || /^([/~]|[A-Za-z]:)/.test(clean) ? clean : `${base}/${clean}`);
+  return joined === '.' ? null : joined;
+}
+
+const CHANGES_FOLDER = new Set(['cd', 'chdir', 'pushd', 'set-location', 'sl', 'push-location']);
+const POPS_FOLDER = new Set(['popd', 'pop-location']);
+
+// Follows what a segment changes for the segments after it: the folder and the git variables.
+function track(texts, state) {
+  const command = commandName(texts[0]);
+  if (POPS_FOLDER.has(command)) {
+    if (state.stack.length > 0) state.cwd = state.stack.pop();
+  } else if (CHANGES_FOLDER.has(command)) {
+    if (command === 'pushd' || command === 'push-location') state.stack.push(state.cwd);
+    state.cd(folderArgument(texts.slice(1)) ?? '~');
+  } else if (command === 'export') {
+    for (const match of texts.slice(1).map((t) => ASSIGNMENT.exec(t))) {
+      if (match) state.env[match[1]] = match[2];
+    }
+  } else if (command === 'unset') {
+    for (const key of texts.slice(1)) delete state.env[key];
+  } else {
+    const assignment = /^\$env:([A-Za-z_]\w*)(?:=(.*))?$/is.exec(texts[0]);
+    if (assignment) state.env[assignment[1].toUpperCase()] = assignment[2] || (texts[1] === '=' ? texts[2] : '');
+  }
+}
+
+function folderArgument(args) {
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    const colon = /^-(path|literalpath|lp):(.*)$/is.exec(arg);
+    if (colon) return colon[2];
+    if (isParam(arg, '-path', 3) || isParam(arg, '-literalpath', 3) || arg.toLowerCase() === '-lp') return args[i + 1];
+    if (arg === '-' || !arg.startsWith('-')) return arg;
+  }
+  return undefined;
 }
 
 export function checkCommand(command, currentBranch, dialect = 'bash') {
@@ -796,10 +870,20 @@ export function checkToolCall(input, currentBranch) {
   return applyPermissionMode(verdict, input.permission_mode);
 }
 
-function gitBranch(cwd, dir) {
+// The branch checked out in a folder, or in the repository that --git-dir names. On Windows, a Git Bash path
+// (/c/…) becomes a Windows path.
+function gitBranch(cwd, dir, { gitDir, workTree } = {}) {
+  const local = (path) => {
+    const home = path.replace(/^~(?=$|[\\/])/, homedir());
+    return process.platform === 'win32' ? home.replace(/^\/([a-zA-Z])(?=\/|$)/, '$1:') : home;
+  };
   try {
-    const where = dir ? resolve(cwd, dir) : cwd;
-    return execFileSync('git', ['-C', where, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8' }).trim();
+    const where = dir ? resolve(cwd, local(dir)) : cwd;
+    const args = ['-C', where];
+    if (gitDir) args.push('--git-dir', resolve(where, local(gitDir)));
+    if (workTree) args.push('--work-tree', resolve(where, local(workTree)));
+    args.push('rev-parse', '--abbrev-ref', 'HEAD');
+    return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch {
     return null;
   }
@@ -809,7 +893,7 @@ async function main() {
   let raw = '';
   for await (const chunk of process.stdin) raw += chunk;
   const input = JSON.parse(raw || '{}');
-  const verdict = checkToolCall(input, (dir) => gitBranch(input.cwd ?? process.cwd(), dir));
+  const verdict = checkToolCall(input, (dir, options) => gitBranch(input.cwd ?? process.cwd(), dir, options));
   if (verdict?.decision === 'deny') {
     process.stderr.write(`agent-guards: ${verdict.reason}\n`);
     process.exit(2);

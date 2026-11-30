@@ -57,6 +57,59 @@ describe('git commit', () => {
   });
 });
 
+describe('the repo a git command runs in', () => {
+  // The branch in each folder or git dir; '.' is the session's folder, on a feature branch.
+  const repos = (command) => {
+    const branches = {
+      '.': 'feature/x-202611301200',
+      '../other': 'main',
+      '../other/.git': 'main',
+      '../other/sub': 'develop',
+      '/home/me/other': 'main',
+      '../feature-repo': 'feature/y-202611301200',
+    };
+    const lookup = (dir, options) => branches[options?.gitDir ?? dir ?? '.'] ?? null;
+    return checkCommand(command, lookup)?.decision ?? 'allow';
+  };
+  it('follows cd, pushd and Set-Location earlier in the command', () => {
+    for (const command of [
+      'cd ../other && git commit -m "x"',
+      'cd ../other && git push',
+      'cd /home/me/other; git push',
+      'pushd ../other && git commit -m "x" && popd',
+      'cd ../other && git -C sub commit -m "x"',
+      'cd ../feature-repo && cd - && cd ../other && git push',
+    ]) {
+      assert.equal(repos(command), 'deny', command);
+    }
+    const lookup = (dir) => (dir === '../other' ? 'main' : 'feature/x');
+    for (const command of [String.raw`Set-Location ..\other; git commit -m x`, 'Set-Location -Path ../other; git push']) {
+      assert.equal(checkCommand(command, lookup, 'powershell')?.decision, 'deny', command);
+    }
+  });
+  it('honours --git-dir and a GIT_DIR variable', () => {
+    for (const command of [
+      'git --git-dir=../other/.git commit -m "x"',
+      'git --work-tree ../w --git-dir ../other/.git push',
+      'GIT_DIR=../other/.git git commit -m "x"',
+      'export GIT_DIR=../other/.git; git commit -m "x"',
+    ]) {
+      assert.equal(repos(command), 'deny', command);
+    }
+  });
+  it('lets through commits in a repo on a feature branch', () => {
+    for (const command of [
+      'cd ../feature-repo && git commit -m "x"',
+      'pushd ../other; popd; git commit -m "x"',
+      'cd ../other && git switch -c feature/z && git commit -m "z"',
+      'cd "$(git rev-parse --show-toplevel)" && git commit -m "x"',
+      'git -C ../feature-repo push',
+    ]) {
+      assert.equal(repos(command), 'allow', command);
+    }
+  });
+});
+
 describe('destructive git commands ask first', () => {
   it('asks before discarding work', () => {
     assert.equal(decisionOf('git reset --hard origin/develop'), 'ask');
