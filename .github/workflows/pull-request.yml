@@ -1,0 +1,48 @@
+# Pull request: checks that git-workflow asks of every pull request. The title is a Conventional Commit, because a
+# squash turns it into the commit on the base branch. A pull request to main comes only from develop or a hotfix.
+name: Pull request
+
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    name: Title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that the title is a Conventional Commit
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: .+'
+          if [[ "$TITLE" =~ $pattern ]]; then
+            echo "Title is a Conventional Commit: $TITLE"
+          else
+            echo "::error::The title must be a Conventional Commit, type(scope): summary. Got: $TITLE"
+            exit 1
+          fi
+
+  source:
+    name: Source branch
+    if: github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that a pull request to main comes from develop or a hotfix
+        env:
+          HEAD: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if [[ "$HEAD" == "develop" || "$HEAD" == hotfix/* ]]; then
+            echo "Source branch is allowed: $HEAD"
+          else
+            echo "::error::A pull request to main comes only from develop or hotfix/*. Got: $HEAD"
+            exit 1
+          fi
