@@ -1,0 +1,10 @@
+{
+  "name": "create-rule",
+  "description": "Turn a convention into a rule that fails fast: agree it with the person, join the repo's existing check, pick the cheapest tool that covers it (compiler or formatter setting, built-in lint rule, banned-API list, plugin, custom rule, convention test), make it an error with a baseline that only shrinks, record it in docs/ with an Enforced by line, and write only a doc when no tool can check it.",
+  "version": "2.2.0",
+  "author": {
+    "name": "Jorge Costa Maciá",
+    "email": "costamaciajorge@gmail.com"
+  },
+  "license": "MIT"
+}
