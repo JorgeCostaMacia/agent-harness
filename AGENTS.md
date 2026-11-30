@@ -4,7 +4,7 @@ A Claude Code plugin marketplace: skills, hooks and conventions for AI coding ag
 
 ## Always
 
-- **Workflow:** this repo follows `gitflow` ([`plugins/gitflow/SKILL.md`](plugins/gitflow/SKILL.md)) for every branch, merge, release and tag.
+- **Workflow:** this repo follows `git-workflow` ([`plugins/git-workflow/SKILL.md`](plugins/git-workflow/SKILL.md)) for every branch, pull request, release and tag. `main` is the default branch and holds what is released, because Claude Code installs the marketplace from it; every pull request names its base.
 - **Commits:** with the identity git already has for this repo, in the format of the `git-commit` skill.
 - **Markdown:** every doc and every `SKILL.md` body follows the `code-style-md` skill, one paragraph per line. A `SKILL.md` frontmatter is YAML, its folded `description` wrapped as YAML.
 
@@ -23,8 +23,9 @@ Read only the one the task needs.
 
 ## Skills this repo uses
 
-- `gitflow`: branches, releases and tags.
+- `git-workflow`: branches, pull requests, releases and tags.
 - `git-commit` and `create-pull-request`: commit messages and pull request bodies.
+- `simplified-technical-english`: every English text in the repo.
 - `changelog`: when a version needs a `CHANGELOG.md` entry.
 - `code-style-md`: the docs and every `SKILL.md` body.
 - `skill-creator`: writing or changing a skill and its `description`.
