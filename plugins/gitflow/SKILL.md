@@ -73,7 +73,7 @@ The `gitflow-vscode` extension does the pushes itself (start: `push -u`; finish:
 
 ## Commit identity
 
-Commit with **the identity git already has** — don't set one in the command. If one has to be given explicitly, take the repository's own (`git config user.name` / `git config user.email` run inside it) and use that — a repository can set its own identity (`git config --local`) over the global one. **No** `Co-Authored-By` / Claude / Anthropic trailer in any commit or message.
+Commit with **the identity git already has** — don't set one in the command. If one has to be given explicitly, take the repository's own (`git config user.name` / `git config user.email` run inside it) and use that — a repository can set its own identity (`git config --local`) over the global one.
 
 ## Phased-publish caveat (the one real reason to deviate)
 
