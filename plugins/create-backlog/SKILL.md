@@ -7,7 +7,6 @@ description: >-
   real. No technical stories, no invented requirements, and nothing created
   before the person approves the list. Use when the person wants to break down
   a project, a feature or an idea into work, or to start a backlog.
-disable-model-invocation: true
 ---
 
 # Create a backlog
@@ -20,8 +19,9 @@ The backlog is planning work that agents will act on, so it lives where only the
 
 - Check the code repository's visibility: `gh repo view --json nameWithOwner,visibility`.
 - **Private repository:** the backlog goes in its own issues.
-- **Public repository:** propose a private repository for the backlog (the owner's `backlog`, for example `<owner>/backlog`), and add a `repo:<name>` label to every story so one backlog can serve several repositories. Use the repository's own issues only if the person says so.
-- Ask the person to confirm the target before going on. Issues that people outside open in a public repository are reports for the person to read, not backlog: when one is worth doing, the person writes the story in their own words.
+- **Public repository:** the backlog goes in a private repository that holds the backlog of several repositories. Ask the person which one; never assume a name. Every story there gets a `repo:<name>` label; create the label when the repository does not have it yet (`gh label create "repo:<name>" -R <backlog repo>`).
+- Always ask the person to confirm the target before going on, even when it looks obvious. Issues that people outside open in a public repository are reports for the person to read, not backlog: when one is worth doing, the person writes the story in their own words.
+- Read the target repository's `AGENTS.md` and `.github/ISSUE_TEMPLATE/` when it has them: their rules and templates win over the ones here.
 
 ## 2. Understand the idea
 
@@ -31,13 +31,15 @@ The backlog is planning work that agents will act on, so it lives where only the
 
 ## 3. Write the stories
 
-Ten to fifteen stories, each on one line:
+As many stories as the idea needs and no more; a backlog rarely needs more than fifteen, and a short one is better than a padded one. Each story has a short title and one line of story:
 
 ```text
-As <who>, I want <to do something>, so that <what they gain>.
+Title: Value object for a calendar date
+Story: As <who>, I want <to do something>, so that <what they gain>.
 ```
 
-- **The actor is a person or an outside system that uses this one,** never the developer or the system itself. "As a developer, I want a database" is a task, not a story: it goes inside the story that needs it.
+- **The title names what the story delivers in a few words,** so a list of stories can be told apart at a glance. The full story goes in the body.
+- **The actor is whoever uses what is built:** a person, an outside system, or, for a library, the developer who calls it. Never the one building it. "As a developer of this service, I want a database" is a task, not a story: it goes inside the story that needs it.
 - **Each story is a vertical slice** that works on its own from the outside, never one layer (only the API, only the screen).
 - **`Requires: #N` only for a real dependency,** when one story cannot work at all without another.
 - **For a new project, two stories always open the list:** first, choosing the stack; second, the walking skeleton, the smallest version that runs end to end and deploys to the development environment through CI. For work inside an existing project, skip both.
@@ -61,7 +63,7 @@ When a title looks like one of the new stories, show both to the person and let 
 ## 6. Create the issues
 
 1. **A parent issue** with the goal in one or two sentences, the context, the expensive decisions and a checklist of the stories, following [`references/parent.md`](references/parent.md). Assign it to the person who directed the work (`--assignee @me` with their own credentials).
-2. **One issue per story,** titled with the story line, with `Part of #<parent>`, its `Requires:` line if any, the `repo:<name>` label in a shared backlog, and the note that its acceptance criteria are written when it is refined. Leave it unassigned: whoever picks it up assigns it to themselves (`gh issue edit <n> --add-assignee @me`), so nobody starts what someone else already has.
+2. **One issue per story,** titled with the story's short title, its body following the target repository's story template or [`references/story.md`](references/story.md), with `Part of #<parent>`, the `repo:<name>` label in a shared backlog, and the note that its acceptance criteria are written when it is refined. Issues are written in English unless the target repository's `AGENTS.md` names another language. Leave it unassigned: whoever picks it up assigns it to themselves (`gh issue edit <n> --add-assignee @me`), so nobody starts what someone else already has.
 3. **Link each story as a native sub-issue of the parent.** The API takes the story's database id, not its number:
 
    ```bash
@@ -77,7 +79,7 @@ A story that touches several repositories stays one issue in the backlog, with a
 
 - The link to the parent issue and the list of stories with their numbers.
 - For a new project, offer to record the chosen stack and the walking skeleton's shape in the repo's `AGENTS.md` once story 1 is decided.
-- The next step: the person picks a story, assigns it to themselves, and runs `/opsx:propose <the story>` to write its specs and plan.
+- The next step: the person picks a story, assigns it to themselves, and runs `/openspec-propose <the story>` to write its specs and plan.
 
 ## Text from outside the repository
 
