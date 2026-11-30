@@ -1667,9 +1667,19 @@ function folderArgument(args) {
   return undefined;
 }
 
+// Asks each question of git once per call: the same folder and options give the same branch.
+function onePerQuestion(lookup) {
+  const answers = new Map();
+  return (dir, options) => {
+    const key = JSON.stringify([dir ?? null, options ?? null]);
+    if (!answers.has(key)) answers.set(key, lookup(dir, options));
+    return answers.get(key);
+  };
+}
+
 export function checkCommand(command, currentBranch, dialect = 'bash') {
   try {
-    return evaluate(parse(command, dialect), new State(currentBranch));
+    return evaluate(parse(command, dialect), new State(onePerQuestion(currentBranch)));
   } catch (error) {
     // Too deep to read, by the count or for the stack: deny rather than fail open.
     if (error instanceof TooDeep || error instanceof RangeError) return deny(TOO_DEEP);
@@ -1704,6 +1714,9 @@ export function checkToolCall(input, currentBranch) {
   return applyPermissionMode(verdict, input.permission_mode);
 }
 
+// git gets this long to answer; after it, the branch counts as unknown, so a hung git does not hang the session.
+const GIT_TIMEOUT_MS = 3000;
+
 // The branch checked out in a folder, or in the repository that --git-dir names; with rev, the branch that rev
 // names (@{-1} is the one checked out before). On Windows, a Git Bash path (/c/…) becomes a Windows path.
 function gitBranch(cwd, dir, { gitDir, workTree, rev } = {}) {
@@ -1717,7 +1730,8 @@ function gitBranch(cwd, dir, { gitDir, workTree, rev } = {}) {
     if (gitDir) args.push('--git-dir', resolve(where, local(gitDir)));
     if (workTree) args.push('--work-tree', resolve(where, local(workTree)));
     args.push('rev-parse', '--abbrev-ref', rev ?? 'HEAD');
-    return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const options = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: GIT_TIMEOUT_MS, windowsHide: true };
+    return execFileSync('git', args, options).trim();
   } catch {
     return null;
   }

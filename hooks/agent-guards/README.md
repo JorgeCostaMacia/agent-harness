@@ -69,7 +69,7 @@ The guard splits a command as the shell does: quotes, escapes, `;`, `&&`, `||`, 
 
 It checks the commands inside `$( … )`, backticks, `<( … )`, subshells, `{ }` groups and PowerShell casts (`[void](…)`), the command after `$x=` in PowerShell, and the command after `env`, `sudo`, `command`, `time`, `nohup` and `xargs`. It checks the code that `bash -c`, `pwsh -Command`, `cmd /c`, `eval` and `Invoke-Expression` run. It skips the values of the `pwsh` and `powershell` launch parameters, in any prefix (`-WindowStyle Hidden`, `-Exec Bypass`). A heredoc or a here-string is data, unless a shell reads it as its program (`bash <<EOF`).
 
-It follows `cd`, `pushd`, `popd` and `Set-Location`, `git -C`, `--git-dir`, `--work-tree` and `GIT_DIR` earlier in the command, and a branch switch too. For `git switch -` or `git checkout -` it asks git for the branch checked out before. It asks git for the branch of that repo only when a rule needs it. A folder it cannot know, such as `git -C "$(…)"` or `cd "$REPO"`, counts as the folder the command is in, so the session's folder if nothing moved before. It writes out `$HOME` and `$PWD`.
+It follows `cd`, `pushd`, `popd` and `Set-Location`, `git -C`, `--git-dir`, `--work-tree` and `GIT_DIR` earlier in the command, and a branch switch too. For `git switch -` or `git checkout -` it asks git for the branch checked out before. It asks git for the branch of that repo only when a rule needs it, once per folder, and waits at most 3 seconds for the answer. A folder it cannot know, such as `git -C "$(…)"` or `cd "$REPO"`, counts as the folder the command is in, so the session's folder if nothing moved before. It writes out `$HOME` and `$PWD`.
 
 ## Limits
 

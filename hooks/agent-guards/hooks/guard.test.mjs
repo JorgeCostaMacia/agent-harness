@@ -181,6 +181,18 @@ describe('the repo a git command runs in', () => {
       assert.equal(decision(command), 'allow', command);
     }
   });
+  it('asks git once per folder within one call', () => {
+    const asked = [];
+    const lookup = (dir, options) => {
+      asked.push(JSON.stringify([dir, options]));
+      return dir === '../other' ? 'main' : 'feature/x';
+    };
+    checkCommand('git commit -m x && git push && git merge feature/y && git push origin HEAD', lookup);
+    assert.deepEqual(asked, [JSON.stringify([null, undefined])]);
+    asked.length = 0;
+    assert.equal(checkCommand('git push; cd ../other; git push; git commit -m x', lookup)?.decision, 'deny');
+    assert.equal(asked.length, 2);
+  });
   it('lets through commits in a repo on a feature branch', () => {
     for (const command of [
       'cd ../feature-repo && git commit -m "x"',
