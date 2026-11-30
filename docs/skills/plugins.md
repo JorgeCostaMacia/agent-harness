@@ -1,6 +1,6 @@
 # Layout and plugins
 
-Every skill, hook and output style lives once in this repo. The marketplace groups the skills into a few plugins that a person installs by topic; those plugins hold no files of their own and only list the skills they include. Hooks and output styles are small plugins of their own, each in its folder.
+Every skill, hook and output style lives once in this repo. The marketplace groups the skills into a few plugins that a person installs by topic. Those plugins hold no files of their own: they only list the skills that they include. Each hook set and each output style is a small plugin of its own, in its own folder.
 
 ## Layout
 
@@ -16,23 +16,24 @@ output-styles/<name>/output-styles/<name>.md   the style: name, description, kee
 .claude-plugin/marketplace.json      the plugins and what each one holds
 ```
 
-`.agents/skills/` is the folder that several agents read directly (Cursor among them), so the same skills serve them without the marketplace.
+Several agents read `.agents/skills/` directly (Cursor among them), so the same skills serve them without the marketplace.
 
 ## Plugins
 
 Each plugin is an entry in `.claude-plugin/marketplace.json` with the shared `version`, `author` and `license`:
 
-- **A skills plugin** has `"source": "./"` and a `skills` list of skill folders (`./.agents/skills/git-commit`). It can add `dependencies` on other plugins, such as `dotnet` on `principles`.
-- **A hooks or output-style plugin** has its own folder as `source` (`./hooks/agent-guards`). Claude Code finds `hooks/hooks.json` and `output-styles/` inside it by itself. Hooks and styles listed from a shared root are not loaded, so they always get their own folder.
+- **A skills plugin** has `"source": "./"` and a `skills` list of skill folders (`./.agents/skills/git-commit`). It can add `dependencies` on other plugins, such as `planning` on `git`.
+- **A hooks or output-style plugin** has its own folder as `source` (`./hooks/agent-guards`). Claude Code finds `hooks/hooks.json` and `output-styles/` inside it. Claude Code does not load hooks and styles listed from a shared root, so they always get their own folder.
 - **Never put a `hooks/hooks.json` at the repository root:** every plugin with `"source": "./"` would load it.
 
-Today's plugins are `workflow`, `principles`, `dotnet`, `node`, `agent-guards` and `simplified-technical-spanish`.
+The plugins are `git`, `planning`, `writing`, `agent-guards` and `simplified-technical-spanish`.
 
 ## Rules
 
 - **Every skill belongs to exactly one plugin.** A new skill goes into the plugin of its topic, or into a new plugin when no topic fits.
+- **Every skill here serves any repo, whatever its stack.** It never names a stack, a library or a skill of code-harness. A skill about how code is written goes to code-harness.
 - **The folder name and the skill's `name` are the same.**
-- **A file a skill links to lives inside its own folder** and is linked relatively (`references/template.md`). Never link into another skill's folder: a skill must make sense alone.
+- **A file that a skill links to lives inside its own folder**, with a relative link (`references/template.md`). Never link into the folder of another skill: a skill must make sense alone.
 - **Hooks and output styles get a plugin of their own,** because people turn them on and off apart from the skills.
 - **The README lists every plugin and every skill,** with the same descriptions as the marketplace and the skills' frontmatter.
 

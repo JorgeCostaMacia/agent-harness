@@ -1,6 +1,6 @@
 # Releases and versions
 
-All plugins share one version, the release's. Every plugin entry in `.claude-plugin/marketplace.json` carries it, so a plugin version is a git tag and a GitHub Release, and any installed skill traces back to the exact commit.
+All plugins share one version, the release's. Every plugin entry in `.claude-plugin/marketplace.json` carries it. So a plugin version is a git tag and a GitHub Release, and any installed skill traces back to the exact commit.
 
 ## Rules
 
@@ -13,7 +13,7 @@ All plugins share one version, the release's. Every plugin entry in `.claude-plu
 
 - A new plugin added between releases carries the current version until the next release bumps it with the rest.
 - `CHANGELOG.md` lists only what someone who installs the plugins has to act on (see the `changelog` skill). The pushed tag `v<version>` creates the GitHub Release with that entry as its notes.
-- Claude Code installs the marketplace from `main`: nothing merged into `develop` reaches anyone until it is released.
+- Claude Code installs the marketplace from `main`. Nothing merged into `develop` reaches anyone before the release.
 
 ## Why
 

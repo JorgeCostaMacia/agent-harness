@@ -1,13 +1,14 @@
 # Contributing
 
-This repo is a Claude Code plugin marketplace. Every skill lives once in `.agents/skills/`, hooks in `hooks/` and output styles in `output-styles/`; the marketplace groups them into plugins by topic. The conventions live in [`docs/`](docs), one file each; [`AGENTS.md`](AGENTS.md) lists them and says when each one applies.
+This repo is a Claude Code plugin marketplace. Every skill lives once in `.agents/skills/`, the hooks in `hooks/` and the output styles in `output-styles/`. The marketplace groups them into plugins by topic. The conventions are in [`docs/`](docs), one file each. [`AGENTS.md`](AGENTS.md) lists them and says when each one applies.
+
+A skill about how code is written (a principle, a stack, a library) goes to [code-harness](https://github.com/JorgeCostaMacia/code-harness), not here.
 
 ## Add a skill
 
-1. Decide whether it is generic or `-dotnet`: [docs/skills/kinds.md](docs/skills/kinds.md).
-2. Create `.agents/skills/<name>/SKILL.md`, with a `references/` folder if it needs one: [docs/skills/plugins.md](docs/skills/plugins.md).
-3. Write the frontmatter: [docs/skills/frontmatter.md](docs/skills/frontmatter.md).
-4. Add its path to the `skills` of the plugin of its topic in `.claude-plugin/marketplace.json`, and its row to the README table of that plugin, with the same description as its frontmatter.
+1. Create `.agents/skills/<name>/SKILL.md`, with a `references/` folder if it needs one: [docs/skills/plugins.md](docs/skills/plugins.md).
+2. Write the frontmatter: [docs/skills/frontmatter.md](docs/skills/frontmatter.md).
+3. Add its path to the `skills` of the plugin of its topic in `.claude-plugin/marketplace.json`. Add its row to the README table of that plugin, with the same description as its frontmatter.
 
 ## Add hooks, an output style or other code
 
