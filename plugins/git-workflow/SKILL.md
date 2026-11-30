@@ -21,6 +21,15 @@ Two branches live forever: `main` is what runs in production and `develop` is wh
 
 The repo's `AGENTS.md` says which workflow it follows. A repo that follows `gitflow` keeps `gitflow` until it is moved over (see the last section); never mix the two in one repo.
 
+## Before following it
+
+Check that the repo really is set up for this workflow:
+
+- Its `AGENTS.md` names `git-workflow`. When it names another workflow, follow that one and say so.
+- `gh repo view --json defaultBranchRef,mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed` shows `develop` as the default branch, squash and merge commits allowed, and rebase off.
+
+When the `AGENTS.md` says `git-workflow` but a setting is missing, tell the person which one and how to change it (see "Repository settings"), and go on only when they say so. Changing a repository setting is their call.
+
 ## Branch model
 
 | Branch | Starts from | Enters through | Merge method |

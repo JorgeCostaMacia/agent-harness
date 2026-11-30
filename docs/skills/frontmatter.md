@@ -1,6 +1,6 @@
 # Skill frontmatter
 
-Every `SKILL.md` starts with a YAML frontmatter that holds `name`, `description` and, for a skill with side effects, `disable-model-invocation: true`. Nothing else: author, license and version live in the plugin's `plugin.json`.
+Every `SKILL.md` starts with a YAML frontmatter that holds `name`, `description` and, for a skill that changes things before asking, `disable-model-invocation: true`. Nothing else: author, license and version live in the plugin's `plugin.json`.
 
 ```markdown
 ---
@@ -19,7 +19,7 @@ description: >-
   - A skill that **describes how things are done** is named by its subject, a noun: `gitflow`, `changelog`, `testing`, `ddd`. A family shares its prefix (`git-workflow`, `code-style-md`).
   - A stack realization adds the stack as a suffix: `testing-dotnet`.
 - **`description`** says what the skill does and when to use it, with the words a user would say ("cut a release", "commit this"). The agent picks skills by this text alone, so a vague description is a skill that never runs. Keep it under about 1,500 characters, as a folded block (`>-`) wrapped like YAML.
-- **`disable-model-invocation: true`** for a skill whose run changes things the person must decide to change: setting up a repository, planning or implementing work. It then runs only when the person types it. A skill that only states how something is done (conventions, principles) leaves the field out, so the agent loads it whenever it fits.
+- **`disable-model-invocation: true`** only for a skill whose first steps change things without asking the person, such as setting up a repository. It then runs only when the person types it, and the agent cannot even suggest it. A skill that shows its plan and waits for approval before changing anything (creating a backlog, writing specs) leaves the field out, so the agent can offer it when it fits; so does a skill that only states how something is done.
 
 ## Why
 

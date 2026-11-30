@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { checkCommand, checkToolCall, isSecretPath } from './guard.mjs';
+import { applyPermissionMode, checkCommand, checkToolCall, isSecretPath } from './guard.mjs';
 
 const on = (branch) => () => branch;
 const decisionOf = (command, branch = 'feature/x-202611301200') =>
@@ -204,5 +204,26 @@ describe('nested commands', () => {
   it('still lets ordinary substitutions through', () => {
     assert.equal(decisionOf('git commit -m "$(cat msg.txt)"'), 'allow');
     assert.equal(decisionOf('echo $(date +%Y%m%d)'), 'allow');
+  });
+});
+
+describe('permission modes', () => {
+  const merge = { tool_name: 'Bash', tool_input: { command: 'gh pr merge 3 --merge' } };
+  it('asks in the modes that ask the person', () => {
+    for (const mode of ['default', 'acceptEdits', 'plan', undefined]) {
+      assert.equal(checkToolCall({ ...merge, permission_mode: mode }, on('x'))?.decision, 'ask', String(mode));
+    }
+  });
+  it('blocks what would ask in the modes that never ask', () => {
+    for (const mode of ['auto', 'bypassPermissions', 'dontAsk']) {
+      assert.equal(checkToolCall({ ...merge, permission_mode: mode }, on('x'))?.decision, 'deny', mode);
+    }
+  });
+  it('leaves allowed and denied calls as they are', () => {
+    assert.equal(applyPermissionMode(null, 'auto'), null);
+    assert.equal(applyPermissionMode({ decision: 'deny', reason: 'x' }, 'auto').reason, 'x');
+  });
+  it('asks before switching the GitHub account', () => {
+    assert.equal(decisionOf('gh auth switch --user someone'), 'ask');
   });
 });

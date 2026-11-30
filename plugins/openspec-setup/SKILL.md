@@ -15,8 +15,8 @@ OpenSpec keeps the behavior of a repository as specs, and every feature as a cha
 
 ## 1. Before starting
 
-- The working tree is clean and the current branch is one the repo's workflow allows to change (its `AGENTS.md` says which). The setup is a change like any other: it ends in a commit and a pull request.
-- Read the repo's `AGENTS.md`: it gives the context for the config and says whether other agents (Cursor, Codex…) are used.
+- The working tree is clean. The setup is a change like any other, so create its branch first, as the repo's workflow says (its `AGENTS.md` names it): a `feature/…` branch from `develop` in both `gitflow` and `git-workflow`.
+- Read the repo's `AGENTS.md`: it gives the context for the config, says whether other agents (Cursor, Codex…) are used, and in which language the repo's docs are written.
 
 ## 2. The CLI
 
@@ -37,29 +37,34 @@ Run `openspec --version`.
 
 ## 3. Initialize or update
 
-- **No `openspec/` folder yet:** `openspec init --tools claude --profile core --no-animation`. Add the other agents the team uses to `--tools` (`claude,cursor`; `agents` for any tool that reads `AGENTS.md`).
-- **`openspec/` already there:** `openspec update`. It refreshes the generated skills and never touches the specs, the changes or the config.
+- **No `openspec/` folder yet:** `openspec init --tools claude --scope project --profile core --no-animation`. Add the other agents the team uses to `--tools` (`claude,cursor`; `agents` for any tool that reads `AGENTS.md`). Add `--language <language>` when the repo's docs are not in English, so the artifacts match them.
+- **`openspec/` already there:** `openspec update --scope project`. It refreshes the generated skills and never touches the specs, the changes or the config.
 
-Either way the repo gets `openspec/specs/`, `openspec/changes/` and the generated skills (`/opsx:propose`, `/opsx:explore`, `/opsx:apply`, `/opsx:update`, `/opsx:sync`, `/opsx:archive`) under `.claude/skills/`. They are part of the repo and are committed.
+**Always `--scope project`.** Without it the CLI installs its skills for the whole machine, not in the repo. Check whether an earlier run did: look for `openspec-*` folders in `~/.agents/skills/` and `~/.claude/skills/`. When they are there, tell the person: those global copies load in every session, of every repo, and can shadow the repo's own. Removing them is their choice.
+
+Either way the repo gets `openspec/specs/`, `openspec/changes/` and the generated skills (`openspec-propose`, `openspec-explore`, `openspec-apply-change`, `openspec-update-change`, `openspec-sync-specs`, `openspec-archive-change`). They run as `/openspec-propose` and the like. The CLI writes them to `.claude/skills/` and may also write a copy to `.agents/skills/`: commit every folder it writes, as it is. `openspec update` regenerates them, so a folder removed by hand comes back.
+
+When the CLI announces that it collects usage data, tell the person and how its message says to turn it off.
 
 ## 4. The config
 
 Start from [`references/config.yaml`](references/config.yaml).
 
 - **New config:** replace the one `init` wrote. Fill `context` from the repo's `AGENTS.md`: what the repo is, its stack, the exact build and test commands, the workflow and the base branch of its pull requests. Summarize; never paste `AGENTS.md` whole. Keep `rules` and `operations` as they are.
-- **Existing config:** keep the repo's `context` and any rule it already has. Add only the rules and guidance that are missing, and show the person the difference before writing it.
+- **Existing config:** bring it up to date with the template without losing what is the repo's own. Compare each rule and guidance line with the template's: replace the ones the template has rewritten, add the missing ones, and keep the rules the repo added itself. Read the `context` against the repo's `AGENTS.md` and correct what is no longer true (the workflow, the commands). Show the person the difference before writing it.
 - `schema: spec-driven` stays. A custom schema is a separate decision, taken after several real changes show what the rules cannot do.
 
 ## 5. Tell the repo how to use it
 
-Add to the repo's `AGENTS.md`, in its list of rules that always apply:
+Add this rule to the repo's `AGENTS.md`: in the section of rules that always apply when it has one, otherwise as a short section of its own near the top.
 
-> **Features go through OpenSpec.** Every `feat` and every breaking change starts with `/opsx:propose` and is approved before any code. `/opsx:apply` implements one phase per pull request; the last phase's pull request also runs `/opsx:archive`. Fixes, chores and dependency updates do not need a change.
+> **Features go through OpenSpec.** Every `feat` and every breaking change starts with `/openspec-propose` and is approved before any code. `/openspec-apply-change` implements one phase per pull request; the last phase's pull request also runs `/openspec-archive-change`. Fixes, chores and dependency updates do not need a change.
 
 ## 6. Check and commit
 
 - `openspec list` answers without errors, and `openspec schema which spec-driven` resolves.
 - Commit `openspec/`, the generated skills and `AGENTS.md` together, following the repo's commit conventions, and propose the pull request.
+- Tell the person the first change waits for this pull request: a change starts from the base branch, which has no `openspec/` until the setup is merged.
 - Tell the person what is left outside this skill: a CI check that fails a `feat` pull request with no OpenSpec change belongs in the repo's workflows.
 
 ## Existing behavior

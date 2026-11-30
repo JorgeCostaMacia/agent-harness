@@ -12,7 +12,11 @@ description: >-
 
 ## Read the changes first
 
-When the user gives no message, look before writing one: `git status`, `git diff HEAD`, the untracked files, the current branch, and the last ten commits to see the style the repo already uses.
+When the user gives no message, look before writing one: `git status`, `git diff HEAD`, the untracked files, the current branch, and the last ten commits for the scopes and wording the repo uses. The format itself comes from this skill, not from the history.
+
+## The repo's own rules come first
+
+When the repo's `AGENTS.md` states a commit rule (no co-author trailer, another message format, another language), follow the repo and say once which rule of this skill it replaced. This skill fills in what the repo does not say.
 
 ## Checks before committing
 

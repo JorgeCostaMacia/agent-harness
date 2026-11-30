@@ -14,6 +14,19 @@ description: >-
 
 A pull request is read by someone who did not write the change and may not run it. Its body has to let them decide from the page: why the change exists, what it does, what proves it works, how risky it is and how to undo it.
 
+## The account that opens it
+
+Before anything else, check that the active `gh` account can push to the repository:
+
+```bash
+gh api user --jq .login
+gh api repos/{owner}/{repo} --jq .permissions.push
+```
+
+When it cannot (a person with one account for work and another for personal repositories, for example), stop and ask the person to switch with `gh auth switch --user <login>`, and tell them the switch applies to every session and terminal on the machine until they switch back. Never borrow another account's token to get around it.
+
+The same account is the one named in the authorship and assigned with `@me`.
+
 ## Base branch
 
 The base is the branch that the repo's workflow names for this kind of branch; the repo's `AGENTS.md` says which workflow it follows. Never open a pull request against a branch the workflow does not name, and ask when it is not clear.
@@ -24,7 +37,7 @@ The title is a Conventional Commit, `type(scope): summary`, written like the rep
 
 ## Label and assignee
 
-- When the repo has `agent:*` labels, an agent that opens the pull request adds the one with its own name (`agent:claude`, `agent:cursor`…). A person working without an agent adds none. If the label does not exist, open the pull request without it and say so.
+- Only when the repo already has `agent:*` labels (`gh label list --search agent:`), an agent that opens the pull request adds the one with its own name (`agent:claude`, `agent:cursor`…). A repo without them gets none, and nothing needs saying. A person working without an agent adds none.
 - Assign it to the person who directed the work. With that person's own `gh` credentials, that is `--assignee @me`. With a bot account, use the username of whoever gave the task if it is known. Never guess a username.
 
 ## Body
