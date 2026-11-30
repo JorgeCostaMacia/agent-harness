@@ -260,6 +260,9 @@ function checkSegment(tokens, state, previous) {
   if (sendsDataOut(command, tokens.slice(1))) {
     return ask('This sends data out of this machine. Check what goes out and where before allowing it.');
   }
+  if (command === 'gh' && sub === 'auth' && tokens[2] === 'switch') {
+    return ask('This changes the active GitHub account for every session and terminal on this machine.');
+  }
   if (command === 'gh' && sub === 'pr' && tokens[2] === 'merge') {
     return ask('Merging a pull request is a decision for the person.');
   }
@@ -322,16 +325,29 @@ function checkSegments(command, currentBranch) {
   return result;
 }
 
+// Permission modes in which an "ask" would not reach the person, so it would run unseen.
+const MODES_WITHOUT_ASKING = new Set(['auto', 'bypassPermissions', 'dontAsk']);
+
+// In a mode that does not ask the person, a call that should ask is blocked instead,
+// with a reason that says how to go on.
+export function applyPermissionMode(verdict, mode) {
+  if (verdict?.decision !== 'ask' || !MODES_WITHOUT_ASKING.has(mode)) return verdict;
+  return deny(
+    `${verdict.reason} In ${mode} mode nobody would be asked, so it is blocked. ` +
+      'Ask the person in the conversation; if they agree, they run it themselves or leave that mode first.',
+  );
+}
+
 export function checkToolCall(input, currentBranch) {
   const tool = input.tool_name;
   const toolInput = input.tool_input ?? {};
+  let verdict = null;
   if ((tool === 'Bash' || tool === 'PowerShell') && typeof toolInput.command === 'string') {
-    return checkCommand(toolInput.command, currentBranch);
+    verdict = checkCommand(toolInput.command, currentBranch);
+  } else if (tool === 'Read' && isSecretPath(toolInput.file_path ?? '')) {
+    verdict = deny('That file holds secrets. Ask the person for the value you need instead of reading it.');
   }
-  if (tool === 'Read' && isSecretPath(toolInput.file_path ?? '')) {
-    return deny('That file holds secrets. Ask the person for the value you need instead of reading it.');
-  }
-  return null;
+  return applyPermissionMode(verdict, input.permission_mode);
 }
 
 function gitBranch(cwd, dir) {
