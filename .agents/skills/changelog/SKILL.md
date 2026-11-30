@@ -18,7 +18,7 @@ A repository that others consume — a library, a published contract, a read mod
 ## What goes in
 
 - **Every major**: what breaks and what to do about it — the renamed id, the moved topic or route, the removed field. A major can change nothing that a consumer compiles against, for example new topics or a new store schema. It needs its entry even more, because it looks safe and is not.
-- **A behavior change in a minor**: a new default, a deprecation, or a new requirement on the environment (a schema migration, a runtime version). A renamed log message or metric is one too, because someone may query it or alert on it.
+- **A behavior change in a minor**: a new default, a deprecation, a new requirement on the environment (a schema migration, a runtime version), or a check that now blocks or asks for something new. A renamed log message or metric is one too, because someone may query it or alert on it.
 - **A first release that continues something published elsewhere** (other package ids, another transport, another repository): where the old one went and how to move.
 
 ## What stays out
@@ -45,7 +45,7 @@ Every topic moves to the new major, with fewer partitions; the messages do not c
 ```
 
 - One `##` section for each listed version, newest first. Its heading is the bare version number: the tag gives the date, and the Release workflow finds the section by that heading.
-- **One paragraph per line**, as in every `.md` (the `markdown` skill). Here it matters more: the Release workflow copies the section into the Release's notes, and those notes keep every line break.
+- **One paragraph per line**, as in every `.md` of the repo. Here it matters more: the Release workflow copies the section into the Release's notes, and those notes keep every line break.
 - Two or three sentences in the consumer's terms: what changed, then what to do. Name the setting, the id, the topic, the column — never "various improvements".
 - Write concrete numbers: the old value and the new one, the version where a thing started. This is the one document that records history on purpose.
 

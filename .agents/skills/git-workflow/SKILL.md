@@ -9,7 +9,8 @@ description: >-
   bumping the version; tagging (`vX.Y.Z`); bringing a hotfix back to develop; or
   moving a repo over from gitflow. Use it even when the person does not name it
   ("ship it", "merge the PR", "cut a release", "put this in production",
-  "merge to main"). It encodes the branch model, the merge method of each pull request, the release
+  "merge to main"). It encodes the branch model, the merge method of each pull
+  request, the release
   and hotfix procedures, tag validation, what an agent may and may not do on
   shared branches, and the one-time repository settings. A repo that follows
   gitflow keeps gitflow.
@@ -70,10 +71,12 @@ A release has three steps, and the first two are pull requests. Before step 1, c
 - `v<version>` exists neither locally (`git tag -l v<version>`) nor on origin (`git ls-remote --tags origin v<version>`). If the tag exists, someone already used that version. Choose another version and never use a version again.
 
 1. **Prepare the version on `develop`.**
-   - Choose the version from the commits since the last tag. A breaking change (`!`) makes a major, a `feat` makes a minor, and anything else makes a patch. A major always needs a person's confirmation.
+   - Find the last tag (`git tag --sort=-v:refname | head -1`) and the changes since it (`git log --oneline <tag>..origin/develop`). The tags are on `main`, so `git describe` on `develop` finds none. When nothing is new, there is no release: tell the person.
+   - Choose the version from those commits. A breaking change (`!`) makes a major, a `feat` makes a minor, and anything else makes a patch. A major always needs a person's confirmation.
+   - Collect the Changelog sections of the pull requests merged since that tag (`gh pr list --base develop --state merged --search "merged:>=<date of the tag>" --json number,title,body`). They are the input of the changelog entry.
    - `git switch develop && git pull --ff-only && git switch -c release/<version>`
    - Bump the version where the repo keeps it. Its `AGENTS.md` or its build conventions say where; a repo with several version files bumps all of them. Write the changelog entry (see the `changelog` skill) in the same commit.
-   - Pull request to `develop`, squash. In a repo whose CI prepares releases, CI opens this pull request and the person only reviews it.
+   - Pull request to `develop`, titled `chore(release): prepare v<version>`, squash. In a repo whose CI prepares releases, CI opens this pull request and the person only reviews it.
 2. **Promote `develop` to `main`.** Pull request from `develop` to `main`, titled `chore(release): v<version>`, merged with a merge commit. The `chore` type keeps release tooling from counting the changes it carries a second time. Merging it is the decision to go to production, and only a person makes it.
 3. **Tag `main`.** On the merge commit: `git tag -a v<version> <commit> --cleanup=verbatim -m "Release v<version>"` and push the tag. If the repo has a tagging workflow, CI does this step when a person merges the release pull request. The pushed tag triggers the repo's release workflow (GitHub Release, publishing, deploying).
 
@@ -94,7 +97,7 @@ When a step fails, fix it and resume at that step. Never cut a new version to ge
 
 ## Packages that publish in tiers
 
-When packages depend on each other through a registry (NuGet, npm…), a dependent can only build against a version that is already published. A tiered set then needs one release per tier. Wait until the registry indexes each tier before the next tier references it. Raise it with the person before starting and agree the order. Each tier is a normal release with its own tag; never take shortcuts such as pushing straight to `main` between tiers.
+When packages depend on each other through a package registry, a dependent can only build against a version that is already published. A tiered set then needs one release per tier. Wait until the registry indexes each tier before the next tier references it. Raise it with the person before starting and agree the order. Each tier is a normal release with its own tag; never take shortcuts such as pushing straight to `main` between tiers.
 
 ## Repository settings (once per repo)
 

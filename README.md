@@ -8,7 +8,7 @@ Skills, hooks and an output style for AI coding agents, for how work moves: git,
 
 Every skill lives once, in `.agents/skills/`, and the marketplace groups the skills into plugins by topic. Agents that read `.agents/skills/` directly, such as Cursor, can use the same skills without the marketplace.
 
-The skills for how code is written (principles, .NET, messaging, Node) are in [code-harness](https://github.com/JorgeCostaMacia/code-harness).
+The skills for how code is written (the plugins `principles`, `dotnet`, `bus` and `node`) are in [code-harness](https://github.com/JorgeCostaMacia/code-harness).
 
 ## Plugins
 
