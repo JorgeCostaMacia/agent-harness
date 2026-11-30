@@ -1,6 +1,6 @@
 # Skill frontmatter
 
-Every `SKILL.md` starts with a YAML frontmatter that holds `name`, `description` and, for a skill that changes things before asking, `disable-model-invocation: true`. Nothing else: author, license and version live in the plugin's `plugin.json`.
+Every `SKILL.md` starts with a YAML frontmatter that holds `name`, `description` and, for a skill that changes things before asking, `disable-model-invocation: true`. Nothing else: author, license and version live in the plugin entries of `.claude-plugin/marketplace.json`.
 
 ```markdown
 ---
@@ -14,7 +14,7 @@ description: >-
 
 ## Rules
 
-- **`name`** is the plugin folder's name: lowercase letters, digits and hyphens, 1 to 64 characters, no hyphen at the start, at the end or twice in a row.
+- **`name`** is the name of the skill's folder in `.agents/skills/`: lowercase letters, digits and hyphens, 1 to 64 characters, no hyphen at the start, at the end or twice in a row.
   - A skill that **does something** when invoked is named by its action, verb then object: `create-pull-request`, `create-rule`. When it belongs to a tool, the tool goes first: `openspec-setup`. A name that already reads as the command stays as it is: `git-commit`.
   - A skill that **describes how things are done** is named by its subject, a noun: `gitflow`, `changelog`, `testing`, `ddd`. A family shares its prefix (`git-workflow`, `code-style-md`).
   - A stack realization adds the stack as a suffix: `testing-dotnet`.

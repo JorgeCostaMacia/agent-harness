@@ -1,20 +1,26 @@
 # Contributing
 
-This repo is a Claude Code plugin marketplace. Each skill, or set of hooks, is its own plugin under `plugins/`. The conventions live in [`docs/`](docs), one file each; [`AGENTS.md`](AGENTS.md) lists them and says when each one applies.
+This repo is a Claude Code plugin marketplace. Every skill lives once in `.agents/skills/`, hooks in `hooks/` and output styles in `output-styles/`; the marketplace groups them into plugins by topic. The conventions live in [`docs/`](docs), one file each; [`AGENTS.md`](AGENTS.md) lists them and says when each one applies.
 
 ## Add a skill
 
 1. Decide whether it is generic or `-dotnet`: [docs/skills/kinds.md](docs/skills/kinds.md).
-2. Create `plugins/<name>/` with its `.claude-plugin/plugin.json` and `SKILL.md`: [docs/skills/plugins.md](docs/skills/plugins.md).
+2. Create `.agents/skills/<name>/SKILL.md`, with a `references/` folder if it needs one: [docs/skills/plugins.md](docs/skills/plugins.md).
 3. Write the frontmatter: [docs/skills/frontmatter.md](docs/skills/frontmatter.md).
-4. Register it in `.claude-plugin/marketplace.json` and add its row to `README.md`, with the same description as its `plugin.json`.
+4. Add its path to the `skills` of the plugin of its topic in `.claude-plugin/marketplace.json`, and its row to the README table of that plugin, with the same description as its frontmatter.
 
-## Add hooks or other code
+## Add hooks, an output style or other code
 
-Follow [docs/skills/plugins.md](docs/skills/plugins.md) for the layout and [docs/skills/code.md](docs/skills/code.md) for the code and its tests. Run the tests before opening a pull request:
+Follow [docs/skills/plugins.md](docs/skills/plugins.md) for the layout and the plugin entry, and [docs/skills/code.md](docs/skills/code.md) for the code and its tests. Run the tests before opening a pull request:
 
 ```bash
-node --test plugins/<name>/hooks/
+node --test hooks/<name>/
+```
+
+## Check the marketplace
+
+```bash
+claude plugin validate .
 ```
 
 ## Formatting
@@ -25,5 +31,5 @@ UTF-8, LF, two-space indent (see `.editorconfig`). Markdown as the `code-style-m
 
 ```text
 /plugin marketplace add JorgeCostaMacia/agent-harness
-/plugin install <name>@jorgecostamacia-agent-skills
+/plugin install <plugin>@jorgecostamacia-agent-skills
 ```

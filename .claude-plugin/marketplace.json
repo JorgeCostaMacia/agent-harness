@@ -6,174 +6,115 @@
   "description": "Agent skills for software engineering: stack-agnostic principles (SOLID, clean architecture, DDD, testing, logging, messaging, GitFlow, changelog, pnpm) and their .NET realizations.",
   "plugins": [
     {
-      "name": "gitflow",
-      "source": "./plugins/gitflow",
-      "description": "A GitFlow workflow for branches and releases: feature/bugfix/release/hotfix start and finish, SemVer tags, default merge messages, commit identity, and the phased-publish caveat."
+      "name": "workflow",
+      "source": "./",
+      "description": "How work moves from idea to release: branches and releases (git-workflow, gitflow), commits, pull requests, changelog, a user-story backlog in GitHub issues, plans and phase-by-phase implementation with or without OpenSpec, OpenSpec setup and specs from existing code, turning corrections into rules, and simplified technical English for every text in a repo.",
+      "version": "2.2.0",
+      "author": {
+        "name": "Jorge Costa Maciá",
+        "email": "costamaciajorge@gmail.com"
+      },
+      "license": "MIT",
+      "skills": [
+        "./.agents/skills/git-workflow",
+        "./.agents/skills/gitflow",
+        "./.agents/skills/git-commit",
+        "./.agents/skills/create-pull-request",
+        "./.agents/skills/changelog",
+        "./.agents/skills/create-backlog",
+        "./.agents/skills/create-plan",
+        "./.agents/skills/implement-plan-phase",
+        "./.agents/skills/openspec-setup",
+        "./.agents/skills/openspec-create-spec-from-code",
+        "./.agents/skills/create-rule",
+        "./.agents/skills/simplified-technical-english"
+      ]
     },
     {
-      "name": "git-workflow",
-      "source": "./plugins/git-workflow",
-      "description": "A pull-request workflow on two long-lived branches, main and develop: features, bugfixes and hotfixes enter through pull requests, a release is a pull request from develop to main, squash into the branches and merge commits between them, SemVer tags on main, the hotfix back-merge, what an agent may do on shared branches, and the one-time repository settings."
+      "name": "principles",
+      "source": "./",
+      "description": "Stack-agnostic engineering principles: SOLID and simple design, clean architecture with hexagonal boundaries, tactical DDD, testing and the TDD loop, logging, asynchronous messaging, and how Markdown is written.",
+      "version": "2.2.0",
+      "author": {
+        "name": "Jorge Costa Maciá",
+        "email": "costamaciajorge@gmail.com"
+      },
+      "license": "MIT",
+      "skills": [
+        "./.agents/skills/solid",
+        "./.agents/skills/clean-architecture",
+        "./.agents/skills/ddd",
+        "./.agents/skills/testing",
+        "./.agents/skills/logging",
+        "./.agents/skills/messaging",
+        "./.agents/skills/code-style-md"
+      ]
     },
     {
-      "name": "git-commit",
-      "source": "./plugins/git-commit",
-      "description": "Git commits in the Conventional Commits format: one commit per logical change, the co-author trailer of the agent that made it, and the safety rules (no secrets staged, no --no-verify, no amend, no force push, never a commit on main or develop)."
+      "name": "dotnet",
+      "source": "./",
+      "description": "The .NET realization of the principles: build, versioning and restore, the C# code style enforced as build errors, clean architecture, DDD building blocks and validation, testing, logging with Serilog, messaging with the JorgeCostaMacia.Bus family and Kafka, and EF Core on PostgreSQL.",
+      "version": "2.2.0",
+      "author": {
+        "name": "Jorge Costa Maciá",
+        "email": "costamaciajorge@gmail.com"
+      },
+      "license": "MIT",
+      "skills": [
+        "./.agents/skills/build-dotnet",
+        "./.agents/skills/code-style-dotnet",
+        "./.agents/skills/clean-architecture-dotnet",
+        "./.agents/skills/ddd-dotnet",
+        "./.agents/skills/validation-dotnet",
+        "./.agents/skills/testing-dotnet",
+        "./.agents/skills/logging-dotnet",
+        "./.agents/skills/bus-dotnet",
+        "./.agents/skills/bus-kafka-dotnet",
+        "./.agents/skills/efcore-dotnet",
+        "./.agents/skills/efcore-postgres-dotnet"
+      ],
+      "dependencies": [
+        "principles"
+      ]
     },
     {
-      "name": "changelog",
-      "source": "./plugins/changelog",
-      "description": "How a repository keeps its changelog: one CHANGELOG.md listing, newest first, only what a consumer has to act on (majors, behavior changes, new requirements), written on the release branch with the version bump, while README and AGENTS describe the present and carry no history."
-    },
-    {
-      "name": "create-pull-request",
-      "source": "./plugins/create-pull-request",
-      "description": "How a pull request is opened and kept up to date: the base branch the workflow names, a Conventional Commits title, the body built from a template (why, what changes, changelog, evidence, verification, complexity, deploy steps, rollback, authorship), before/after evidence and Mermaid diagrams, the agent label and the assignee, and rewriting the body after every push."
-    },
-    {
-      "name": "create-backlog",
-      "source": "./plugins/create-backlog",
-      "description": "Turn an idea into a backlog of one-line user stories and create it as GitHub issues where only the repository's own people can write (the repo itself when private, a private backlog repo when the code is public): a parent issue with the goal and the expensive decisions, one native sub-issue per story, real dependencies only, a duplicate check before creating, and nothing created before the person approves the list."
-    },
-    {
-      "name": "openspec-setup",
-      "source": "./plugins/openspec-setup",
-      "description": "Set up or update OpenSpec in a repository: check the CLI, run openspec init for Claude Code with project scope, and write openspec/config.yaml with the repo context and lines that point each artifact to the create-plan and implement-plan-phase skills, on the built-in spec-driven schema."
-    },
-    {
-      "name": "openspec-create-spec-from-code",
-      "source": "./plugins/openspec-create-spec-from-code",
-      "description": "Write the OpenSpec specs of behavior that already exists in the code, scoped to what is about to change: read-only subagents gather the evidence from code and tests, only behavior that was meant and works goes in, doubtful cases are asked in one round, and likely bugs and drift are reported with a ready /create-plan line instead of being specified."
-    },
-    {
-      "name": "create-plan",
-      "source": "./plugins/create-plan",
-      "description": "Plan a change before any code: explore with read-only subagents, agree the contracts and phases, then write the plan as an OpenSpec change when the repo has OpenSpec, or as a plan file when it does not. Goal and out of scope, behavior-only requirements, decisions, contracts by type, a test strategy, and vertical phases that each end in verification, approved by the person."
-    },
-    {
-      "name": "implement-plan-phase",
-      "source": "./plugins/implement-plan-phase",
-      "description": "Implement the next phase of an approved plan, from an OpenSpec change or a plan file: the test list approved before any code, test first with the expected value from the plan, the points where the agent stops and asks, and the end of each phase with its checks, commit, pull request title choices and a stop, archiving the plan with the last phase."
-    },
-    {
-      "name": "code-style-md",
-      "source": "./plugins/code-style-md",
-      "description": "How Markdown is written in every repository, whatever the stack and its tools: one paragraph per line, never wrapped by hand and with no forced breaks; no trailing whitespace; code spans for everything literal and bold kept rare; fenced code blocks with their language and commands without a prompt; relative links inside the repo; small tables for comparisons only; sentence-case headings, alerts, Mermaid diagrams, and HTML only where Markdown cannot; and reflowing an existing repo once."
-    },
-    {
-      "name": "simplified-technical-spanish",
-      "source": "./plugins/simplified-technical-spanish",
-      "description": "Clear, brief technical Spanish, following the same principles as simplified-technical-english. Today it holds the output style \"Simplified Technical Spanish\" for the conversation: the result first, short sentences in the active voice, one word per concept, the team's technical terms kept in English, no chained gerunds, and code and literals untouched. It keeps the coding instructions."
-    },
-    {
-      "name": "create-rule",
-      "source": "./plugins/create-rule",
-      "description": "Turn a convention into a rule that fails fast: agree it with the person, join the repo's existing check, pick the cheapest tool that covers it (compiler or formatter setting, built-in lint rule, banned-API list, plugin, custom rule, convention test), make it an error with a baseline that only shrinks, record it in docs/ with an Enforced by line, and write only a doc when no tool can check it."
-    },
-    {
-      "name": "simplified-technical-english",
-      "source": "./plugins/simplified-technical-english",
-      "description": "How to write English prose in a repository, following the principles of ASD-STE100 Simplified Technical English: one word per meaning, no idioms, short sentences in the active voice, simple tenses, the condition before the instruction, numbered steps and warnings before the step, with code and literals untouched. For pull requests, commits, READMEs, AGENTS.md, docs, skills, issues and changelogs."
-    },
-    {
-      "name": "solid",
-      "source": "./plugins/solid",
-      "description": "Transversal software-engineering principles: SOLID, simple design, clean code, code smells and complexity management — applied with judgment, not dogma."
-    },
-    {
-      "name": "pnpm",
-      "source": "./plugins/pnpm",
-      "description": "Package-management baseline for any Node.js work: pnpm 12 with dependency build scripts denied unless reviewed (allowBuilds), a strict 3-day minimum release age, no exotic transitive sources, pinned package manager and Node 26, frozen lockfile in CI, no one-off dlx/npx downloads, and the Prettier baseline every Node repo formats with (120 columns, single quotes, Markdown one paragraph per line)."
+      "name": "node",
+      "source": "./",
+      "description": "Node.js work: pnpm with supply-chain hardening (reviewed build scripts, minimum release age, no one-off downloads) and static websites built with Astro.",
+      "version": "2.2.0",
+      "author": {
+        "name": "Jorge Costa Maciá",
+        "email": "costamaciajorge@gmail.com"
+      },
+      "license": "MIT",
+      "skills": [
+        "./.agents/skills/pnpm",
+        "./.agents/skills/astro"
+      ]
     },
     {
       "name": "agent-guards",
-      "source": "./plugins/agent-guards",
-      "description": "PreToolUse hooks that stop an agent before it breaks the repo rules or leaks data: no push, commit or deletion on main or develop, no force push, --no-verify or amend, no removal of release tags, no one-off npx or dlx downloads, no publishing by hand, no reading or staging secrets and credential files, no printing the GitHub token, and no download piped into a shell, including inside $( ). Uploads and other data leaving the machine, discarding work, recursive deletes, merging a pull request and global git configuration ask the person first."
+      "source": "./",
+      "description": "PreToolUse hooks that stop an agent before it breaks the repo rules or leaks data: no push, commit or deletion on main or develop, no force push, --no-verify or amend, no removal of release tags, no one-off npx or dlx downloads, no publishing by hand, no reading or staging secrets and credential files, no printing the GitHub token, and no download piped into a shell. Uploads, discarding work, recursive deletes, merges and account switches ask first, and are blocked in modes that never ask.",
+      "version": "2.2.0",
+      "author": {
+        "name": "Jorge Costa Maciá",
+        "email": "costamaciajorge@gmail.com"
+      },
+      "license": "MIT",
+      "hooks": "./hooks/agent-guards/hooks.json"
     },
     {
-      "name": "astro",
-      "source": "./plugins/astro",
-      "description": "How a static website is built with Astro and served as plain files: the configuration from the first commit, static output with clean URLs and real redirects in the server, scoped CSS that never wins by order and stays in cacheable files, behaviour as custom elements, a strict hash-based CSP with third-party hosts added per environment variable, build-time configuration with a hidden review build, self-hosted fonts, images sized to their boxes, per-page SEO and JSON-LD, prefixed locales with hreflang, content link tests, the server's headers and caching whatever the server, and testing on the real domain before the DNS moves."
-    },
-    {
-      "name": "clean-architecture",
-      "source": "./plugins/clean-architecture",
-      "description": "Clean architecture layering with hexagonal (ports & adapters) boundaries, stack-agnostic and canon-anchored: the four layers inside each bounded context, the inward dependency rule, ports for external capabilities, and the name mapping to Evans, Uncle Bob, Microsoft and Jason Taylor."
-    },
-    {
-      "name": "clean-architecture-dotnet",
-      "source": "./plugins/clean-architecture-dotnet",
-      "description": "The .NET realization of clean architecture: one project per module with its four layer folders, internal by default with one public *Context per module, the static Add<Module>Context / Map<Module>…Context composition, the host as composition only (ProgramBuilder / ProgramApplication), the published Contracts and Query and the internal Shared kernels, and the composition test."
-    },
-    {
-      "name": "ddd",
-      "source": "./plugins/ddd",
-      "description": "Tactical Domain-Driven Design, stack-agnostic and canon-anchored: ubiquitous language, aggregates, factories & hydration, value objects, validation principles, per-aggregate data accessors, domain events and domain errors."
-    },
-    {
-      "name": "ddd-dotnet",
-      "source": "./plugins/ddd-dotnet",
-      "description": "The .NET realization of tactical DDD: the JorgeCostaMacia.DDD.* base types, value objects with their four factories and Convert, no coercion or defaults, aggregates (From cascades, Create seals), the exception family with fixed codes, events collected on the root, and one DbContext per aggregate as its accessor."
-    },
-    {
-      "name": "validation-dotnet",
-      "source": "./plugins/validation-dotnet",
-      "description": "The .NET realization of validation with FluentValidation, for anything that gets validated: one validator and one exception per validated thing, per-call validators from DI or static Create() chains, composition with Include/SetValidator, every rule evaluated (no Cascade), rule and message conventions, optional boundary validators, and use-case preconditions in Application."
-    },
-    {
-      "name": "testing",
-      "source": "./plugins/testing",
-      "description": "Testing principles and the pragmatic TDD loop, stack-agnostic and canon-anchored: done means tested, the test pyramid, one test file per unit, names as specification, AAA and independence, classicist test doubles, behavior over implementation, and rule coverage over line coverage."
-    },
-    {
-      "name": "testing-dotnet",
-      "source": "./plugins/testing-dotnet",
-      "description": "The .NET realization of the testing principles: xUnit v3 on Microsoft.Testing.Platform, test project layout and shared props, InternalsVisibleTo, naming, TestContext cancellation (xUnit1051), Testcontainers fixtures built from the repo's own scripts, test-data helpers, the clock, the host composition test, WebApplicationFactory host tests with hand-written fakes, and running the suites."
-    },
-    {
-      "name": "logging",
-      "source": "./plugins/logging",
-      "description": "Application logging principles for any stack: the message as a fixed grouping key, all variable data as structured properties, the level as the outcome, correlation in every scope, a failure logged once where it is handled, and observability over log volume."
-    },
-    {
-      "name": "logging-dotnet",
-      "source": "./plugins/logging-dotnet",
-      "description": "The .NET realization of the logging principles with Serilog: GetType().Name as the message, LogContext properties (a using per property for one statement, a PushProperties helper per class for a reused set), destructured payloads, the exception first in LogError, correlation properties in every scope, the pipeline packages, and minimum levels in configuration."
-    },
-    {
-      "name": "messaging",
-      "source": "./plugins/messaging",
-      "description": "Asynchronous messaging principles for any stack and broker: commands vs events, contracts with the major in the topic, every message assumed duplicated and out of order, the version in the data with a strict newer-wins guard, optimistic concurrency on the write, retries owned by the broker, and malformed messages parked, not retried."
-    },
-    {
-      "name": "bus-dotnet",
-      "source": "./plugins/bus-dotnet",
-      "description": "The .NET realization of the messaging principles with the JorgeCostaMacia.Bus family, for every transport: Command/Event records with their two constructors, thin CommandHandler/EventSubscriber adapters, Send/Publish with the incoming transport, the standard retry ladder with ValidationException excluded, retries parked in Quartz and run by a separate jobs worker, routes and the producer/admin/consumer maps."
-    },
-    {
-      "name": "bus-kafka-dotnet",
-      "source": "./plugins/bus-kafka-dotnet",
-      "description": "How the services use the Kafka transport of the JorgeCostaMacia.Bus family: the topic as the route with the contracts major, partitions declared per service in the admin map, no message key on purpose, the consumer group as a stable contract named after the handler, parked messages in .error, and one broker user per service."
-    },
-    {
-      "name": "efcore-dotnet",
-      "source": "./plugins/efcore-dotnet",
-      "description": "EF Core conventions for any provider: value objects as ComplexProperty over .Value, keys, explicit column names, a column date kind stated in the mapping, != null in expression trees, sargable half-open date ranges, the token on every call and the FindAsync trap, scoped contexts, and the schema built from the real scripts."
-    },
-    {
-      "name": "efcore-postgres-dotnet",
-      "source": "./plugins/efcore-postgres-dotnet",
-      "description": "EF Core on PostgreSQL with Npgsql: xmin as a shadow row version for optimistic concurrency, the legacy timestamp switch with timestamp without time zone kept on purpose, microsecond precision, the database collation, one schema per layer, and indexes only on foreign keys."
-    },
-    {
-      "name": "code-style-dotnet",
-      "source": "./plugins/code-style-dotnet",
-      "description": "How C# is written, enforced as build errors: explicit types (no var, no target-typed new(), no collection expressions) as a stated departure from Microsoft's defaults, braces always, a 120-column width with all-or-nothing wrapping and growing lists kept vertical, naming and modifier conventions, is null outside expression trees, comments only where the code cannot speak, CRLF, dotnet format before committing, and no NoWarn or pragma."
-    },
-    {
-      "name": "build-dotnet",
-      "source": "./plugins/build-dotnet",
-      "description": "How a .NET repository is built, versioned and restored: the three-tier Directory.Build.props, one VersionPrefix per repo and the separately released piece that keeps its own, Central Package Management, a three-day minimum age for third-party versions, the NuGet vulnerability audit as a build gate, global.json, packing metadata for libraries, and a NuGet configuration without credentials."
+      "name": "simplified-technical-spanish",
+      "source": "./",
+      "description": "The output style \"Simplified Technical Spanish\": answers in clear, brief technical Spanish with the result first, short sentences in the active voice, one word per concept, the team's technical terms kept in English, no chained gerunds, and code and literals untouched. It keeps the coding instructions.",
+      "version": "2.2.0",
+      "author": {
+        "name": "Jorge Costa Maciá",
+        "email": "costamaciajorge@gmail.com"
+      },
+      "license": "MIT",
+      "outputStyles": "./output-styles/simplified-technical-spanish.md"
     }
   ]
 }
