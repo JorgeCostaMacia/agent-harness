@@ -99,7 +99,11 @@ const CREDENTIAL_FILES = new Set([
 ]);
 const SECRET_EXTENSIONS = /\.(pem|key|pfx|p12|crt|cer|ppk|jks|keystore|user|bak|dump|tfstate|tfstate\.backup)$/;
 // Everything under these folders, wherever they are.
-const CREDENTIAL_FOLDERS = ['.ssh', '.azure', '.aws', '.config/gcloud'];
+const CREDENTIAL_FOLDERS = ['.ssh', '.aws', '.config/gcloud'];
+// The Azure CLI keeps its tokens in ~/.azure; a repo's .azure/ folder holds pipelines. So .azure/ counts only in
+// a home folder, or for the files where the CLI keeps tokens.
+const AZURE_HOME = /(^|\/)(~|users\/[^/]+|home\/[^/]+|root)\/\.azure\//;
+const AZURE_TOKENS = /^(accesstokens\.json|azureprofile\.json|msal_token_cache\..+|service_principal_entries\..+)$/;
 const CREDENTIAL_PATHS = ['.config/gh/hosts.yml', 'github cli/hosts.yml', '.docker/config.json', '.kube/config'];
 
 const cleanPath = (path) => String(path).replace(/["']/g, '').replace(/\\/g, '/').toLowerCase();
@@ -117,6 +121,7 @@ export function isSecretPath(path, { folders = true } = {}) {
   }
   if (/^id_(rsa|dsa|ecdsa|ed25519)$/.test(name)) return true;
   if (!folders) return false;
+  if (AZURE_HOME.test(`${clean}/`) || (clean.includes('.azure/') && AZURE_TOKENS.test(name))) return true;
   const segments = `/${clean}/`;
   return CREDENTIAL_FOLDERS.some((d) => segments.includes(`/${d}/`)) || CREDENTIAL_PATHS.some((p) => clean.includes(p));
 }

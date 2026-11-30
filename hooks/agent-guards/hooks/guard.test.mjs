@@ -929,6 +929,24 @@ describe('credentials', () => {
       assert.ok(!isSecretPath(path), path);
     }
   });
+  it('reads .azure/ as the Azure CLI folder only in a home folder or for its token files', () => {
+    for (const path of [
+      '~/.azure/config',
+      '~/.azure',
+      String.raw`C:\Users\me\.azure\azureProfile.json`,
+      '/home/me/.azure/clouds.config',
+      '/root/.azure/config',
+      'src/.azure/msal_token_cache.json',
+      '.azure/accessTokens.json',
+    ]) {
+      assert.ok(isSecretPath(path), path);
+    }
+    for (const path of ['.azure/pipelines/build.yml', 'repo/.azure/config.yml', 'infra/.azure/main.bicep']) {
+      assert.ok(!isSecretPath(path), path);
+    }
+    assert.equal(decisionOf('cat .azure/pipelines/x.yml'), 'allow');
+    assert.equal(decisionOf('cat ~/.azure/msal_token_cache.json'), 'deny');
+  });
   it('denies printing the whole environment or a stored credential', () => {
     for (const command of [
       'env',
