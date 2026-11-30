@@ -237,4 +237,112 @@ describe('quoting', () => {
     assert.equal(decisionOf('echo "$(cat .env)"'), 'deny');
     assert.equal(decisionOf('echo "`gh auth token`"'), 'deny');
   });
+  it('pairs single quotes only outside double quotes', () => {
+    assert.equal(decisionOf('echo "it\'s"; x=$(git push origin main); echo "\'"'), 'deny');
+    assert.equal(decisionOf('echo "it\'s $(cat .env)"'), 'deny');
+    assert.equal(decisionOf('echo \'a "$(cat .env)" b\''), 'allow');
+  });
+});
+
+const ps = (command, branch = 'feature/x-202611301200') =>
+  checkCommand(command, on(branch), 'powershell')?.decision ?? 'allow';
+
+describe('heredocs', () => {
+  it('reads a heredoc body as data, not as commands', () => {
+    const body = (text) => `gh pr create --title "x" --body "$(cat <<'EOF'\n${text}\nEOF\n)"`;
+    assert.equal(decisionOf(body('## Summary\n\ngit push origin main\nrm -rf build')), 'allow');
+    assert.equal(decisionOf(`git commit -m "$(cat <<'EOF'\nfeat: x\n\nnpx is gone (see #12)\nEOF\n)"`), 'allow');
+    assert.equal(decisionOf("cat > notes.md <<'EOF'\nrm -rf build\nEOF"), 'allow');
+    assert.equal(decisionOf("cat <<-EOF > notes.md\n\tit's done: git push --force\n\tEOF\necho ok"), 'allow');
+  });
+  it('checks a heredoc that a shell runs', () => {
+    assert.equal(decisionOf("bash <<'EOF'\ngit push origin main\nEOF"), 'deny');
+    assert.equal(decisionOf('sh -s <<EOF\nrm -rf build\nEOF'), 'ask');
+    assert.equal(decisionOf("cat <<'EOF' | bash\ngit push --force\nEOF"), 'deny');
+    assert.equal(decisionOf('bash <<< "git push origin main"'), 'deny');
+  });
+  it('checks the substitutions of an unquoted heredoc, which the shell runs', () => {
+    assert.equal(decisionOf('cat <<EOF\n$(cat .env)\nEOF'), 'deny');
+    assert.equal(decisionOf("cat <<'EOF'\n$(cat .env)\nEOF"), 'allow');
+  });
+  it('checks what follows the heredoc', () => {
+    assert.equal(decisionOf("cat > a.md <<'EOF'\ntext\nEOF\ngit push origin main"), 'deny');
+  });
+});
+
+describe('PowerShell', () => {
+  it('reads a backslash as a path separator', () => {
+    assert.equal(ps(String.raw`Get-Content .\.env`), 'deny');
+    assert.equal(ps(String.raw`Get-Content C:\Users\me\.ssh\id_rsa`), 'deny');
+    assert.equal(ps(String.raw`git add .\.env`), 'deny');
+    assert.equal(ps(String.raw`Get-Content .\.env.example`), 'allow');
+  });
+  it('uses the PowerShell dialect for the PowerShell tool', () => {
+    const input = { tool_name: 'PowerShell', tool_input: { command: String.raw`Get-Content .\.env` } };
+    assert.equal(checkToolCall(input, on('x'))?.decision, 'deny');
+  });
+  it('reads the backtick as escape and line continuation, and $( ) as a subexpression', () => {
+    assert.equal(ps('git push `\n  origin main'), 'deny');
+    assert.equal(ps('Write-Output "branch: $(git push origin main)"'), 'deny');
+    assert.equal(ps('git commit -m "fix: escape `$x and `"quotes`""'), 'allow');
+    assert.equal(ps('& git push origin develop'), 'deny');
+    assert.equal(ps('Get-ChildItem | ForEach-Object { git push origin main }'), 'deny');
+  });
+  it('reads a here-string as data', () => {
+    assert.equal(ps("@'\ngit push origin main\n'@ | Set-Content notes.md"), 'allow');
+    assert.equal(ps('@"\n$(git push origin main)\n"@ | Set-Content notes.md'), 'deny');
+  });
+});
+
+describe('wrappers', () => {
+  it('sees the command inside subshells, groups and redirects', () => {
+    for (const command of [
+      '(git push origin main)',
+      '{ git push origin main; }',
+      'git push origin main>/dev/null',
+      'git push origin main 2>&1',
+      'git push origin main &>/dev/null',
+      'if true; then git push origin main; fi',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+  });
+  it('sees the command after env, command, time, nohup and sudo', () => {
+    for (const command of [
+      'env GIT_TRACE=1 git push origin main',
+      'command git push origin main',
+      'time git push --force',
+      'nohup git push origin main &',
+      'sudo -u me git push origin main',
+      '/usr/bin/git push origin main',
+      'git.exe push origin main',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+  });
+  it('checks the code that a shell, eval or Invoke-Expression runs', () => {
+    assert.equal(decisionOf('bash -c "git push origin main"'), 'deny');
+    assert.equal(decisionOf("sh -c 'rm -rf dist'"), 'ask');
+    assert.equal(decisionOf('pwsh -NoProfile -Command "git push origin main"'), 'deny');
+    assert.equal(decisionOf("pwsh -c 'Remove-Item -Recurse -Force bin'"), 'ask');
+    assert.equal(decisionOf('eval "git push --force"'), 'deny');
+    assert.equal(ps("iex 'git push origin main'"), 'deny');
+    assert.equal(ps('cmd /c "git push origin main"'), 'deny');
+    const encoded = Buffer.from('git push origin main', 'utf16le').toString('base64');
+    assert.equal(ps(`powershell -NoProfile -EncodedCommand ${encoded}`), 'deny');
+  });
+  it('lets ordinary uses through', () => {
+    for (const command of [
+      'command -v git',
+      'env FOO=1 node build.js',
+      'echo done > /dev/null',
+      'bash -c "pnpm test"',
+      'bash scripts/build.sh',
+      'mkdir -p src/{a,b} && ls src',
+      'echo $(( 2 + 3 ))',
+      'git log --oneline | head -5 # last five',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
 });
