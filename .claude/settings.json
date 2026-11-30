@@ -77,14 +77,13 @@
       "PowerShell(type *.env*)",
       "PowerShell(type *appsettings*)",
       "PowerShell(type *secrets.json*)",
-      "PowerShell(type *.pgpass*)",
-
-      "Bash(git push)",
-      "Bash(git push:*)"
+      "PowerShell(type *.pgpass*)"
     ],
     "ask": [
       "Bash(rm -rf *)",
       "Bash(git reset --hard*)",
+      "Bash(git push)",
+      "Bash(git push:*)",
       "PowerShell(git push)",
       "PowerShell(git push *)"
     ]
