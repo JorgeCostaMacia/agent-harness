@@ -1275,7 +1275,11 @@ const GIT_RULES = {
   branch: checkBranch,
   'update-ref': checkUpdateRef,
   tag: checkTag,
-  stash: ({ rest }) => (['drop', 'clear'].includes(rest[0]) ? ask('This deletes stashed changes for good.') : null),
+  stash: ({ rest }) => {
+    if (['drop', 'clear'].includes(rest[0])) return ask('This deletes stashed changes for good.');
+    // git stash show -p prints a stashed diff, as git diff does.
+    return rest[0] === 'show' ? checkGitRead({ sub: 'show', rest: rest.slice(1) }) : null;
+  },
   credential: ({ rest }) => (rest[0] === 'fill' ? deny(PRINTS_CREDENTIAL) : null),
   restore: ({ rest }) => (rest.includes('--staged') || rest.includes('-S') ? null : ask(DISCARDS_CHANGES)),
   reset: ({ rest }) => (rest.includes('--hard') ? ask('git reset --hard discards uncommitted changes.') : null),

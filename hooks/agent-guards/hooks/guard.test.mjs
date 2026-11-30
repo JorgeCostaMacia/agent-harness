@@ -292,6 +292,11 @@ describe('more git rules', () => {
       assert.equal(decisionOf(command), 'ask', command);
     }
     assert.equal(decisionOf('git stash push -m wip'), 'allow');
+    assert.equal(decisionOf('git stash show -p -- .env'), 'deny');
+    assert.equal(decisionOf('git stash show -p stash@{1} -- config/.env.local'), 'deny');
+    assert.equal(decisionOf('git stash show -p'), 'allow');
+    assert.equal(decisionOf('git stash show -p -- src/app.ts'), 'allow');
+    assert.equal(decisionOf('git stash push -- .env'), 'allow');
     assert.equal(decisionOf('git stash pop'), 'allow');
   });
   it('denies deleting or moving protected branches and release tags', () => {
