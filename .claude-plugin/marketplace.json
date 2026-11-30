@@ -51,6 +51,11 @@
       "description": "How Markdown is written in every repository, whatever the stack and its tools: one paragraph per line, never wrapped by hand and with no forced breaks; no trailing whitespace; code spans for everything literal and bold kept rare; fenced code blocks with their language and commands without a prompt; relative links inside the repo; small tables for comparisons only; sentence-case headings, alerts, Mermaid diagrams, and HTML only where Markdown cannot; and reflowing an existing repo once."
     },
     {
+      "name": "plain-spanish",
+      "source": "./plugins/plain-spanish",
+      "description": "An output style that makes the agent answer in clear, brief technical Spanish: the result first, short sentences in the active voice, one word per concept, English kept for the team's technical terms, no chained gerunds, and code and literals untouched. It keeps the coding instructions."
+    },
+    {
       "name": "create-rule",
       "source": "./plugins/create-rule",
       "description": "Turn a convention into a rule that fails fast: agree it with the person, join the repo's existing check, pick the cheapest tool that covers it (compiler or formatter setting, built-in lint rule, banned-API list, plugin, custom rule, convention test), make it an error with a baseline that only shrinks, record it in docs/ with an Enforced by line, and write only a doc when no tool can check it."
