@@ -1,5 +1,5 @@
 ---
-name: code-style-md
+name: markdown
 description: >-
   How Markdown is written in every repository — README, AGENTS, CONTRIBUTING,
   CHANGELOG, SECURITY, a skill's SKILL.md, any .md. Use when writing, editing

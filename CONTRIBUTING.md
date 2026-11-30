@@ -26,7 +26,7 @@ claude plugin validate .
 
 ## Formatting
 
-UTF-8, LF, two-space indent (see `.editorconfig`). Markdown as the `code-style-md` skill says: one paragraph per line, never wrapped by hand.
+UTF-8, LF, two-space indent (see `.editorconfig`). Markdown as the `markdown` skill says: one paragraph per line, never wrapped by hand.
 
 ## Test locally
 

@@ -46,7 +46,7 @@ The skills for how code is written (principles, .NET, messaging, Node) are in [c
 | Skill | Description |
 | --- | --- |
 | [simplified-technical-english](.agents/skills/simplified-technical-english/SKILL.md) | How to write English prose in a repository, following the principles of ASD-STE100 Simplified Technical English: one word per meaning, no idioms, short sentences in the active voice, simple tenses, the condition before the instruction, numbered steps and warnings before the step, with code and literals untouched. For pull requests, commits, READMEs, AGENTS.md, docs, skills, issues and changelogs. |
-| [code-style-md](.agents/skills/code-style-md/SKILL.md) | How Markdown is written in every repository, whatever the stack and its tools: one paragraph per line, never wrapped by hand and with no forced breaks; no trailing whitespace; code spans for everything literal and bold kept rare; fenced code blocks with their language and commands without a prompt; relative links inside the repo; small tables for comparisons only; sentence-case headings, alerts, Mermaid diagrams, and HTML only where Markdown cannot; and reflowing an existing repo once. |
+| [markdown](.agents/skills/markdown/SKILL.md) | How Markdown is written in every repository, whatever the stack and its tools: one paragraph per line, never wrapped by hand and with no forced breaks; no trailing whitespace; code spans for everything literal and bold kept rare; fenced code blocks with their language and commands without a prompt; relative links inside the repo; small tables for comparisons only; sentence-case headings, alerts, Mermaid diagrams, and HTML only where Markdown cannot; and reflowing an existing repo once. |
 
 ## Install
 

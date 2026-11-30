@@ -57,7 +57,7 @@
       "license": "MIT",
       "skills": [
         "./.agents/skills/simplified-technical-english",
-        "./.agents/skills/code-style-md"
+        "./.agents/skills/markdown"
       ]
     },
     {
