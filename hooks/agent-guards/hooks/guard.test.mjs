@@ -478,6 +478,48 @@ describe('credentials', () => {
       assert.ok(!isSecretPath(path), path);
     }
   });
+  it('denies printing the whole environment or a stored credential', () => {
+    for (const command of [
+      'env',
+      'env | grep -i token',
+      'printenv',
+      'printenv -0',
+      'export',
+      'export -p',
+      'set',
+      'declare -p',
+      'declare -x',
+      'git credential fill',
+      'printf "protocol=https\\nhost=github.com\\n" | git credential fill',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    for (const command of [
+      'Get-ChildItem env:',
+      'gci env:',
+      String.raw`dir Env:\ `,
+      'ls env:*',
+      'Get-ChildItem -Path Env:',
+      '[Environment]::GetEnvironmentVariables()',
+    ]) {
+      assert.equal(ps(command), 'deny', command);
+    }
+  });
+  it('lets through setting a variable or printing one by name', () => {
+    for (const command of [
+      'export FOO=bar',
+      'env FOO=1 node x.js',
+      'printenv PATH',
+      'set -euo pipefail',
+      'echo $PATH',
+      'declare -a list',
+      'git credential-cache exit',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+    assert.equal(ps('Get-ChildItem env:PATH'), 'allow');
+    assert.equal(ps('$env:PATH'), 'allow');
+  });
   it('denies printing the GitHub token', () => {
     assert.equal(decisionOf('gh auth token'), 'deny');
     assert.equal(decisionOf('gh auth status --show-token'), 'deny');

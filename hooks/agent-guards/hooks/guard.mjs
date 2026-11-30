@@ -848,6 +848,9 @@ function checkGit({ texts, state, env }) {
     case 'stash':
       if (rest[0] === 'drop' || rest[0] === 'clear') return ask('This deletes stashed changes for good.');
       return null;
+    case 'credential':
+      if (rest[0] === 'fill') return deny('git credential fill prints a stored password or token.');
+      return null;
     case 'restore':
       if (!rest.includes('--staged') && !rest.includes('-S')) return ask(DISCARDS_CHANGES);
       return null;
@@ -1050,6 +1053,23 @@ function checkUploads({ command, texts }) {
   return null;
 }
 
+const DUMPS_ENVIRONMENT =
+  'This prints every environment variable, tokens included. Print only the variable you need, by name.';
+
+// env, printenv, export, set and declare with no names print the whole environment; so do PowerShell's env: drive
+// and [Environment]::GetEnvironmentVariables().
+function checkEnvironment({ command, texts }) {
+  const args = texts.slice(1);
+  const dumps =
+    (['env', 'printenv'].includes(command) && args.every((a) => a.startsWith('-'))) ||
+    (command === 'export' && args.every((a) => a === '-p')) ||
+    (command === 'set' && args.length === 0) ||
+    (['declare', 'typeset'].includes(command) && args.every((a) => /^-[px]+$/.test(a))) ||
+    args.some((a) => /^env:[\\/]?\*?$/i.test(a)) ||
+    texts.some((t) => /getenvironmentvariables\(/i.test(t));
+  return dumps ? deny(DUMPS_ENVIRONMENT) : null;
+}
+
 const REMOVERS = new Set(['rm', 'remove-item', 'ri', 'del', 'erase', 'rd', 'rmdir']);
 
 // rm -rf in its bash and PowerShell forms (rm is Remove-Item in PowerShell, -r and -fo are prefixes of -Recurse and
@@ -1074,7 +1094,7 @@ function checkDeletes({ command, texts }) {
   return null;
 }
 
-const RULES = [checkInterpreter, checkPackages, checkSecrets, checkGh, checkUploads, checkDeletes];
+const RULES = [checkInterpreter, checkEnvironment, checkPackages, checkSecrets, checkGh, checkUploads, checkDeletes];
 
 function checkSegment(segment, state, feed) {
   if (segment.words.length > 0) track(segment.words.map((w) => w.text), state);
