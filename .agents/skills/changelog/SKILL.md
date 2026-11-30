@@ -45,7 +45,7 @@ Every topic moves to the new major, with fewer partitions; the messages do not c
 ```
 
 - One `##` section for each listed version, newest first. Its heading is the bare version number: the tag gives the date, and the Release workflow finds the section by that heading.
-- **One paragraph per line**, as in every `.md` (the `code-style-md` skill). Here it matters more: the Release workflow copies the section into the Release's notes, and those notes keep every line break.
+- **One paragraph per line**, as in every `.md` (the `markdown` skill). Here it matters more: the Release workflow copies the section into the Release's notes, and those notes keep every line break.
 - Two or three sentences in the consumer's terms: what changed, then what to do. Name the setting, the id, the topic, the column — never "various improvements".
 - Write concrete numbers: the old value and the new one, the version where a thing started. This is the one document that records history on purpose.
 
