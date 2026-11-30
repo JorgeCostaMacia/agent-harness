@@ -5,8 +5,8 @@ Two kinds of skill are kept apart on purpose: a **generic** skill states princip
 ## Rules
 
 - A generic skill never names a `-dotnet` skill or a .NET type. It may mention another generic skill only when it cannot be understood without it; prefer saying where the answer comes from (the repo's `AGENTS.md`, its workflow) over naming a skill, so each skill stands alone.
-- A `-dotnet` skill that realizes a generic one declares it in `plugin.json`: `"dependencies": ["testing"]`. Installing it then brings the principles it builds on.
-- A `-dotnet` skill with no generic counterpart (`efcore-dotnet`, `code-style-dotnet`, `build-dotnet`) declares no dependency and may name other `-dotnet` skills.
+- A `-dotnet` skill goes in the `dotnet` plugin, and that plugin depends on `principles`. Installing it then brings the principles it builds on.
+- A `-dotnet` skill with no generic counterpart (`efcore-dotnet`, `code-style-dotnet`, `build-dotnet`) may name other `-dotnet` skills.
 - Library mechanics (what a `JorgeCostaMacia.*` package does inside) stay in that library's README. A skill says how the code uses the library.
 
 ## Why

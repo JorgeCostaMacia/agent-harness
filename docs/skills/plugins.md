@@ -1,49 +1,43 @@
-# Plugins
+# Layout and plugins
 
-Each skill, or each set of hooks, is its own plugin under `plugins/<name>/`, so a person installs only what they need.
+Every skill, hook and output style lives once in this repo. The marketplace groups the skills into a few plugins that a person installs by topic; those plugins hold no files of their own and only list the skills they include. Hooks and output styles are small plugins of their own, each in its folder.
 
 ## Layout
 
-A skill plugin:
-
 ```text
-plugins/<name>/
-  .claude-plugin/plugin.json   name, description, version, author, license, dependencies
-  SKILL.md                     the skill, with the frontmatter of frontmatter.md
-  references/                  optional: longer material the skill links to
+.agents/skills/<skill>/SKILL.md      the skill, with the frontmatter of frontmatter.md
+.agents/skills/<skill>/references/   optional: longer material the skill links to
+hooks/<name>/                        a hooks plugin: its folder is the plugin root
+hooks/<name>/hooks/hooks.json        the hook registration, with paths under ${CLAUDE_PLUGIN_ROOT}/hooks/
+hooks/<name>/hooks/<script>.mjs      the code the hooks run, written as code.md says
+hooks/<name>/README.md               what the hooks block, ask or do, and how to run their tests
+output-styles/<name>/                an output-style plugin: its folder is the plugin root
+output-styles/<name>/output-styles/<name>.md   the style: name, description, keep-coding-instructions: true
+.claude-plugin/marketplace.json      the plugins and what each one holds
 ```
 
-A hooks plugin has no skill:
+`.agents/skills/` is the folder that several agents read directly (Cursor among them), so the same skills serve them without the marketplace.
 
-```text
-plugins/<name>/
-  .claude-plugin/plugin.json
-  hooks/hooks.json             the hook registration, using ${CLAUDE_PLUGIN_ROOT} for paths
-  hooks/<script>.mjs           the code the hooks run, written as code.md says
-  README.md                    what it blocks, asks or does, and how to run its tests
-```
+## Plugins
 
-A plugin can also hold an output style, which changes how the agent writes to the person in the conversation. When a skill and an output style share their rules (how to write, for example), they live in the same plugin: the skill for the text that stays in the repository, the output style for the conversation. Each language gets its own plugin, named after the subject and the language (`simplified-technical-english`, `simplified-technical-spanish`), and a plugin starts with the piece it needs today:
+Each plugin is an entry in `.claude-plugin/marketplace.json` with the shared `version`, `author` and `license`:
 
-```text
-plugins/<name>/
-  .claude-plugin/plugin.json
-  SKILL.md                     optional: the rules for the text that stays in the repository
-  output-styles/<style>.md     optional: frontmatter (name, description, keep-coding-instructions: true) and the style
-```
+- **A skills plugin** has `"source": "./"` and a `skills` list of skill folders (`./.agents/skills/git-commit`). It can add `dependencies` on other plugins, such as `dotnet` on `principles`.
+- **A hooks or output-style plugin** has its own folder as `source` (`./hooks/agent-guards`). Claude Code finds `hooks/hooks.json` and `output-styles/` inside it by itself. Hooks and styles listed from a shared root are not loaded, so they always get their own folder.
+- **Never put a `hooks/hooks.json` at the repository root:** every plugin with `"source": "./"` would load it.
 
-An output style replaces part of the agent's system prompt. Without `keep-coding-instructions: true` it also drops the agent's software-engineering instructions, so every style in this repo sets it.
+Today's plugins are `workflow`, `principles`, `dotnet`, `node`, `agent-guards` and `simplified-technical-spanish`.
 
 ## Rules
 
-- The folder name, the `name` in `plugin.json` and the skill's `name` are the same.
-- `plugin.json` carries the release's version, the same for every plugin (see [releases](../releases.md)).
-- Register the plugin in `.claude-plugin/marketplace.json` with the same `description` as its `plugin.json`, next to the plugins of its family (a generic skill first, then its `-dotnet` realization).
-- Add a row to the table in `README.md` with that same description.
-- A file a skill links to lives inside its own plugin folder and is linked relatively (`references/template.md`). Never link into another plugin: each plugin is installed on its own, so `../other-plugin/` does not exist on the user's machine.
+- **Every skill belongs to exactly one plugin.** A new skill goes into the plugin of its topic, or into a new plugin when no topic fits.
+- **The folder name and the skill's `name` are the same.**
+- **A file a skill links to lives inside its own folder** and is linked relatively (`references/template.md`). Never link into another skill's folder: a skill must make sense alone.
+- **Hooks and output styles get a plugin of their own,** because people turn them on and off apart from the skills.
+- **The README lists every plugin and every skill,** with the same descriptions as the marketplace and the skills' frontmatter.
 
 ## Why
 
-One plugin per skill keeps installs small and lets a skill change without touching the rest. The same description in three places means the marketplace, the README and the installed plugin never disagree.
+One copy of each skill means no copy can drift. Plugins by topic keep installs to a few commands, and a hook or a style stays a separate decision.
 
-**Enforced by:** not enforced; checked in review.
+**Enforced by:** `claude plugin validate .`; the rest is checked in review.
