@@ -19,6 +19,7 @@ New behavior that stays inside the repo.
 - A new endpoint, use case, message handler, job or screen.
 - A change of behavior in an existing feature.
 - A new dependency.
+- A change to how people or agents work in the repo: its `AGENTS.md` rules, its conventions in `docs/`, its OpenSpec setup or config, its pull request or issue templates.
 
 ## Low
 
