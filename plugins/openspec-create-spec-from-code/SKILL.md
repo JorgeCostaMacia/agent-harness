@@ -7,7 +7,6 @@ description: >-
   meant and works, asks about the doubtful cases in one round, and lists the
   bugs it left out. Use when the person asks for specs of an existing area,
   which areas lack specs, or the current behavior a planned change will touch.
-disable-model-invocation: true
 ---
 
 # Specs from existing code
@@ -91,10 +90,10 @@ In the person's language, in this order:
 
 1. The specs written or extended.
 2. The scope decisions: splits, extensions, what was left out of the scope and why.
-3. The behaviors left out, each with its case and evidence. For each likely bug, a ready line to start fixing it: `/opsx:propose <what the behavior should be>, which fails when <case> (<file:line>)`.
+3. The behaviors left out, each with its case and evidence. For each likely bug, a ready line to start fixing it: `/openspec-propose <what the behavior should be>, which fails when <case> (<file:line>)`.
 4. The drift between existing specs and the code, and the behaviors confirmed without a test.
 
-Leave the specs uncommitted and tell the person to review them first: from now on agents read them as the truth. When the scope came from a planned change, end with the line to continue it: `/opsx:propose <the change>`.
+Leave the specs uncommitted and tell the person to review them first: from now on agents read them as the truth. When the scope came from a planned change, end with the line to continue it: `/openspec-propose <the change>`.
 
 ## Limits
 
