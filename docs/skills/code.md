@@ -5,7 +5,7 @@ Some parts of the harness ship code: the scripts hooks run, a helper a skill cal
 ## Rules
 
 - **Node.js, no dependencies.** Plain `.mjs` with the standard library only: nothing to install, nothing to audit, and it runs the same on Windows, macOS and Linux. Run it with `node "${CLAUDE_PLUGIN_ROOT}/…"`.
-- **Pure functions, a thin entry point.** The decisions live in exported functions that take plain values; the entry point only reads stdin, calls them and writes the result. The functions are what the tests call.
+- **Pure functions, a thin entry point.** The decisions live in exported functions that take plain values. The entry point only reads stdin, calls them and writes the result. The functions are what the tests call.
 - **Tests next to the code**, as `<script>.test.mjs` with `node:test`. Every rule comes with the cases it must catch and the closest cases it must let through. Run them with `node --test hooks/<name>/hooks/`.
 - **A hook fails open.** If the script itself breaks (bad input, an exception), it lets the call through and says so on stderr. A broken guard must never block every call in a session.
 - **Formatting** as in the Node repos: 120 columns, single quotes, two-space indent, LF.

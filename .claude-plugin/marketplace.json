@@ -3,12 +3,12 @@
   "owner": {
     "name": "Jorge Costa Maciá"
   },
-  "description": "Agent skills for software engineering: stack-agnostic principles (SOLID, clean architecture, DDD, testing, logging, messaging, GitFlow, changelog, pnpm) and their .NET realizations.",
+  "description": "Agent skills, hooks and an output style for how work moves: git branches, commits, pull requests and releases, plans with or without OpenSpec, guards against unsafe actions, and the writing rules for every repo.",
   "plugins": [
     {
-      "name": "workflow",
+      "name": "git",
       "source": "./",
-      "description": "How work moves from idea to release: branches and releases (git-workflow, gitflow), commits, pull requests, changelog, a user-story backlog in GitHub issues, plans and phase-by-phase implementation with or without OpenSpec, OpenSpec setup and specs from existing code, turning corrections into rules, and simplified technical English for every text in a repo.",
+      "description": "Branches, commits, pull requests and releases: a pull-request workflow on main and develop (git-workflow), GitFlow, Conventional Commits with the agent co-author, pull request bodies built from a template, and the changelog of what a consumer has to act on.",
       "version": "2.2.0",
       "author": {
         "name": "Jorge Costa Maciá",
@@ -20,67 +20,35 @@
         "./.agents/skills/gitflow",
         "./.agents/skills/git-commit",
         "./.agents/skills/create-pull-request",
-        "./.agents/skills/changelog",
+        "./.agents/skills/changelog"
+      ]
+    },
+    {
+      "name": "planning",
+      "source": "./",
+      "description": "From idea to code: a user-story backlog in GitHub issues, plans and phase-by-phase implementation with or without OpenSpec, OpenSpec setup and specs from existing code, and turning corrections into rules that fail fast.",
+      "version": "2.2.0",
+      "author": {
+        "name": "Jorge Costa Maciá",
+        "email": "costamaciajorge@gmail.com"
+      },
+      "license": "MIT",
+      "skills": [
         "./.agents/skills/create-backlog",
         "./.agents/skills/create-plan",
         "./.agents/skills/implement-plan-phase",
         "./.agents/skills/openspec-setup",
         "./.agents/skills/openspec-create-spec-from-code",
-        "./.agents/skills/create-rule",
-        "./.agents/skills/simplified-technical-english"
-      ]
-    },
-    {
-      "name": "principles",
-      "source": "./",
-      "description": "Stack-agnostic engineering principles: SOLID and simple design, clean architecture with hexagonal boundaries, tactical DDD, testing and the TDD loop, logging, asynchronous messaging, and how Markdown is written.",
-      "version": "2.2.0",
-      "author": {
-        "name": "Jorge Costa Maciá",
-        "email": "costamaciajorge@gmail.com"
-      },
-      "license": "MIT",
-      "skills": [
-        "./.agents/skills/solid",
-        "./.agents/skills/clean-architecture",
-        "./.agents/skills/ddd",
-        "./.agents/skills/testing",
-        "./.agents/skills/logging",
-        "./.agents/skills/messaging",
-        "./.agents/skills/code-style-md"
-      ]
-    },
-    {
-      "name": "dotnet",
-      "source": "./",
-      "description": "The .NET realization of the principles: build, versioning and restore, the C# code style enforced as build errors, clean architecture, DDD building blocks and validation, testing, logging with Serilog, messaging with the JorgeCostaMacia.Bus family and Kafka, and EF Core on PostgreSQL.",
-      "version": "2.2.0",
-      "author": {
-        "name": "Jorge Costa Maciá",
-        "email": "costamaciajorge@gmail.com"
-      },
-      "license": "MIT",
-      "skills": [
-        "./.agents/skills/build-dotnet",
-        "./.agents/skills/code-style-dotnet",
-        "./.agents/skills/clean-architecture-dotnet",
-        "./.agents/skills/ddd-dotnet",
-        "./.agents/skills/validation-dotnet",
-        "./.agents/skills/testing-dotnet",
-        "./.agents/skills/logging-dotnet",
-        "./.agents/skills/bus-dotnet",
-        "./.agents/skills/bus-kafka-dotnet",
-        "./.agents/skills/efcore-dotnet",
-        "./.agents/skills/efcore-postgres-dotnet"
+        "./.agents/skills/create-rule"
       ],
       "dependencies": [
-        "principles"
+        "git"
       ]
     },
     {
-      "name": "node",
+      "name": "writing",
       "source": "./",
-      "description": "Node.js work: pnpm with supply-chain hardening (reviewed build scripts, minimum release age, no one-off downloads) and static websites built with Astro.",
+      "description": "How every text in a repo is written: simplified technical English for the prose, and how Markdown is formatted.",
       "version": "2.2.0",
       "author": {
         "name": "Jorge Costa Maciá",
@@ -88,8 +56,8 @@
       },
       "license": "MIT",
       "skills": [
-        "./.agents/skills/pnpm",
-        "./.agents/skills/astro"
+        "./.agents/skills/simplified-technical-english",
+        "./.agents/skills/code-style-md"
       ]
     },
     {

@@ -15,11 +15,10 @@ description: >-
 ## Rules
 
 - **`name`** is the name of the skill's folder in `.agents/skills/`: lowercase letters, digits and hyphens, 1 to 64 characters, no hyphen at the start, at the end or twice in a row.
-  - A skill that **does something** when invoked is named by its action, verb then object: `create-pull-request`, `create-rule`. When it belongs to a tool, the tool goes first: `openspec-setup`. A name that already reads as the command stays as it is: `git-commit`.
-  - A skill that **describes how things are done** is named by its subject, a noun: `gitflow`, `changelog`, `testing`, `ddd`. A family shares its prefix (`git-workflow`, `code-style-md`).
-  - A stack realization adds the stack as a suffix: `testing-dotnet`.
+  - A skill that **does something** when someone invokes it has its action as name, verb then object: `create-pull-request`, `create-rule`. When it belongs to a tool, the tool goes first: `openspec-setup`. A name that already reads as the command stays as it is: `git-commit`.
+  - A skill that **describes how things are done** has its subject as name, a noun: `gitflow`, `changelog`. A family shares its prefix (`git-workflow`, `code-style-md`).
 - **`description`** says what the skill does and when to use it, with the words a user would say ("cut a release", "commit this"). The agent picks skills by this text alone, so a vague description is a skill that never runs. Keep it under about 1,500 characters, as a folded block (`>-`) wrapped like YAML.
-- **`disable-model-invocation: true`** only for a skill whose first steps change things without asking the person, such as setting up a repository. It then runs only when the person types it, and the agent cannot even suggest it. A skill that shows its plan and waits for approval before changing anything (creating a backlog, writing specs) leaves the field out, so the agent can offer it when it fits; so does a skill that only states how something is done.
+- **`disable-model-invocation: true`** only for a skill whose first steps change things without asking the person, such as setting up a repository. It then runs only when the person types it, and the agent cannot even suggest it. A skill that shows its plan and waits for approval before it changes anything (creating a backlog, writing specs) leaves the field out, so the agent can offer it when it fits. A skill that only states how something is done also leaves it out.
 
 ## Why
 
