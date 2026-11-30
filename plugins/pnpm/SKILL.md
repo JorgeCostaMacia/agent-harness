@@ -8,7 +8,8 @@ description: >-
   a Node repo. It mandates pnpm 12 with supply-chain hardening: dependency
   build scripts denied unless reviewed (allowBuilds), a 3-day minimum release
   age enforced strictly, no exotic transitive sources, pinned package manager and Node 26,
-  frozen lockfile in CI, and the Prettier baseline every Node repo formats with
+  frozen lockfile in CI, no one-off dlx or npx downloads, and the Prettier
+  baseline every Node repo formats with
   (120 columns, single quotes, Markdown one paragraph per line).
 ---
 
@@ -27,6 +28,7 @@ Any Node project or tooling — front or back — uses **pnpm 12** with this con
 7. **Lockfile committed; CI installs with `--frozen-lockfile`** (the default on CI). pnpm 12 dropped `--frozen-lockfile false`: write `--no-frozen-lockfile`.
 8. **Transitive pins via `overrides`** when a vulnerable transitive needs forcing above a bad version.
 9. **Settings live in `pnpm-workspace.yaml`**, where pnpm 12 checks them: an unknown key warns with the closest real name and, when the pinned pnpm is the one running, fails with `ERR_PNPM_UNRECOGNIZED_WORKSPACE_SETTINGS` — a typo in a security setting no longer passes in silence.
+10. **No one-off downloads**: `pnpm dlx`, `pnpx` and `npx` fetch a package outside the lockfile, so `minimumReleaseAge`, the `allowBuilds` review and the frozen lockfile do not apply to it. A tool the project uses (a linter, a renderer, a generator) is a devDependency, run with `pnpm exec <tool>` or a `package.json` script. The only exception is a one-off migration the user asks for (a codemod like the one in rule 2), with the version pinned exactly.
 
 ## Config
 
