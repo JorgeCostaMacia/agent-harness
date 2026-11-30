@@ -1,6 +1,6 @@
 # Skill frontmatter
 
-Every `SKILL.md` starts with a YAML frontmatter that holds `name`, `description` and, for a skill that changes things before asking, `disable-model-invocation: true`. Nothing else: author, license and version live in the plugin entries of `.claude-plugin/marketplace.json`.
+Every `SKILL.md` starts with a YAML frontmatter that holds `name`, `description`, `argument-hint` for a skill that takes an argument (`"<idea>"`, `"[change-id]"`) and, for a skill that changes things before asking, `disable-model-invocation: true`. Nothing else: author, license and version live in the plugin entries of `.claude-plugin/marketplace.json`.
 
 ```markdown
 ---

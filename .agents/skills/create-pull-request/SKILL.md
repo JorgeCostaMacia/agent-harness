@@ -67,6 +67,7 @@ Write it in simplified technical English. Code, commands and identifiers stay ex
 The evidence shows the change that "Why" describes, before and after, so the reviewer sees it without running anything. For a fix, the "before" with the failure matters most.
 
 - Open the section with one line saying where each side comes from: the base commit, the branch, the environment and the shared input.
+- Get the "before" from the base branch with the same input: a worktree of the base (`git worktree add <temporary folder> origin/<base>`), or `git show origin/<base>:<path>` for the old version of a file or a diagram.
 - Main change first, then the edge cases. One `###` block per thing to prove, with a sentence saying what to look at.
 - Pick the form for the kind of change; one pull request can need several:
   - **Behavior without a screen** (an endpoint, a message handler, a job, a command): the same input on both sides, and the output of each side in code blocks. Keep only the fields that matter.
@@ -79,6 +80,8 @@ The evidence shows the change that "Why" describes, before and after, so the rev
 ### Attaching files
 
 `gh pr create`, `gh pr edit` and `gh pr comment` upload files with `--attach` (gh 2.99 or later, GitHub.com only). gh replaces a local path in the body with the URL of the attached file. A file that the body does not reference goes at the end. Use the same absolute path in both. Afterwards open the pull request and check that no local path is left and that every diagram renders.
+
+When some uploads fail, gh still creates the pull request and exits with an error. Never run `gh pr create` again: run `gh pr edit <number> --body-file <file> --attach <the missing files>`. A video goes at the end of the body; move it under its sentence.
 
 ## After every push
 
