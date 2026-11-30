@@ -1,6 +1,6 @@
 {
   "name": "create-backlog",
-  "description": "Turn an idea into a backlog of one-line user stories and create it as GitHub issues: a parent issue with the goal and the expensive decisions, one native sub-issue per story, real dependencies only, no technical stories, the stack and walking-skeleton stories first in a new project, and nothing created before the person approves the list.",
+  "description": "Turn an idea into a backlog of one-line user stories and create it as GitHub issues where only the repository's own people can write (the repo itself when private, a private backlog repo when the code is public): a parent issue with the goal and the expensive decisions, one native sub-issue per story, real dependencies only, a duplicate check before creating, and nothing created before the person approves the list.",
   "version": "2.2.0",
   "author": {
     "name": "Jorge Costa Maciá",
