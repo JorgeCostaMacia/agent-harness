@@ -1,5 +1,6 @@
 {
   "permissions": {
+    "disableBypassPermissionsMode": "disable",
     "deny": [
       "Read(.env)",
       "Read(.env.*)",
@@ -40,6 +41,17 @@
       "Read(~/.docker/config.json)",
       "Read(~/.git-credentials)",
       "Read(~/.netrc)",
+
+      "Read(**/.dev.vars)",
+      "Read(**/*.tfstate)",
+      "Read(**/*.ppk)",
+      "Read(**/*.jks)",
+      "Read(**/*.keystore)",
+      "Read(**/.htpasswd)",
+      "Read(~/.npmrc)",
+      "Read(~/.config/gcloud/**)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/AppData/Roaming/NuGet/NuGet.Config)",
 
       "Bash(cat *.env*)",
       "Bash(cat *appsettings*)",
