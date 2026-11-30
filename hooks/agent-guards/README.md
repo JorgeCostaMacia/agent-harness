@@ -50,7 +50,7 @@ A command that names a secret file but does not print it stays allowed: `ls`, `t
 
 The secret files are `.env` and `.env.*`, `.envrc`, `.dev.vars`, `*.pem`, `*.key`, `*.pfx`, `*.p12`, `*.crt`, `*.cer`, `*.ppk`, `*.jks`, `*.keystore`, `id_rsa` and the other SSH private keys, all files under `.ssh/`, `.aws/`, `.azure/` and `.config/gcloud/`, `.netrc`, `.git-credentials`, `.npmrc`, `.pypirc`, `.pgpass`, `.htpasswd`, `appsettings.json` and `appsettings.*.json`, `secrets.json`, `launchSettings.json`, `nuget.config` in any folder, `*.user`, `*.bak`, `*.dump`, `*.tfstate`, `credentials.json`, Claude Code's `.credentials.json`, service account JSON files, the GitHub CLI's `hosts.yml`, `.docker/config.json` and `.kube/config`.
 
-A name that ends in `.example`, `.sample`, `.template`, `.dist` or `.pub` is not a secret. `git add` still stages the `appsettings*.json`, `launchSettings.json` and `nuget.config` files that a .NET repo commits, but not the user-level `NuGet.Config`.
+A name that ends in `.example`, `.sample`, `.template`, `.dist` or `.pub` is not a secret. A `.env.*` name that ends in a source code extension (`.env.schema.ts`, `.js`, `.mjs`, `.cjs`, `.py`, `.cs`) is code, not a secret. `git add` still stages the `appsettings*.json`, `launchSettings.json` and `nuget.config` files that a .NET repo commits, but not the user-level `NuGet.Config`.
 
 ## What asks first
 

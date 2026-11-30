@@ -520,6 +520,15 @@ describe('secrets', () => {
     for (const path of ['.env.example', '.env.sample', 'environment.ts', 'keys.md', 'settings.json', 'user.ts']) {
       assert.ok(!isSecretPath(path), path);
     }
+    // A name that starts with .env. and ends with a source code extension is code.
+    for (const path of ['src/config/.env.schema.ts', '.env.d.ts', '.env.config.mjs', 'app/.env.py', 'Env/.env.cs']) {
+      assert.ok(!isSecretPath(path), path);
+    }
+    for (const path of ['.env.schema.json', '.env.ts.local', '.env.production', '.env.local.bak']) {
+      assert.ok(isSecretPath(path), path);
+    }
+    assert.equal(decisionOf('cat src/config/.env.schema.ts'), 'allow');
+    assert.equal(decisionOf('cat .env.*'), 'deny');
   });
   it('recognises the secret files of .NET, Terraform, Java, Cloudflare and the cloud CLIs', () => {
     for (const path of [

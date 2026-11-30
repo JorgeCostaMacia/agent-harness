@@ -109,7 +109,9 @@ export function isSecretPath(path, { folders = true } = {}) {
   const clean = cleanPath(path);
   const name = posix.basename(clean);
   if (!name || /\.(example|sample|template|dist|pub)$/.test(name)) return false;
-  if (/^\.env(\..+)?$/.test(name) || CREDENTIAL_FILES.has(name) || SECRET_EXTENSIONS.test(name)) return true;
+  // .env.schema.ts is source code that describes the variables, not a .env file.
+  const envFile = /^\.env(\..+)?$/.test(name) && !/\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|py|cs)$/.test(name);
+  if (envFile || CREDENTIAL_FILES.has(name) || SECRET_EXTENSIONS.test(name)) return true;
   if (/^appsettings(\..+)?\.json$/.test(name) || /^(service[-_]?account|client[-_]?secret).*\.json$/.test(name)) {
     return true;
   }
