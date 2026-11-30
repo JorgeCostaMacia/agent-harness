@@ -56,7 +56,8 @@ const UPLOAD_LONG_FLAGS = new Set([
 
 const cleanPath = (path) => String(path).replace(/["']/g, '').replace(/\\/g, '/').toLowerCase();
 
-export function isSecretPath(path) {
+// folders: false checks the file name only, for text that may not be a path.
+export function isSecretPath(path, { folders = true } = {}) {
   const clean = cleanPath(path);
   const name = posix.basename(clean);
   if (!name || /\.(example|sample|template|dist|pub)$/.test(name)) return false;
@@ -65,9 +66,13 @@ export function isSecretPath(path) {
     return true;
   }
   if (/^id_(rsa|dsa|ecdsa|ed25519)$/.test(name)) return true;
+  if (!folders) return false;
   const segments = `/${clean}/`;
   return CREDENTIAL_FOLDERS.some((d) => segments.includes(`/${d}/`)) || CREDENTIAL_PATHS.some((p) => clean.includes(p));
 }
+
+// A word that can be a path: no spaces, or a start that only a path has. "Blocks .aws/ reads" is text.
+const isPathLike = (word) => !/\s/.test(word) || /^(~|\/|\\|\.{1,2}[\\/]|[a-z]:[\\/])/i.test(word);
 
 // Files that hold secrets but that a .NET repo commits on purpose: staging them is allowed, reading them is not.
 function isCommittedConfig(path) {
@@ -107,7 +112,7 @@ function globToRegExp(glob) {
 
 // A path that is a secret, or a glob that aims at one.
 export function mentionsSecret(path) {
-  if (isSecretPath(path)) return true;
+  if (isSecretPath(path, { folders: isPathLike(String(path)) })) return true;
   const name = posix.basename(cleanPath(path));
   if (!/[*?[{]/.test(name)) return false;
   try {
@@ -792,6 +797,39 @@ function setsHooksPath(rest) {
   return value || rest.some((a) => ['--unset', '--unset-all', '--replace-all', '--add', 'unset'].includes(a));
 }
 
+// A pathspec without its magic (:(top)x, :/x), or null for one that excludes files (:!x, :^x, :(exclude)x).
+function pathspecPath(arg) {
+  const magic = /^:(?:\(([^)]*)\)|([/!^]*))/.exec(arg);
+  if (!magic) return arg;
+  const words = magic[1] === undefined ? [...magic[2]] : magic[1].split(',');
+  if (words.some((w) => ['!', '^', 'exclude'].includes(w.trim().toLowerCase()))) return null;
+  return arg.slice(magic[0].length);
+}
+
+const GIT_GREP_VALUED = ['-A', '-B', '-C', '-m', '-f', '--max-count', '--max-depth', '--threads', '--context'];
+
+// git grep's arguments without its pattern: the values of -e, or else the first positional argument.
+function withoutGrepPattern(args) {
+  const kept = [];
+  let found = args.includes('-e') || args.includes('-f');
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--') return [...kept, ...args.slice(i)];
+    if (arg === '-e') i++;
+    else if (GIT_GREP_VALUED.includes(arg)) kept.push(arg, args[++i] ?? '');
+    else if (!arg.startsWith('-') && !found) found = true;
+    else kept.push(arg);
+  }
+  return kept;
+}
+
+// The arguments of a git command that reads files, without the texts and patterns it searches for (--grep, -S,
+// the pattern of git grep) and without the pathspecs that exclude files.
+function gitReadArguments(sub, rest) {
+  const args = sub === 'grep' ? withoutGrepPattern(rest) : withoutTextValues(rest, ['-S', '-G']);
+  return args.map(pathspecPath).filter((a) => a !== null);
+}
+
 const ADDS_COMMITS = new Set(['merge', 'cherry-pick', 'revert', 'am']);
 const RESUMES = ['--abort', '--continue', '--quit', '--skip', '--show-current-patch'];
 
@@ -827,7 +865,7 @@ function checkGit({ texts, state, env }) {
       }
       return null;
     case 'add':
-      if (rest.some((a) => mentionsSecret(a) && !isCommittedConfig(a))) {
+      if (gitReadArguments(sub, rest).some((a) => mentionsSecret(a) && !isCommittedConfig(a))) {
         return deny('That file holds secrets and must never be staged.');
       }
       return null;
@@ -839,7 +877,7 @@ function checkGit({ texts, state, env }) {
     case 'cat-file':
     case 'grep':
     case 'format-patch':
-      if (rest.some((a) => pathsIn(a).some(mentionsSecret))) return deny(READS_SECRET);
+      if (gitReadArguments(sub, rest).some((a) => pathsIn(a).some(mentionsSecret))) return deny(READS_SECRET);
       return null;
     case 'switch':
     case 'checkout':
@@ -940,26 +978,53 @@ const SEARCHES = new Set(['grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'findstr'
 const LOADS_FILE = /^--(env-file|kubeconfig)$/;
 
 // The paths a word can name: the word, the file after @ (curl -d @x), the value of -Name:value or --name=value,
-// and the path after a ref or a host (HEAD:.env, host:~/.ssh/id_rsa). A URL names none.
+// and the path after a ref, a host or an index stage (HEAD:.env, host:~/.ssh/id_rsa, :.env). A URL names none.
 function pathsIn(word) {
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(word)) return [];
   const paths = [word];
   if (word.includes('@')) paths.push(word.slice(word.indexOf('@') + 1));
   const option = /^-[^=:]+[=:](.*)$/s.exec(word);
   if (option) paths.push(option[1]);
-  if (word.lastIndexOf(':') > 1) paths.push(word.slice(word.lastIndexOf(':') + 1));
+  const colon = word.lastIndexOf(':');
+  if (colon >= 0 && colon !== 1) paths.push(word.slice(colon + 1));
   return paths;
 }
 
+// Options whose value is text or a pattern, never a file the command reads: a title, a message, a filter.
+const TEXT_OPTIONS = new Set([
+  ...['--title', '--body', '--message', '--notes', '--subject', '--description', '--comment', '--label'],
+  ...['--grep', '--author', '--committer', '--format', '--pretty', '--jq', '--template', '--exclude'],
+  ...['--exclude-dir', '--test-name-pattern', '--test-skip-pattern'],
+]);
+// The short forms, which mean other things in other commands.
+const TEXT_SHORT_OPTIONS = { gh: ['-t', '-b', '-m', '-n', '-q', '-l'] };
+
+// The arguments without the values of the text options: --title x, --body=x, -m x and the joined -mx.
+function withoutTextValues(args, short = []) {
+  const kept = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--') return [...kept, ...args.slice(i)];
+    const eq = arg.startsWith('--') ? arg.indexOf('=') : -1;
+    const name = (eq > 0 ? arg.slice(0, eq) : arg).toLowerCase();
+    if (TEXT_OPTIONS.has(name) || short.includes(arg)) {
+      if (eq < 0) i++;
+    } else if (!short.some((s) => arg.startsWith(s) && !arg.startsWith('--'))) {
+      kept.push(arg);
+    }
+  }
+  return kept;
+}
+
 // The arguments that name files a command reads: without the search pattern of grep and the like, the destination
-// of a copy, and the files that --env-file and the like only load.
+// of a copy, the values of text options, and the files that --env-file and the like only load.
 function readArguments(command, args) {
   const identity = command === 'scp' || command === 'sftp';
-  let kept = args.filter(
-    (arg, i) =>
-      !LOADS_FILE.test(args[i - 1] ?? '') &&
+  let kept = withoutTextValues(args, TEXT_SHORT_OPTIONS[command]).filter(
+    (arg, i, list) =>
+      !LOADS_FILE.test(list[i - 1] ?? '') &&
       !/^--(env-file|kubeconfig)=/.test(arg) &&
-      !(identity && args[i - 1] === '-i'),
+      !(identity && list[i - 1] === '-i'),
   );
   if (SEARCHES.has(command)) {
     const powershell = command === 'select-string' || command === 'sls';
