@@ -62,7 +62,8 @@ describe('git push', () => {
     assert.equal(decisionOf('git push -o ci.skip origin'), 'allow');
   });
   it('reads abbreviated options and groups of flags', () => {
-    for (const command of ['git push --forc', 'git push --mirr', 'git push -uf origin x', 'git push origin --del main']) {
+    const pushes = ['git push --forc', 'git push --mirr', 'git push -uf origin x', 'git push origin --del main'];
+    for (const command of pushes) {
       assert.equal(decisionOf(command), 'deny', command);
     }
     assert.equal(decisionOf('git push --follow-tags origin feature/x'), 'allow');
@@ -109,7 +110,8 @@ describe('git commit', () => {
     assert.equal(decisionOf('git commit --amend --no-edit'), 'deny');
   });
   it('denies any prefix of --amend, and reads the value of -m as a message', () => {
-    for (const command of ['git commit --amen --no-edit', 'git commit --am', 'git commit -an -m x', 'git commit -F .env']) {
+    const commits = ['git commit --amen --no-edit', 'git commit --am', 'git commit -an -m x', 'git commit -F .env'];
+    for (const command of commits) {
       assert.equal(decisionOf(command), 'deny', command);
     }
     for (const command of ['git commit -m "-n"', 'git commit -am "fix: -n flag"', 'git commit --all -m x']) {
@@ -227,11 +229,10 @@ describe('more git rules', () => {
     ]) {
       assert.equal(decisionOf(command), 'deny', command);
     }
-    assert.equal(
-      ps("$env:GIT_CONFIG_COUNT=1; $env:GIT_CONFIG_KEY_0='core.hooksPath'; $env:GIT_CONFIG_VALUE_0='x'; git commit -m x"),
-      'deny',
-    );
-    assert.equal(decisionOf('GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=x git commit -m x'), 'allow');
+    const variables = "$env:GIT_CONFIG_COUNT=1; $env:GIT_CONFIG_KEY_0='core.hooksPath'; $env:GIT_CONFIG_VALUE_0='x'";
+    assert.equal(ps(`${variables}; git commit -m x`), 'deny');
+    const userName = 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=x git commit -m x';
+    assert.equal(decisionOf(userName), 'allow');
     assert.equal(decisionOf('git config core.hooksPath'), 'allow');
     assert.equal(decisionOf('git config --get core.hooksPath'), 'allow');
     assert.equal(decisionOf('git commit --verbose -m "x"'), 'allow');
