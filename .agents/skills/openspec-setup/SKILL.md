@@ -36,7 +36,7 @@ Run `openspec --version`.
   curl -fsSL https://raw.githubusercontent.com/Fission-AI/OpenSpec/main/scripts/binary/install.sh | sh
   ```
 
-  On Windows, a new terminal picks up the `PATH`. Continue when `openspec --version` answers.
+  On Windows, only a new terminal reads the new `PATH`. Continue when `openspec --version` answers.
 
 ## 3. Initialize or update
 
@@ -49,13 +49,13 @@ Check whether an earlier run installed global copies: look for `openspec` and `o
 
 The repository gets `openspec/specs/`, `openspec/changes/` and seven generated skills: `openspec` (the entry point), `openspec-propose`, `openspec-explore`, `openspec-apply-change`, `openspec-update-change`, `openspec-sync-specs` and `openspec-archive-change`. The CLI writes them to `.agents/skills/`, with links to them in `.claude/skills/` (copies on Windows). Commit every folder that it writes, as it is. `openspec update` regenerates them, so a folder removed by hand comes back.
 
-When the CLI says that it collects usage data, tell the person, and how its message says to turn it off.
+If the CLI says that it collects usage data, tell the person how to turn it off, as its message says.
 
 ## 4. The schema and the config
 
 - **The schema:** copy [`references/schema/spec-plan/`](references/schema/spec-plan) to `openspec/schemas/spec-plan/` in the repository, as it is. When the repository already has it, replace it with this version and show the person the difference. Never edit the rules inside the repository's copy: a repository rule goes in the config (below).
 - **New config:** replace the one that `init` wrote with [`references/config.yaml`](references/config.yaml). Fill `context` from the repository's `AGENTS.md`: what the repository is, what counts as observable behavior there, its stack, the exact build and test commands, the workflow and the base branch of its pull requests. Keep the language lines that `--language` wrote. Summarize; never paste `AGENTS.md` whole. OpenSpec puts the context in the prompt of every artifact and of `apply`.
-- **Existing config:** bring it up to the template. Set `schema: spec-plan` and `skillsScope: project`. Remove the rules and the operations guidance that an older setup wrote, because the schema now holds them. Keep the rules that the repository added itself, under `rules:` with the artifact ids `specs` and `plan`. Read the `context` against the repository's `AGENTS.md` and correct what is no longer true. Show the person the difference before you write it.
+- **Existing config:** make it match the template. Set `schema: spec-plan` and `skillsScope: project`. Remove the rules and the operations guidance that an older setup wrote, because the schema now holds them. Keep the rules that the repository added itself, under `rules:` with the artifact ids `specs` and `plan`. Read the `context` against the repository's `AGENTS.md` and correct what is no longer true. Show the person the difference before you write it.
 - **Changes in progress:** a change keeps the schema that it was created with. Let the person finish the changes listed by `openspec list` on their old schema, or ask before you move one.
 
 ## 5. Tell the repository how to use it
@@ -66,8 +66,8 @@ Add this rule to the repository's `AGENTS.md`. If the file has a section of rule
 
 ## 6. Check and commit
 
-- `openspec schema validate spec-plan` and `openspec list` answer without errors.
-- Commit `openspec/`, the generated skills and `AGENTS.md` together, as the repository's commit conventions say, and propose the pull request.
+- Run `openspec schema validate spec-plan` and `openspec list`, and check that they show no errors.
+- Commit `openspec/`, the generated skills and `AGENTS.md` together, as the repository's commit conventions say, and open the pull request.
 - Tell the person that the first change waits for this pull request. A change starts from the base branch, and the base branch has no `openspec/` until the setup merges.
 - Tell the person what stays outside this skill. A CI check that runs `openspec validate --all --strict`, or that fails a `feat` pull request without an OpenSpec change, belongs in the repository's workflows.
 

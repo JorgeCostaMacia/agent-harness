@@ -58,7 +58,7 @@ If the `AGENTS.md` says `git-workflow` but a setting is missing, tell the person
 2. `git switch develop && git pull --ff-only`
 3. `git switch -c feature/<name>-<ts>` (`bugfix/` for a bugfix).
 4. `git push -u origin <branch>` for backup.
-5. Before opening the pull request, bring `develop` in with `git fetch origin && git merge origin/develop` when it moved. Never rebase a branch that is already pushed: that needs a force push.
+5. If `develop` moved, merge it before you open the pull request: `git fetch origin && git merge origin/develop`. Never rebase a branch that is already pushed: that needs a force push.
 6. Open the pull request with `--base develop`. Its title is a Conventional Commit, because it becomes the squash commit.
 7. The checks pass and a person merges it. After the merge, run `git switch develop && git pull --ff-only`. Then delete the local branch with `git branch -D <branch>`. After a squash, `-d` refuses the branch as unmerged, although its changes are in `develop`.
 
@@ -79,7 +79,7 @@ A release has three steps, and the first two are pull requests. Before step 1, c
 2. **Promote `develop` to `main`.** Pull request from `develop` to `main`, titled `chore(release): v<version>`, merged with a merge commit. The `chore` type keeps release tooling from counting the changes it carries a second time. Merging it is the decision to go to production, and only a person makes it.
 3. **Tag `main`.** On the merge commit: `git tag -a v<version> <commit> --cleanup=verbatim -m "Release v<version>"` and push the tag. If the repository has a tagging workflow, CI does this step when a person merges the release pull request. The pushed tag triggers the repository's release workflow (GitHub Release, publishing, deploying).
 
-When a step fails, fix it and resume at that step. Never cut a new version to get around a failed tag or publish.
+When a step fails, fix it and resume at that step. Never cut a new version to replace a failed tag or publish.
 
 ## Hotfix
 
@@ -96,13 +96,13 @@ When a step fails, fix it and resume at that step. Never cut a new version to ge
 
 ## Packages that publish in tiers
 
-When packages depend on each other through a package registry, a dependent can only build against a version that is already published. A tiered set then needs one release per tier. Wait until the registry indexes each tier before the next tier references it. Raise it with the person before starting and agree the order. Each tier is a normal release with its own tag; never take shortcuts such as pushing straight to `main` between tiers.
+When packages depend on each other through a package registry, a dependent can only build against a version that is already published. A tiered set then needs one release per tier. Wait until the registry indexes each tier before the next tier references it. Tell the person before you start, and agree the order with them. Each tier is a normal release with its own tag. Never push straight to `main` between tiers.
 
 ## Repository settings (once per repository)
 
 - `main` is the default branch.
 - `main` and `develop` are protected: pull request required, required checks passing, no force push, no deletion. `main` accepts pull requests only from `develop` and from `hotfix/*`.
-- Squash and merge commit are allowed; rebase merge is off. The squash commit takes the pull request's title (`squash_merge_commit_title` set to `PR_TITLE`), so a pull request with one commit still lands with its title. GitHub deletes head branches automatically after the merge. The protection against deletion keeps `develop` after its release pull request.
+- Squash and merge commit are allowed; rebase merge is off. The squash commit takes the pull request's title (`squash_merge_commit_title` set to `PR_TITLE`), so a pull request with one commit still lands with its title. Automatic deletion of head branches is on. The protection against deletion keeps `develop` after its release pull request.
 - CI checks that pull request titles use Conventional Commits.
 
 ## Moving a repository from gitflow

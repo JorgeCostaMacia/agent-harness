@@ -12,7 +12,7 @@ description: >-
 
 # Specs from existing code
 
-OpenSpec changes are deltas: a change can modify or remove a requirement only if the main specs already hold it. Behavior that existed before the repository used OpenSpec has no spec. Every change over it would then land as new, and the specs would forget what was there. This skill writes that missing starting point for the part the person is about to touch, never the whole repository at once.
+OpenSpec changes are deltas: a change can modify or remove a requirement only if the main specs already hold it. Behavior that existed before the repository used OpenSpec has no spec. Every change over it would then count as new, and the specs would forget what was there. This skill writes that missing starting point for the part the person is about to touch, never the whole repository at once.
 
 The result is what agents will treat as the truth from now on. A spec that describes a bug as intended is worse than no spec. So every sentence must be true for the code and describe something that someone meant.
 
@@ -60,7 +60,7 @@ They return lists, never file contents.
 
 When the sources disagree, the tests win over the code, and the code wins over the docs. A behavior that only a doc describes is a wish, not behavior: report it, and do not specify it.
 
-Ask every doubtful candidate in **one round**, numbered, each with its evidence and the two readings, so the person answers them all at once.
+Ask the person about every doubtful candidate in one round, numbered, each with its evidence and the two readings, so the person answers them all at once.
 
 ## 5. Write the specs
 

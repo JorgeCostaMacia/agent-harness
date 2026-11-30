@@ -1,6 +1,6 @@
 # Code in the harness
 
-Some parts of the harness ship code: the scripts hooks run, a helper a skill calls. That code runs on every person's machine, inside their sessions, so it has to be small, dependency-free and tested.
+Some parts of the harness ship code: the scripts that the hooks run, a helper that a skill calls. That code runs on every person's machine, inside their sessions, so it has to be small, dependency-free and tested.
 
 ## Rules
 

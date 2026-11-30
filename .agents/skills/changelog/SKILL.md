@@ -24,7 +24,7 @@ A repository that others consume — a library, a published contract, a read mod
 ## What stays out
 
 - Patches that touch only the docs, the build, the tests or the internals, and dependency bumps a consumer does not notice.
-- Additions a consumer can take or leave without acting: a new optional field, a new optional setting. List them only if the consumers want a what's-new, and never so that what they must act on gets buried.
+- Additions a consumer can take or leave without acting: a new optional field, a new optional setting. List them only if consumers want a list of what is new, after what they must act on.
 
 A version with nothing to act on has no entry. The gap is not a hole: the tag and the commits still say what it was.
 
@@ -51,7 +51,7 @@ Every topic moves to the new major, with fewer partitions; the messages do not c
 
 ## When to write it
 
-- **On the release branch, in the same commit as the version bump.** The entry is part of the release, not an afterthought. A version that needs an entry does not ship without it.
+- **On the release branch, in the same commit as the version bump.** The entry is part of the release. A version that needs an entry does not ship without it.
 - A change that needs an entry says so in the Changelog section of its pull request, or in its commit message. The release collects them.
 
 ## The other docs carry no history

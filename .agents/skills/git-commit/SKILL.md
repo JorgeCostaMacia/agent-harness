@@ -21,7 +21,7 @@ If the repository's `AGENTS.md` states a commit rule (no co-author trailer, anot
 ## Checks before committing
 
 - **Branch.** No commits on `main` or `develop`. On one of them, stop and propose a branch as the repository's workflow says (its `AGENTS.md` names the workflow).
-- **Secrets.** `.env*` files, keys, certificates, tokens and configuration with credentials are never staged. When the diff shows something that looks like a secret, stop and tell the person before committing anything.
+- **Secrets.** Never stage `.env*` files, keys, certificates, tokens or configuration with credentials. If the diff shows something that looks like a secret, stop and tell the person before you commit anything.
 - **Files that do not belong.** Unstage them with `git restore --staged <file>`; never throw away someone's changes to tidy the index.
 
 ## One commit per logical change
@@ -29,7 +29,7 @@ If the repository's `AGENTS.md` states a commit rule (no co-author trailer, anot
 - Group by reason, not by folder. A test travels with the code it covers.
 - A refactor and a change of behavior are separate commits; a dependency and its lockfile are one.
 - `git add -p` splits a file whose hunks belong to different changes.
-- With more than one commit, show the plan first (each commit, its message and its files) and ask only when the grouping is doubtful.
+- With more than one commit, show the plan first: each commit, its message and its files. If the grouping is not clear, ask before you commit. Otherwise, commit.
 - When the person asks for one commit, make one.
 
 ## The message
@@ -58,7 +58,7 @@ A commit a person writes without an agent carries no trailer.
 ## Never
 
 - `--no-verify`. If a hook fails, fix the cause or tell the person. Never skip the hook.
-- `--amend`. A new commit instead: amending a pushed commit forces a push.
+- `--amend`. A new commit instead: amending a pushed commit needs a force push.
 - `git push --force` or any rewrite of pushed history.
 - Pushing as part of committing. Pushing follows the repository's workflow.
 

@@ -13,7 +13,7 @@ description: >-
 
 # GitFlow
 
-This skill follows the [`gitflow-vscode`](https://github.com/JorgeCostaMacia/gitflow-vscode) extension. When something is not clear, its source is the reference. Follow the skill from the start of any branch or release work. Never merge `develop` into `main` by hand, and never add a tag after the fact.
+This skill follows the [`gitflow-vscode`](https://github.com/JorgeCostaMacia/gitflow-vscode) extension. When something is not clear, its source is the reference. Follow the skill from the start of any branch or release work. Never merge `develop` into `main` by hand, and never add a tag later by hand.
 
 ## Before following it
 
@@ -95,7 +95,7 @@ Commit with the identity that git already has. Do not set one in the command. If
 
 ## Releases that publish in tiers
 
-Sometimes a release cannot fit in one `release/<version>` branch. When packages depend on each other through a package registry, a dependent can only build against a version that is already published. So a set of packages in tiers (for example tier0, then tier1, then the top) must publish in separate pushes. Each tier must be indexed on the registry before the next tier references it, and one release branch cannot span that time.
+Sometimes a release cannot fit in one `release/<version>` branch. When packages depend on each other through a package registry, a dependent can only build against a version that is already published. So a set of packages in tiers (for example tier0, then tier1, then the top) must publish in separate pushes. The registry must index each tier before the next tier references it, and one release branch cannot span that time.
 
 > [!IMPORTANT]
 > When this happens, tell the person before you continue, and agree the plan with them. Never change to merges from `develop` to `main` for each tier without telling them. When you release the tiers one by one, the final tag still goes on `main` at the end, as a normal annotated tag with an atomic push.

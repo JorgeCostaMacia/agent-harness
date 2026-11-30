@@ -24,13 +24,13 @@ gh api user --jq .login
 gh api repos/{owner}/{repo} --jq .permissions.push
 ```
 
-If it cannot push, stop. This happens, for example, to a person with one account for work and another for personal repositories. Ask the person to switch with `gh auth switch --user <login>`. Tell them that the switch applies to every session and terminal on the machine until they switch back. Never borrow another account's token to get around it.
+If it cannot push, stop. This happens, for example, to a person with one account for work and another for personal repositories. Ask the person to switch with `gh auth switch --user <login>`. Tell them that the switch applies to every session and terminal on the machine until they switch back. Never use the token of another account.
 
 The same account is the one named in the authorship and assigned with `@me`.
 
 ## Base branch
 
-The base is the branch that the repository's workflow names for this kind of branch; the repository's `AGENTS.md` says which workflow it follows. Never open a pull request against a branch the workflow does not name, and ask when it is not clear.
+The base is the branch that the repository's workflow names for this kind of branch. The repository's `AGENTS.md` says which workflow it follows. If the base is not clear, ask the person. Never open a pull request against a branch that the workflow does not name.
 
 ## Title
 
@@ -39,7 +39,7 @@ The title is a Conventional Commit, `type(scope): summary`, written like the rep
 ## Label and assignee
 
 - Add an `agent:*` label only when the repository already has these labels (`gh label list --search agent:`). Then an agent that opens the pull request adds the label with its own name (`agent:claude`, `agent:cursor`…). A repository without them gets none, and nothing needs saying. A person working without an agent adds none.
-- Assign it to the person who directed the work. With that person's own `gh` credentials, that is `--assignee @me`. With a bot account, use the username of whoever gave the task if it is known. Never guess a username.
+- Assign it to the person who directed the work. With that person's own `gh` credentials, that is `--assignee @me`. With a bot account, if you know who gave the task, assign that person. Never guess a username.
 
 ## Body
 
@@ -54,7 +54,7 @@ Write it in simplified technical English. Code, commands and identifiers stay ex
 
 - **Why.** The problem or the goal, not the solution, in one to three sentences. Link the issue when there is one.
 - **What changes.** Two to five bullets with what a reviewer cannot see quickly in the diff: decisions, trade-offs, side effects. Never the list of commits.
-- **Changelog.** What the people who consume or deploy the repository must do because of this change. For example: a new required setting, a migration, a renamed id, a removed endpoint. "None." when there is nothing to do. The section is never removed: the release collects these sections into the changelog entry.
+- **Changelog.** What the people who consume or deploy the repository must do because of this change. For example: a new required setting, a migration, a renamed id, a removed endpoint. "None." when there is nothing to do. Never remove the section: the release collects these sections into the changelog entry.
 - **Evidence.** See below.
 - **Verification.** The commands that you ran and their actual result, the manual checks, and what you did not check. Never list a check that you did not do.
 - **Complexity.** One line: low, medium or high, and the reason (`medium · a new message handler and a table`). It measures how hard the change is to review. Take the levels from the repository's `REVIEW.md`; when it has none, from [`references/review-levels.md`](references/review-levels.md). Name the criterion that sets the level, and take the highest one that applies.
@@ -79,9 +79,9 @@ The evidence shows the change that "Why" describes, before and after, so the rev
 
 ### Attaching files
 
-`gh pr create`, `gh pr edit` and `gh pr comment` upload files with `--attach` (gh 2.99 or later, GitHub.com only). gh replaces a local path in the body with the URL of the attached file. A file that the body does not reference goes at the end. Use the same absolute path in both. Afterwards open the pull request and check that no local path is left and that every diagram renders.
+`gh pr create`, `gh pr edit` and `gh pr comment` upload files with `--attach` (gh 2.99 or later, GitHub.com only). gh replaces a local path in the body with the URL of the attached file. A file that the body does not reference goes at the end. Use the same absolute path in the body and in `--attach`. Afterwards open the pull request and check that no local path is left and that every diagram renders.
 
-When some uploads fail, gh still creates the pull request and exits with an error. Never run `gh pr create` again: run `gh pr edit <number> --body-file <file> --attach <the missing files>`. A video goes at the end of the body; move it under its sentence.
+When some uploads fail, gh still creates the pull request and exits with an error. Never run `gh pr create` again: run `gh pr edit <number> --body-file <file> --attach <the missing files>`. gh puts a video at the end of the body. Move it under its sentence.
 
 ## After every push
 

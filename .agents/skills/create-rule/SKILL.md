@@ -10,7 +10,7 @@ description: >-
 
 # Create a rule
 
-A convention in a doc is only a suggestion. It holds only if the person who writes the code reads that doc and understands it the same way. A rule that fails the build holds for everyone, person or agent, and the agent fixes itself in seconds. So every correction ends as a rule when a tool can check it, and as a short doc only when none can.
+A convention in a doc is only a suggestion. It holds only if the person who writes the code reads that doc and understands it the same way. A rule that fails the build holds for everyone, person or agent: the agent sees the error and fixes the code. So every correction ends as a rule when a tool can check it, and as a short doc only when none can.
 
 ## 1. Agree the convention
 
@@ -43,11 +43,11 @@ Before you choose a rule of a tool, check that the version that the repository i
 
 ## 4. Make it fail, then pass
 
-- An error for new code, never a warning: warnings pile up and stop being read.
+- An error for new code, never a warning: warnings collect and nobody reads them.
 - The message names the convention and points to its doc: `… Convention: docs/<path>.md`.
 - Existing violations: fix them when they are few. When they are many, keep them in a baseline that can only shrink. A baseline is a list of known violations that fails when an entry stops violating, so people clean it as they change the code.
 - Measure the violations by running the rule, never by a text search. Keep the baseline in the tool's own suppression file first, then in a list of exemptions in the rule's configuration, then in comments in the code.
-- See it fail on the breaking example and pass on the repository. Keep both cases as tests that the repository's check runs, for every rule and not only for a custom rule: a tool upgrade can switch a rule off without a sound, and a broken rule looks the same as a rule that everybody follows.
+- See it fail on the breaking example and pass on the repository. Keep both cases as tests that the repository's check runs, for every rule and not only for a custom rule. A tool upgrade can switch a rule off without a message. A broken rule looks the same as a rule that everybody follows.
 
 ## 5. Record it
 
@@ -63,4 +63,4 @@ Then tell the person the rule, the size of the baseline, and how the baseline sh
 
 ## Not a rule
 
-Taste, one-off decisions and anything a tool would get wrong half the time stay out. A rule that fires on correct code teaches everyone to ignore rules.
+Taste, one-off decisions and anything a tool would often get wrong stay out. A rule that fires on correct code teaches everyone to ignore rules.

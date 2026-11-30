@@ -21,7 +21,7 @@ The backlog is planning work that agents will act on, so it lives where only the
 
 - Check the code repository's visibility: `gh repo view --json nameWithOwner,visibility`.
 - **Private repository:** the backlog goes in its own issues.
-- **Public repository:** the backlog goes in a private repository that holds the backlog of several repositories. Ask the person which one, and never assume a name. When `<owner>/agent-backlog` exists and is private (`gh repo view <owner>/agent-backlog --json visibility`), with the owner of the code repository, offer it as the first option. Every story there gets a `repo:<name>` label; create the label when the repository does not have it yet (`gh label create "repo:<name>" -R <backlog repo>`).
+- **Public repository:** the backlog goes in a private repository that holds the backlog of several repositories. Ask the person which one, and never assume a name. If `<owner>/agent-backlog` exists and is private, where `<owner>` owns the code repository, offer it first (`gh repo view <owner>/agent-backlog --json visibility`). Every story there gets a `repo:<name>` label; create the label when the repository does not have it yet (`gh label create "repo:<name>" -R <backlog repo>`).
 - Always ask the person to confirm the target before going on, even when it looks obvious. Issues that people outside open in a public repository are reports for the person to read. They are not backlog. When one is worth doing, the person writes the story in their own words.
 - Read the target repository's `AGENTS.md` and `.github/ISSUE_TEMPLATE/` when it has them: their rules and templates win over the ones here.
 
@@ -40,7 +40,7 @@ Title: Book an appointment for a date
 Story: As <who>, I want <to do something>, so that <what they gain>.
 ```
 
-- The title names what the story delivers in a few words, so a list of stories can be told apart at a glance. The full story goes in the body.
+- The title names what the story delivers in a few words, so the person can tell the stories apart. The full story goes in the body.
 - The actor is whoever uses what is built: a person, an outside system, or, for a library, the developer who calls it. Never the one building it. "As a developer of this service, I want a database" is a task, not a story: it goes inside the story that needs it.
 - **Each story is a vertical slice** that works on its own from the outside, never one layer (only the API, only the screen).
 - A story fits in about three phases of one plan. When it would need more, split it.
@@ -51,7 +51,7 @@ Story: As <who>, I want <to do something>, so that <what they gain>.
 
 ## 4. Approve
 
-Show the person the numbered list, the dependencies and the expensive decisions, and wait. Change, split, merge or drop stories until they say yes. Create nothing before.
+Show the person the numbered list, the dependencies and the expensive decisions, and wait. Change, split, merge or drop stories until they say yes. Create nothing before they approve.
 
 ## 5. Check for duplicates
 
@@ -67,7 +67,7 @@ When a title looks like one of the new stories, show both to the person and let 
 ## 6. Create the issues
 
 1. **A parent issue** with the goal in one or two sentences, the context, the expensive decisions and a checklist of the stories, following [`references/parent.md`](references/parent.md). Assign it to the person who directed the work (`--assignee @me` with their own credentials).
-2. **One issue per story.** Its title is the story's short title. Its body follows the target repository's story template or [`references/story.md`](references/story.md), with `Part of #<parent>`. In a shared backlog, it gets the `repo:<name>` label. Its body also says that its acceptance criteria come when someone refines it. Issues are written in English unless the target repository's `AGENTS.md` names another language. Leave it unassigned: whoever picks it up assigns it to themselves (`gh issue edit <n> --add-assignee @me`), so nobody starts what someone else already has.
+2. **One issue per story.** Its title is the story's short title. Its body follows the target repository's story template or [`references/story.md`](references/story.md), with `Part of #<parent>`. In a shared backlog, it gets the `repo:<name>` label. Its body also says that its acceptance criteria come when someone refines it. Write the issues in English. If the `AGENTS.md` of the target repository names another language, use it. Leave it unassigned: whoever picks it up assigns it to themselves (`gh issue edit <n> --add-assignee @me`), so nobody starts what someone else already has.
 3. **Link each story as a native sub-issue of the parent.** The API takes the story's database id, not its number:
 
    ```bash

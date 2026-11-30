@@ -4,9 +4,11 @@
 
 ## Rules
 
-- <Each detail a reader needs to apply it, one per bullet. Skip the section when the sentence above says it all.>
+- <Each detail a reader needs to apply it, one per bullet. If the sentence above is enough, remove the section.>
 
 ## Example
+
+<!-- Optional. If the convention needs no code to show it, remove the section. -->
 
 ```text
 <the smallest code that follows it>
