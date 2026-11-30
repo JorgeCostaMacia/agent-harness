@@ -884,7 +884,7 @@ function checkSwitch(sub, rest, state, where) {
     return null;
   }
   const dashes = rest.indexOf('--');
-  const positionals = (dashes >= 0 ? rest.slice(0, dashes) : rest).filter((a) => !a.startsWith('-'));
+  const positionals = (dashes >= 0 ? rest.slice(0, dashes) : rest).filter((a) => a === '-' || !a.startsWith('-'));
   // git checkout <ref> <paths> and git checkout -- <paths> overwrite files; they do not switch.
   if (sub === 'checkout' && (dashes >= 0 || positionals.length > 1 || positionals.includes('.'))) {
     return ask(DISCARDS_CHANGES);
@@ -1437,13 +1437,19 @@ class State {
     this.previous = null;
     this.stack = [];
     this.env = {};
+    // Per location, a function that gives the branch checked out after the switches so far, and the one before.
     this.branches = new Map();
+    this.previousBranches = new Map();
   }
 
   clone() {
     const copy = new State(this.currentBranch);
-    Object.assign(copy, this, { stack: [...this.stack], env: { ...this.env }, branches: new Map(this.branches) });
-    return copy;
+    return Object.assign(copy, this, {
+      stack: [...this.stack],
+      env: { ...this.env },
+      branches: new Map(this.branches),
+      previousBranches: new Map(this.previousBranches),
+    });
   }
 
   cd(target) {
@@ -1459,15 +1465,28 @@ class State {
     return { dir: folder ? joinPath(this.cwd, folder) : this.cwd, gitDir: known(gitDir), workTree: known(workTree) };
   }
 
-  branchFor(where) {
-    const key = JSON.stringify(where);
-    if (this.branches.has(key)) return this.branches.get(key);
-    const options = where.gitDir || where.workTree ? { gitDir: where.gitDir, workTree: where.workTree } : undefined;
+  // Asks git for the branch checked out in a location, or for an earlier one (rev @{-1}).
+  lookup(where, rev) {
+    const { gitDir, workTree } = where;
+    const options = gitDir || workTree || rev ? { gitDir, workTree, ...(rev && { rev }) } : undefined;
     return this.currentBranch(where.dir, options);
   }
 
-  switchTo(where, branch) {
-    this.branches.set(JSON.stringify(where), branch);
+  branchFor(where) {
+    return (this.branches.get(JSON.stringify(where)) ?? (() => this.lookup(where)))();
+  }
+
+  // Records a switch. git switch - and @{-1} go back to the branch before; git asks for that only when a rule needs
+  // the branch. An older @{-n} after a switch in the same command is unknown.
+  switchTo(where, target) {
+    const key = JSON.stringify(where);
+    const current = this.branches.get(key) ?? (() => this.lookup(where));
+    const previous = this.previousBranches.get(key) ?? (() => this.lookup(where, '@{-1}'));
+    let next = () => target;
+    if (target === '-' || target === '@{-1}') next = previous;
+    else if (/^@\{-\d+\}$/.test(target)) next = this.branches.has(key) ? () => null : () => this.lookup(where, target);
+    this.previousBranches.set(key, current);
+    this.branches.set(key, next);
   }
 }
 
@@ -1552,9 +1571,9 @@ export function checkToolCall(input, currentBranch) {
   return applyPermissionMode(verdict, input.permission_mode);
 }
 
-// The branch checked out in a folder, or in the repository that --git-dir names. On Windows, a Git Bash path
-// (/c/…) becomes a Windows path.
-function gitBranch(cwd, dir, { gitDir, workTree } = {}) {
+// The branch checked out in a folder, or in the repository that --git-dir names; with rev, the branch that rev
+// names (@{-1} is the one checked out before). On Windows, a Git Bash path (/c/…) becomes a Windows path.
+function gitBranch(cwd, dir, { gitDir, workTree, rev } = {}) {
   const local = (path) => {
     const home = path.replace(/^~(?=$|[\\/])/, homedir());
     return process.platform === 'win32' ? home.replace(/^\/([a-zA-Z])(?=\/|$)/, '$1:') : home;
@@ -1564,7 +1583,7 @@ function gitBranch(cwd, dir, { gitDir, workTree } = {}) {
     const args = ['-C', where];
     if (gitDir) args.push('--git-dir', resolve(where, local(gitDir)));
     if (workTree) args.push('--work-tree', resolve(where, local(workTree)));
-    args.push('rev-parse', '--abbrev-ref', 'HEAD');
+    args.push('rev-parse', '--abbrev-ref', rev ?? 'HEAD');
     return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch {
     return null;

@@ -81,6 +81,28 @@ describe('git commit', () => {
     assert.equal(decisionOf('git checkout -b feature/y origin/develop && git commit -m "feat: y"', 'main'), 'allow');
     assert.equal(decisionOf('git switch develop && git commit -m "feat: y"'), 'deny');
   });
+  it('asks git for the branch that git switch - goes back to', () => {
+    // The session is on feature/x; the branch before it was develop.
+    const lookup = (dir, options) => (options?.rev === '@{-1}' ? 'develop' : options?.rev ? null : 'feature/x');
+    const decision = (command) => checkCommand(command, lookup)?.decision ?? 'allow';
+    for (const command of [
+      'git checkout - && git commit -m x',
+      'git switch - && git commit -m x',
+      'git checkout @{-1} && git commit -m x',
+      'git switch - && git switch - && git switch - && git commit -m x',
+      'git switch main && git switch feature/y && git switch - && git commit -m x',
+    ]) {
+      assert.equal(decision(command), 'deny', command);
+    }
+    for (const command of [
+      'git switch - && git switch - && git commit -m x',
+      'git switch -c feature/y && git switch - && git commit -m x',
+      'git switch main && git switch - && git commit -m x',
+      'git switch - && git switch -c feature/y && git commit -m x',
+    ]) {
+      assert.equal(decision(command), 'allow', command);
+    }
+  });
   it('denies --no-verify and --amend', () => {
     assert.equal(decisionOf('git commit --no-verify -m "x"'), 'deny');
     assert.equal(decisionOf('git commit -nm "x"'), 'deny');
