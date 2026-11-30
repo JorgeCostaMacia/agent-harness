@@ -59,6 +59,8 @@ A name that ends in `.example`, `.sample`, `.template`, `.dist` or `.pub` is not
 - Discarding work: `git reset --hard`, `git clean -f`, `git checkout -- …`, `git checkout <ref> <paths>`, `git checkout .`, `git checkout src/a.ts` (a name with an extension, `./x` or `x/`), `git checkout -f`, `git switch -f` or `--discard-changes`, `git restore` without `--staged`, `git stash drop` and `git stash clear`.
 - Recursive deletes, with or without force: `rm -r` or `rm -rf`, `Remove-Item -Recurse` in any prefix (`ri x -r`), `rmdir /s`, `del /s`, `find -delete` and `find -exec rm -r`.
 - `git config --global` or `--system`, `gh auth switch`, `gh pr merge` and `gh release delete`.
+- `gh` commands that change what other people see: `gh issue close`, `edit`, `comment`, `delete`, `transfer` or `lock`, `gh pr close`, `review`, `comment` or `edit`, `gh release create`, `edit` or `upload`, `gh repo edit`, `create`, `rename` or `archive`, `gh secret` or `gh variable set` or `delete`, `gh workflow run`, `enable` or `disable`, and `gh label create`, `edit` or `delete`.
+- `gh issue create` in another repository (`-R` or `--repo`). `gh issue create` and `gh pr create` in this repository stay allowed.
 
 A blocked call returns its reason to the agent, which then changes course. A call that asks shows the reason to the person, who approves or rejects it.
 

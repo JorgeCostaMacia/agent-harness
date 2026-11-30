@@ -1456,6 +1456,19 @@ function checkEnvironment({ command, texts }) {
 // GitHub CLI.
 // ---------------------------------------------------------------------------------------------------------------
 
+// The gh commands that change data on GitHub without gh api. gh pr create and gh issue create in this repository
+// are part of the workflow and stay allowed; gh pr merge and gh release delete ask on their own.
+const GH_WRITES = {
+  issue: ['close', 'edit', 'comment', 'delete', 'transfer', 'lock'],
+  pr: ['close', 'review', 'comment', 'edit'],
+  release: ['create', 'edit', 'upload', 'delete-asset'],
+  repo: ['edit', 'create', 'rename', 'archive'],
+  secret: ['set', 'delete', 'remove'],
+  variable: ['set', 'delete', 'remove'],
+  workflow: ['run', 'enable', 'disable'],
+  label: ['create', 'edit', 'delete'],
+};
+
 function checkGh({ command, texts }) {
   if (command !== 'gh') return null;
   const [, sub, action] = texts;
@@ -1480,6 +1493,10 @@ function checkGh({ command, texts }) {
     return ask('Deleting a release is a decision for the person.');
   }
   if (sub === 'api') return checkGhApi(texts.slice(2));
+  const otherRepo = texts.some((t) => t === '-R' || t === '--repo' || t.startsWith('--repo='));
+  if (own(GH_WRITES, sub)?.includes(action) || (sub === 'issue' && action === 'create' && otherRepo)) {
+    return ask(`gh ${sub} ${action} changes data on GitHub that other people see. Check it before allowing it.`);
+  }
   return null;
 }
 

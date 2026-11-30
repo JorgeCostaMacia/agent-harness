@@ -600,7 +600,7 @@ describe('secrets', () => {
       'gh pr create -t "docs: explain .npmrc" -b "see hooks/.env"',
       'gh pr create --title x --body "Blocks .aws/ and .kube/config reads"',
       'gh issue create --title x --body "see hooks/.env"',
-      'gh release create v1.0.0 --notes "Reads ~/.aws/credentials no more"',
+      'gh pr create --title x --body "Reads ~/.aws/credentials no more"',
       'grep -rn TODO --exclude=.env .',
       'tar czf src.tgz --exclude=.env --exclude="*.pem" .',
       'node --test --test-name-pattern=".env"',
@@ -1016,6 +1016,55 @@ describe('data leaving the machine', () => {
       'gh release delete v1.0.0 --yes',
     ]) {
       assert.equal(decisionOf(command), 'ask', command);
+    }
+  });
+  it('asks before gh commands that change data on GitHub without the API', () => {
+    for (const command of [
+      'gh issue close 12',
+      'gh issue edit 12 --add-label bug',
+      'gh issue comment 12 --body x',
+      'gh issue delete 12 --yes',
+      'gh issue transfer 12 o/other',
+      'gh issue lock 12',
+      'gh pr close 3',
+      'gh pr review 3 --approve',
+      'gh pr comment 3 --body x',
+      'gh pr edit 3 --title x',
+      'gh release create v1.0.0',
+      'gh release edit v1.0.0 --draft=false',
+      'gh release upload v1.0.0 dist.zip',
+      'gh repo edit --visibility public',
+      'gh repo create o/new --private',
+      'gh repo rename new-name',
+      'gh repo archive o/r',
+      'gh secret set NPM_TOKEN',
+      'gh secret delete NPM_TOKEN',
+      'gh variable set X --body 1',
+      'gh workflow run release.yml',
+      'gh workflow disable test.yml',
+      'gh label create bug',
+      'gh label delete bug --yes',
+      'gh issue create -R o/agent-backlog --title x',
+      'gh issue create --repo=o/other --title x',
+    ]) {
+      assert.equal(decisionOf(command), 'ask', command);
+    }
+    for (const command of [
+      'gh pr create --base develop --title x --body-file b.md',
+      'gh issue create --title x --body-file b.md',
+      'gh pr view 3',
+      'gh pr checks 3',
+      'gh pr list',
+      'gh pr diff 3',
+      'gh issue view 12',
+      'gh issue list --label bug',
+      'gh release view v1.0.0',
+      'gh repo view o/r --json visibility',
+      'gh secret list',
+      'gh workflow list',
+      'gh label list',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
     }
   });
   it('denies deleting a repository, a protected branch or a tag through gh', () => {
