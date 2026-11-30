@@ -958,6 +958,38 @@ function checkInterpreter(ctx) {
   return result;
 }
 
+// The parameters of Start-Process that take a value, besides -FilePath and -ArgumentList.
+const START_PROCESS_VALUED = [
+  ...['workingdirectory', 'windowstyle', 'verb', 'credential', 'environment'],
+  ...['redirectstandardoutput', 'redirectstandardinput', 'redirectstandarderror'],
+];
+
+// Start-Process git -ArgumentList "push origin main" runs git push origin main: it is checked as that command.
+// The arguments come as one string or as a list (push,origin,main).
+function checkStartProcess({ command, words, state }) {
+  if (!['start-process', 'saps', 'start'].includes(command)) return null;
+  let file;
+  const args = [];
+  for (let i = 1; i < words.length; i++) {
+    const text = words[i].text;
+    const name = /^-(\w+)/.exec(text)?.[1].toLowerCase();
+    if (!name) {
+      if (file === undefined) file = text;
+      else args.push(text);
+    } else if ('filepath'.startsWith(name)) {
+      file = words[++i]?.text;
+    } else if ('argumentlist'.startsWith(name) || name === 'args') {
+      args.push(words[++i]?.text ?? '');
+    } else if (START_PROCESS_VALUED.some((param) => param.startsWith(name))) {
+      i++;
+    }
+  }
+  if (!file) return null;
+  const inner = state.deeper();
+  const program = [file, ...args.map((a) => a.replace(/,/g, ' '))].join(' ');
+  return evaluate(parse(program, 'powershell', inner.depth), inner);
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Git. checkGit reads the global options and the repository, then hands the subcommand to its rule in GIT_RULES.
 // ---------------------------------------------------------------------------------------------------------------
@@ -1812,7 +1844,10 @@ function track(texts, state) {
   }
 }
 
-const RULES = [checkInterpreter, checkEnvironment, checkPackages, checkSecrets, checkGh, checkUploads, checkDeletes];
+const RULES = [
+  ...[checkInterpreter, checkStartProcess, checkEnvironment, checkPackages, checkSecrets, checkGh, checkUploads],
+  checkDeletes,
+];
 
 function checkSegment(segment, state, feed, piped) {
   if (segment.words.length > 0) track(segment.words.map((w) => w.text), state);

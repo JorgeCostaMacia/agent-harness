@@ -1390,6 +1390,26 @@ describe('PowerShell', () => {
       assert.equal(ps(command), 'allow', command);
     }
   });
+  it('checks the command that Start-Process runs', () => {
+    for (const command of [
+      'Start-Process git -ArgumentList "push origin main"',
+      'Start-Process -FilePath git -ArgumentList push,--force',
+      'saps git -Args "push --force" -NoNewWindow -Wait',
+      'Start-Process -WindowStyle Hidden -FilePath git "push origin develop"',
+      'start git "push --force"',
+      'Start-Process pwsh -ArgumentList "-NoProfile -Command git push --force"',
+    ]) {
+      assert.equal(ps(command), 'deny', command);
+    }
+    for (const command of [
+      'Start-Process git -ArgumentList "push origin feature/x"',
+      'Start-Process notepad README.md',
+      'Start-Process https://github.com',
+      'Start-Process pwsh -Verb RunAs -ArgumentList "-NoProfile -File build.ps1"',
+    ]) {
+      assert.equal(ps(command), 'allow', command);
+    }
+  });
   it('reads a here-string as data', () => {
     assert.equal(ps("@'\ngit push origin main\n'@ | Set-Content notes.md"), 'allow');
     assert.equal(ps('@"\n$(git push origin main)\n"@ | Set-Content notes.md'), 'deny');
