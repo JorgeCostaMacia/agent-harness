@@ -12,11 +12,11 @@ description: >-
 
 ## Read the changes first
 
-When the user gives no message, look before writing one: `git status`, `git diff HEAD`, the untracked files, the current branch, and the last ten commits for the scopes and wording the repo uses. The format itself comes from this skill, not from the history.
+If the user gives no message, look at the changes before you write one. Read `git status`, `git diff HEAD`, the untracked files and the current branch. Read the last ten commits for the scopes and words that the repo uses. The format itself comes from this skill, not from the history.
 
 ## The repo's own rules come first
 
-When the repo's `AGENTS.md` states a commit rule (no co-author trailer, another message format, another language), follow the repo and say once which rule of this skill it replaced. This skill fills in what the repo does not say.
+If the repo's `AGENTS.md` states a commit rule (no co-author trailer, another message format, another language), follow the repo. Say once which rule of this skill the repo rule replaced. This skill fills in what the repo does not say.
 
 ## Checks before committing
 
@@ -38,7 +38,7 @@ In English, in the format of [`references/commit-messages.md`](references/commit
 
 ## Co-author trailer
 
-A commit made with an agent ends with a trailer that names the tool and the model, so the agent's work can be found and measured later:
+A commit that an agent made ends with a trailer that names the tool and the model. With it, people can find and measure the work of agents later:
 
 ```text
 Co-Authored-By: {tool} - {model name} {model version} ({reasoning effort}) <{tool email}>
@@ -57,7 +57,7 @@ A commit a person writes without an agent carries no trailer.
 
 ## Never
 
-- `--no-verify`. A failing hook is fixed or reported, never skipped.
+- `--no-verify`. If a hook fails, fix the cause or tell the person. Never skip the hook.
 - `--amend`. A new commit instead: amending a pushed commit forces a push.
 - `git push --force` or any rewrite of pushed history.
 - Pushing as part of committing. Pushing follows the repo's workflow.

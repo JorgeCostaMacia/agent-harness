@@ -6,7 +6,7 @@ Every commit, and every pull request title that becomes one, follows Conventiona
 type(scope)!: summary
 ```
 
-- `type` is required; `(scope)` and `!` are optional.
+- Every message has a `type`. The `(scope)` and the `!` are optional.
 - `scope` names the area touched (`api`, `orders`, `ci`…). When the repo limits the scopes, use one of them.
 - `!` marks a breaking change. The body then ends with a `BREAKING CHANGE:` footer that says what a consumer has to do.
 
@@ -14,7 +14,7 @@ The type also sets how the next version grows: a breaking change is a major, a `
 
 ## Types
 
-Choose the most precise one: `perf` rather than `refactor` for speed, `ci` rather than `build` for pipeline files, `build` rather than `feat` for the build itself.
+Choose the most precise type. Use `perf` and not `refactor` for speed, `ci` and not `build` for pipeline files, and `build` and not `feat` for the build itself.
 
 | Type | When |
 | --- | --- |
@@ -38,7 +38,7 @@ Choose the most precise one: `perf` rather than `refactor` for speed, `ci` rathe
 
 ## Body
 
-Optional. Explains why the change was needed, in the imperative mood; the diff already shows what changed.
+Optional. It tells why the change is necessary, in the imperative mood. The diff already shows what changed.
 
 ## Examples
 

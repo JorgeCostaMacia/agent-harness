@@ -16,13 +16,13 @@ None.
 
 ## Evidence
 
-<!-- Where each side comes from (base commit, branch, environment, input). Then one ### block per thing to prove, main change first: outputs in code blocks, screenshots in a before/after table, a short video, or before/after Mermaid diagrams. Remove the section only when nothing can be observed outside the tests. -->
+<!-- Where each side comes from (base commit, branch, environment, input). Then one ### block for each thing to prove, with the main change first. Use outputs in code blocks, screenshots in a before/after table, a short video, or before/after Mermaid diagrams. Remove the section only when nobody can observe the change outside the tests. -->
 
 | | Before | After |
 | --- | --- | --- |
 | | | |
 
-## How it was verified
+## Verification
 
 <!-- Commands run and their real result, manual checks, and what was NOT checked. -->
 

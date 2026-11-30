@@ -11,12 +11,12 @@ disable-model-invocation: true
 
 # Set up OpenSpec
 
-OpenSpec keeps the behavior of a repository as specs, and every feature as a change: a proposal, the delta of its specs, a design and the tasks, written and approved before the code. This skill prepares a repository to work that way, on OpenSpec's own `spec-driven` schema with the house rules in `openspec/config.yaml`.
+OpenSpec keeps the behavior of a repository as specs, and every feature as a change. A change has a proposal, the delta of its specs, a design and the tasks. The person approves them before anyone writes the code. This skill prepares a repository to work that way, on OpenSpec's own `spec-driven` schema with the house rules in `openspec/config.yaml`.
 
 ## 1. Before starting
 
-- The working tree is clean. The setup is a change like any other, so create its branch first, as the repo's workflow says (its `AGENTS.md` names it): a `feature/…` branch from `develop` in both `gitflow` and `git-workflow`.
-- Read the repo's `AGENTS.md`: it gives the context for the config, says whether other agents (Cursor, Codex…) are used, and in which language the repo's docs are written.
+- The working tree is clean. The setup is a change like any other, so create its branch first, as the repo's workflow says. The repo's `AGENTS.md` names the workflow. Both `gitflow` and `git-workflow` use a `feature/…` branch from `develop`.
+- Read the repo's `AGENTS.md`. It gives the context for the config. It also says whether the team uses other agents (Cursor, Codex…) and in which language the repo's docs are.
 
 ## 2. The CLI
 
@@ -50,22 +50,22 @@ When the CLI announces that it collects usage data, tell the person and how its 
 
 Start from [`references/config.yaml`](references/config.yaml).
 
-- **New config:** replace the one `init` wrote. Fill `context` from the repo's `AGENTS.md`: what the repo is, its stack, the exact build and test commands, the workflow and the base branch of its pull requests. Summarize; never paste `AGENTS.md` whole. Keep `rules` and `operations` as they are.
-- **Existing config:** bring it up to date with the template without losing what is the repo's own. Compare each rule and guidance line with the template's: replace the ones the template has rewritten, add the missing ones, and keep the rules the repo added itself. Read the `context` against the repo's `AGENTS.md` and correct what is no longer true (the workflow, the commands). Show the person the difference before writing it.
+- **New config:** replace the one `init` wrote. Fill `context` from the repo's `AGENTS.md`. Write what the repo is, its stack, the exact build and test commands, the workflow and the base branch of its pull requests. Summarize; never paste `AGENTS.md` whole. Keep `rules` and `operations` as they are.
+- **Existing config:** bring it up to date with the template without losing what is the repo's own. Compare each rule and guidance line with the template. Replace the lines that the template has rewritten and add the lines that are missing. Keep the rules that the repo added itself. Read the `context` against the repo's `AGENTS.md` and correct what is no longer true (the workflow, the commands). Show the person the difference before writing it.
 - `schema: spec-driven` stays. A custom schema is a separate decision, taken after several real changes show what the rules cannot do.
 
 ## 5. Tell the repo how to use it
 
-Add this rule to the repo's `AGENTS.md`: in the section of rules that always apply when it has one, otherwise as a short section of its own near the top.
+Add this rule to the repo's `AGENTS.md`. If the file has a section of rules that always apply, put it there. If not, add it as a short section near the top.
 
-> **Features go through OpenSpec.** Every `feat` and every breaking change starts with `/openspec-propose` and is approved before any code. `/openspec-apply-change` implements one phase per pull request; the last phase's pull request also runs `/openspec-archive-change`. Fixes, chores and dependency updates do not need a change.
+> **Features go through OpenSpec.** Every `feat` and every breaking change starts with `/openspec-propose`, and a person approves it before any code. `/openspec-apply-change` implements one phase per pull request; the last phase's pull request also runs `/openspec-archive-change`. Fixes, chores and dependency updates do not need a change.
 
 ## 6. Check and commit
 
 - `openspec list` answers without errors, and `openspec schema which spec-driven` resolves.
 - Commit `openspec/`, the generated skills and `AGENTS.md` together, following the repo's commit conventions, and propose the pull request.
-- Tell the person the first change waits for this pull request: a change starts from the base branch, which has no `openspec/` until the setup is merged.
-- Tell the person what is left outside this skill: a CI check that fails a `feat` pull request with no OpenSpec change belongs in the repo's workflows.
+- Tell the person that the first change waits for this pull request. A change starts from the base branch, and the base branch has no `openspec/` until the setup merges.
+- Tell the person what stays outside this skill. A CI check that fails a `feat` pull request without an OpenSpec change belongs in the repo's workflows.
 
 ## Existing behavior
 
