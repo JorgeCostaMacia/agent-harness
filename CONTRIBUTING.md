@@ -37,6 +37,6 @@ This repo is a Claude Code **plugin marketplace** that hosts agent skills. Each 
 ## Test locally
 
 ```
-/plugin marketplace add JorgeCostaMacia/skills
+/plugin marketplace add JorgeCostaMacia/agent-harness
 /plugin install <plugin>@jorgecostamacia-agent-skills
 ```

@@ -1,4 +1,4 @@
-# skills — working in this repo
+# agent-harness — working in this repo
 
 This repo is a Claude Code **plugin marketplace** of agent skills. Each skill is a plugin under `plugins/`.
 
