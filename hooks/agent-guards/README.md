@@ -37,7 +37,7 @@ The guard reads git options as git does: any unique prefix of a long option (`--
 
 ### Secrets
 
-- A command that reads a secret file, or a glob that aims at one (`cat .e*`, `cat *.pem`, `cat **/.env*`, `cat ~/.s*h/*`, `cat {.env,a}`). A glob aims at secrets when it matches a secret path and no ordinary one; the guard matches it against the whole path, in linear time. The guard finds the file in an argument, a `<` redirect, curl's `@file`, a `-Path:file` or `--name=file` value, and `HEAD:file`.
+- A command that reads a secret file, or a glob that aims at one (`cat .e*`, `cat **/.env*`, `cat ~/.s*h/*`). A glob aims at secrets when it matches a secret path and no ordinary one. The guard matches the glob against the whole path. It finds the file in an argument, a `<` redirect, curl's `@file`, a `-Path:file` or `--name=file` value, and `HEAD:file`.
 - `git diff`, `git show`, `git log`, `git blame`, `git cat-file` and `git stash show` on a secret file, and `git add` of a secret file.
 - `find … -exec` with a command that reads, such as `cat` or `grep`, on a secret file, a glob that aims at one or a secret folder. PowerShell's `[IO.File]::ReadAllText` and the other `[IO.File]` calls that read or copy a file.
 - The code that `python -c`, `node -e` or `-p`, `ruby -e`, `perl -e` and `php -r` run, when a string in it names a secret file (`open('.env')`) or it prints the whole environment (`process.env`, `os.environ`, `ENV`, `%ENV`). One variable by name (`process.env.HOME`, `os.environ.get('HOME')`) stays allowed.
@@ -46,11 +46,42 @@ The guard reads git options as git does: any unique prefix of a long option (`--
 - Printing the whole environment: `env` or `printenv` without a name, `export` or `export -p`, `set` without arguments, `declare -p` or `-x`, `Get-ChildItem env:` and `[Environment]::GetEnvironmentVariables()`.
 - Printing a variable whose name holds `TOKEN`, `SECRET`, `PASSWORD`, `API_KEY`, `PRIVATE_KEY` or `CREDENTIAL`: `echo $GH_TOKEN`, `printenv GH_TOKEN`, `$env:GH_TOKEN`, `Get-Item env:GH_TOKEN`. A command that only uses it, such as `curl -H "Authorization: Bearer $GH_TOKEN"`, stays allowed.
 
-A command that names a secret file but does not print it stays allowed: `ls`, `test`, `[`, `touch`, `echo`, `chmod`, `rm`, `ssh`, `Test-Path`, `Get-Item`, `New-Item`, `Set-Content`, `git status`, `git check-ignore`, `git rm`, and an `--env-file` or `--kubeconfig` option. These are not files it reads: the search pattern of `grep`, `rg` and `git grep`, the text of `git log --grep`, `-S` and `-G`, the value of a text option (`--title`, `--body`, `--message`, `--notes`, and `-t` or `-b` of `gh`), an `--exclude` or `--test-name-pattern` value, a git pathspec that excludes files (`':!*.pem'`), and the destination of a copy. So `cp .env.example .env` and `git grep -n .env` are allowed. A folder such as `.ssh/` counts only in a word that can be a path, not in free text with spaces.
+These commands name a secret file but do not print it, so they stay allowed:
 
-The secret files are `.env` and `.env.*`, `.envrc`, `.dev.vars`, `*.pem`, `*.key`, `*.pfx`, `*.p12`, `*.crt`, `*.cer`, `*.ppk`, `*.jks`, `*.keystore`, `id_rsa` and the other SSH private keys, all files under `.ssh/`, `.aws/` and `.config/gcloud/`, all files under `~/.azure/` and the Azure CLI token files in any `.azure/`, `.netrc`, `.git-credentials`, `.npmrc`, `.pypirc`, `.pgpass`, `.htpasswd`, `appsettings.json` and `appsettings.*.json`, `secrets.json`, `launchSettings.json`, `nuget.config` in any folder, `*.user`, `*.bak`, `*.dump`, `*.tfstate`, `credentials.json`, Claude Code's `.credentials.json`, service account JSON files, the GitHub CLI's `hosts.yml`, `.docker/config.json` and `.kube/config`.
+- `ls`, `test`, `[`, `touch`, `echo`, `chmod`, `rm` and `ssh`.
+- `Test-Path`, `Get-Item`, `New-Item` and `Set-Content`.
+- `git status`, `git check-ignore` and `git rm`.
+- An `--env-file` or `--kubeconfig` option.
 
-A name that ends in `.example`, `.sample`, `.template`, `.dist` or `.pub` is not a secret. A `.env.*` name that ends in a source code extension (`.env.schema.ts`, `.js`, `.mjs`, `.cjs`, `.py`, `.cs`) is code, not a secret. `git add` still stages the `appsettings*.json`, `launchSettings.json` and `nuget.config` files that a .NET repo commits, but not the user-level `NuGet.Config`.
+The guard does not read these arguments as files:
+
+- The search pattern of `grep`, `rg` and `git grep` (`git grep -n .env`).
+- The text of `git log --grep`, `-S` and `-G`.
+- The value of a text option: `--title`, `--body`, `--message`, `--notes`, and `-t` or `-b` of `gh`.
+- An `--exclude` or `--test-name-pattern` value.
+- A git pathspec that excludes files (`':!*.pem'`).
+- The destination of a copy (`cp .env.example .env`).
+
+A folder such as `.ssh/` counts only in a word that can be a path. It does not count in free text with spaces.
+
+The secret files are:
+
+- `.env` and `.env.*`, `.envrc` and `.dev.vars`.
+- Keys and certificates: `*.pem`, `*.key`, `*.pfx`, `*.p12`, `*.crt`, `*.cer`, `*.ppk`, `*.jks` and `*.keystore`.
+- `id_rsa` and the other SSH private keys, and all files under `.ssh/`, `.aws/` and `.config/gcloud/`.
+- All files under `~/.azure/`, and the Azure CLI token files in any `.azure/` folder.
+- `.netrc`, `.git-credentials`, `.npmrc`, `.pypirc`, `.pgpass` and `.htpasswd`.
+- .NET files: `appsettings.json`, `appsettings.*.json`, `secrets.json`, `launchSettings.json`, `nuget.config` and `*.user`.
+- `*.bak`, `*.dump` and `*.tfstate`.
+- `credentials.json`, Claude Code's `.credentials.json` and service account JSON files.
+- The GitHub CLI's `hosts.yml`, `.docker/config.json` and `.kube/config`.
+
+These names are not secrets:
+
+- A name that ends in `.example`, `.sample`, `.template`, `.dist` or `.pub`.
+- A `.env.*` name that ends in a source code extension, such as `.env.schema.ts`, `.js`, `.mjs`, `.cjs`, `.py` or `.cs`.
+
+`git add` still stages the `appsettings*.json`, `launchSettings.json` and `nuget.config` files that a .NET repo commits. It does not stage the user-level `NuGet.Config`.
 
 ## What asks first
 
@@ -61,7 +92,14 @@ A name that ends in `.example`, `.sample`, `.template`, `.dist` or `.pub` is not
 - Discarding work: `git reset --hard`, `git clean -f`, `git checkout -- …`, `git checkout <ref> <paths>`, `git checkout .`, `git checkout src/a.ts` (a name with an extension, `./x` or `x/`), `git checkout -f`, `git switch -f` or `--discard-changes`, `git restore` without `--staged`, `git stash drop` and `git stash clear`.
 - Recursive deletes, with or without force: `rm -r` or `rm -rf`, `Remove-Item -Recurse` in any prefix (`ri x -r`), `rmdir /s`, `del /s`, `find -delete` and `find -exec rm -r`.
 - `git config --global` or `--system`, `gh auth switch`, `gh pr merge` and `gh release delete`.
-- `gh` commands that change what other people see: `gh issue close`, `edit`, `comment`, `delete`, `transfer` or `lock`, `gh pr close`, `review`, `comment` or `edit`, `gh release create`, `edit` or `upload`, `gh repo edit`, `create`, `rename` or `archive`, `gh secret` or `gh variable set` or `delete`, `gh workflow run`, `enable` or `disable`, and `gh label create`, `edit` or `delete`.
+- `gh` commands that change what other people see:
+  - `gh issue close`, `edit`, `comment`, `delete`, `transfer` or `lock`.
+  - `gh pr close`, `review`, `comment` or `edit`.
+  - `gh release create`, `edit` or `upload`.
+  - `gh repo edit`, `create`, `rename` or `archive`.
+  - `gh secret set` or `delete`, and `gh variable set` or `delete`.
+  - `gh workflow run`, `enable` or `disable`.
+  - `gh label create`, `edit` or `delete`.
 - `gh issue create` in another repository (`-R` or `--repo`). `gh issue create` and `gh pr create` in this repository stay allowed.
 
 A blocked call returns its reason to the agent, which then changes course. A call that asks shows the reason to the person, who approves or rejects it.
@@ -78,7 +116,7 @@ It follows `cd`, `pushd`, `popd` and `Set-Location`, `git -C`, `--git-dir`, `--w
 
 ## Limits
 
-The guard reads commands, so it catches the usual ways to do something, not every way. For a script written to a file and run later, it checks only the name. It does not know the value of a variable or of a substitution. It denies a command that nests more than 50 levels of `( )`, `$( )`, backticks or shells: no ordinary command does, and reading it would need too much stack. It is one layer. The sandbox of Claude Code, which limits files and network for every process, the branch protections and the permission prompts are the others.
+The guard reads commands, so it catches the usual ways to do something, not every way. For a script written to a file and run later, it checks only the name. It does not know the value of a variable or of a substitution. It blocks a command that nests more than 50 levels of `( )`, `$( )`, backticks or shells. No ordinary command does, and reading it would need too much stack. It is one layer. The sandbox of Claude Code, which limits files and network for every process, the branch protections and the permission prompts are the others.
 
 ## Requirements
 
@@ -91,7 +129,7 @@ Node.js on the `PATH`. The script has no dependencies.
 ## Tests
 
 ```bash
-node --test hooks/agent-guards/hooks/
+node --test "hooks/*/hooks/*.test.mjs"
 ```
 
-A new rule comes with the cases that prove it blocks what it should and lets through what it should not touch. The `Test` workflow runs them on every pull request.
+A new rule comes with the cases that prove it blocks what it should and lets through what it should not touch. The `Test` workflow runs them on each pull request to `develop` and `main` and on each push to `develop`.
