@@ -7,7 +7,7 @@ artifacts:
     description: Lean behavior specs, one per capability
     template: spec.md
     instruction: |
-      Before you write any artifact of a new change, create the branch of phase 1, as the workflow in the repository's AGENTS.md says. The change is committed with phase 1. Then show the person in a few lines the contracts that the change creates, changes or removes and the phases that you propose. Wait for their answer and adjust. Write only after they agree.
+      Before you write any artifact of a new change, create the branch of phase 1, as the workflow in the repository's AGENTS.md says. The change is committed with phase 1. Unless the person already agreed the contracts and the phases (create-plan asks first), show them in a few lines the contracts that the change creates, changes or removes and the phases that you propose. Wait for their answer and adjust. Write only after they agree.
 
       Observable behavior only, as the project context defines it: the HTTP API and the messages of a service, the screens of an app, the public API of a library. Do not name internal classes, libraries or implementation steps. In a library, the public types and members are its behavior.
 
@@ -48,9 +48,11 @@ apply:
   instruction: |
     One run implements one phase: the first phase with unchecked tasks. The next phase starts only when the person asks for it.
 
-    1. Branch: phase 1 continues on the branch where the change was written. A later phase starts after the pull request of the previous phase is merged, on a new branch from the base branch that the workflow in the repository's AGENTS.md names.
+    1. Branch: phase 1 continues on the branch where the change was written. A later phase starts after the pull request of the previous phase is merged, on a new branch from the base branch that the workflow in the repository's AGENTS.md names. If that pull request is not merged yet, stop and tell the person.
     2. Test list: list the tests that the phase needs, with the name and the level of each (acceptance, unit, contract). Show the list and wait until the person approves it.
     3. Test first: write one failing test, then the least code that makes it pass, then the next test. Take each expected value from a spec scenario or the plan, never from a run of the code. Refactor only when the tests pass, and never in the same commit as new behavior.
     4. Stop and ask the person when a design decision is not in the plan, when the work needs something that the plan does not include, when you must change, skip or delete a test, when two attempts to make a test pass have failed, or when one step grows beyond about 50 lines or 3 files.
-    5. End of the phase: run the build, the format check and the tests, and fix what fails. Check off the tasks of the phase. Add or update `implemented_by` (the same shape as `created_by`) and `last_implementation_at` in the frontmatter, and rewrite the Next step. Commit as the repository's commit conventions say, with plan.md in the commit. Propose the title of the pull request, with up to two alternatives, and let the person choose. Open the pull request for the phase, with a link to the story of the plan. Then stop, and tell the person what the phase delivered, what you checked and what you decided alone.
-    6. Last phase: run `openspec validate <change-id> --strict`, then archive the change in the same pull request (`openspec archive <change-id> --yes`), and commit the result. Tell the person to close the story when that pull request merges.
+    5. End of the phase: run the build, the format check and the tests, and fix what fails. Check off the tasks of the phase. Add or update `implemented_by` (the same shape as `created_by`) and `last_implementation_at` in the frontmatter, and rewrite the Next step.
+    6. Last phase only, before the commit: run `openspec validate <change-id> --strict`, then archive the change (`openspec archive <change-id> --yes`).
+    7. Commit as the repository's commit conventions say, with plan.md (or the archived change) in the commit. Propose the title of the pull request, with up to two alternatives, and let the person choose. Open the pull request for the phase, with a link to the story of the plan. After the last phase, tell the person to close the story when that pull request merges.
+    8. Stop, and tell the person what the phase delivered, what you checked and what you decided alone.

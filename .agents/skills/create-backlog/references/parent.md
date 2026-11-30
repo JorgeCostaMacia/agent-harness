@@ -20,6 +20,6 @@
 
 ## Stories
 
-<!-- One checkbox per story issue, in order. GitHub checks each one when its issue closes. -->
+<!-- One checkbox per story issue, in order. The sub-issues of this issue show the progress. -->
 
 - [ ] #

@@ -84,7 +84,9 @@
     ],
     "ask": [
       "Bash(rm -rf *)",
-      "Bash(git reset --hard*)"
+      "Bash(git reset --hard*)",
+      "PowerShell(git push)",
+      "PowerShell(git push *)"
     ]
   }
 }
