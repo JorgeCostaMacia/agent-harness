@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -1018,6 +1021,27 @@ describe('data leaving the machine', () => {
       assert.equal(decisionOf(command), 'ask', command);
     }
   });
+  it('reads the GraphQL file that gh api sends, and asks for a mutation in it or a file it cannot read', () => {
+    const files = { 'q/viewer.graphql': 'query { viewer { login } }', 'q/star.graphql': 'mutation { addStar }' };
+    const read = (path) => files[path] ?? null;
+    const decision = (command) => checkCommand(command, on('x'), 'bash', read)?.decision ?? 'allow';
+    for (const command of [
+      'gh api graphql -F query=@q/star.graphql',
+      'gh api graphql --field query=@q/missing.graphql',
+      'cd q && gh api graphql -F query=@star.graphql',
+      'gh api graphql -F query=@-',
+      'gh api graphql -f query="mutation { addStar }"',
+    ]) {
+      assert.equal(decision(command), 'ask', command);
+    }
+    for (const command of [
+      'gh api graphql -F query=@q/viewer.graphql',
+      'cd q && gh api graphql -F query=@viewer.graphql -F owner=o',
+      'gh api graphql -f query=@q/star.graphql',
+    ]) {
+      assert.equal(decision(command), 'allow', command);
+    }
+  });
   it('asks before gh commands that change data on GitHub without the API', () => {
     for (const command of [
       'gh issue close 12',
@@ -1339,6 +1363,18 @@ describe('the entry point', () => {
     assert.equal(asked.status, 0);
     assert.equal(JSON.parse(asked.stdout).hookSpecificOutput.permissionDecision, 'ask');
     assert.equal(run(script, read('README.md')).status, 0);
+  });
+  it('reads a file that gh api sends from the session folder', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'agent-guards-'));
+    writeFileSync(join(cwd, 'star.graphql'), 'mutation { addStar }');
+    writeFileSync(join(cwd, 'viewer.graphql'), 'query { viewer { login } }');
+    const bash = (command) => ({ tool_name: 'Bash', cwd, tool_input: { command } });
+    try {
+      assert.match(run(script, bash('gh api graphql -F query=@star.graphql')).stdout, /"ask"/);
+      assert.equal(run(script, bash('gh api graphql -F query=@viewer.graphql')).stdout, '');
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
   });
   it('still runs when the path names the script in another case on Windows', () => {
     assert.ok(isSameFile('C:/Repo/Guard.mjs', 'c:/repo/guard.mjs', 'win32'));

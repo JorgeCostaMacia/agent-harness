@@ -3,7 +3,7 @@
 // blocks it (exit 2, the reason on stderr) or asks the person (a permissionDecision of "ask" on stdout).
 
 import { execFileSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1469,7 +1469,7 @@ const GH_WRITES = {
   label: ['create', 'edit', 'delete'],
 };
 
-function checkGh({ command, texts }) {
+function checkGh({ command, texts, state }) {
   if (command !== 'gh') return null;
   const [, sub, action] = texts;
   const showsToken =
@@ -1492,7 +1492,7 @@ function checkGh({ command, texts }) {
     }
     return ask('Deleting a release is a decision for the person.');
   }
-  if (sub === 'api') return checkGhApi(texts.slice(2));
+  if (sub === 'api') return checkGhApi(texts.slice(2), (path) => state.readFile(joinPath(state.cwd, path) ?? '.'));
   const otherRepo = texts.some((t) => t === '-R' || t === '--repo' || t.startsWith('--repo='));
   if (own(GH_WRITES, sub)?.includes(action) || (sub === 'issue' && action === 'create' && otherRepo)) {
     return ask(`gh ${sub} ${action} changes data on GitHub that other people see. Check it before allowing it.`);
@@ -1504,12 +1504,18 @@ const GH_API_VALUED = ['-H', '--header', '-q', '--jq', '-t', '--template', '--ho
 
 // gh api: a write (POST, PUT, PATCH, or fields without a method) asks; a GraphQL query without a mutation does not,
 // and neither does linking a sub-issue. Deleting a repository, a protected branch or a tag is denied, like gh repo
-// delete and git push --delete.
-function checkGhApi(args) {
+// delete and git push --delete. readFile gives the text of a local file, or null: -F query=@q.graphql sends that
+// file, so a mutation in it asks too, and a file it cannot read asks.
+function checkGhApi(args, readFile) {
   let method = null;
   let endpoint = null;
   let input = false;
   const fields = [];
+  // -F and --field read @file values; -f and --raw-field send the text as it is.
+  const fieldText = (typed, field) => {
+    const file = typed ? /^[^=]*=@(.+)$/s.exec(field)?.[1] : undefined;
+    return file === undefined ? field : (readFile(file) ?? 'mutation (a file the guard could not read)');
+  };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     const long = /^(--[a-z-]+)=(.*)$/s.exec(arg);
@@ -1517,7 +1523,9 @@ function checkGhApi(args) {
     const [name, inline] = long ? [long[1], long[2]] : short ? [short[1], short[2]] : [arg, undefined];
     const value = () => inline ?? args[++i] ?? '';
     if (name === '-X' || name === '--method') method = value().toUpperCase();
-    else if (['-f', '-F', '--field', '--raw-field'].includes(name)) fields.push(value());
+    else if (['-f', '-F', '--field', '--raw-field'].includes(name)) {
+      fields.push(fieldText(name === '-F' || name === '--field', value()));
+    }
     else if (name === '--input') input = Boolean(value());
     else if (GH_API_VALUED.includes(name)) value();
     else if (!arg.startsWith('-') && endpoint === null) endpoint = arg;
@@ -1648,10 +1656,12 @@ function checkDeletes({ command, texts }) {
 // ---------------------------------------------------------------------------------------------------------------
 
 // What the guard knows while it reads a command: the folder that cd, pushd and Set-Location moved to, the git
-// variables that export set, and the branch switches made earlier in it.
+// variables that export set, and the branch switches made earlier in it. currentBranch asks git for a branch, and
+// readFile reads a local file the command sends (null when it cannot).
 class State {
-  constructor(currentBranch) {
+  constructor(currentBranch, readFile = () => null) {
     this.currentBranch = currentBranch;
+    this.readFile = readFile;
     this.cwd = null;
     this.previous = null;
     this.stack = [];
@@ -1822,9 +1832,9 @@ function onePerQuestion(lookup) {
   };
 }
 
-export function checkCommand(command, currentBranch, dialect = 'bash') {
+export function checkCommand(command, currentBranch, dialect = 'bash', readFile = undefined) {
   try {
-    return evaluate(parse(command, dialect), new State(onePerQuestion(currentBranch)));
+    return evaluate(parse(command, dialect), new State(onePerQuestion(currentBranch), readFile));
   } catch (error) {
     // Too deep to read, by the count or for the stack: deny rather than fail open.
     if (error instanceof TooDeep || error instanceof RangeError) return deny(TOO_DEEP);
@@ -1845,12 +1855,13 @@ export function applyPermissionMode(verdict, mode) {
   );
 }
 
-export function checkToolCall(input, currentBranch) {
+export function checkToolCall(input, currentBranch, readFile = undefined) {
   const tool = input.tool_name;
   const toolInput = input.tool_input ?? {};
   let verdict = null;
   if ((tool === 'Bash' || tool === 'PowerShell') && typeof toolInput.command === 'string') {
-    verdict = checkCommand(toolInput.command, currentBranch, tool === 'PowerShell' ? 'powershell' : 'bash');
+    const dialect = tool === 'PowerShell' ? 'powershell' : 'bash';
+    verdict = checkCommand(toolInput.command, currentBranch, dialect, readFile);
   } else if (tool === 'Read' && isSecretPath(toolInput.file_path ?? '')) {
     verdict = deny(READS_SECRET);
   } else if (tool === 'Grep' && [toolInput.path, toolInput.glob].some((p) => p && mentionsSecret(p))) {
@@ -1866,13 +1877,24 @@ export function checkToolCall(input, currentBranch) {
 // git gets this long to answer; after it, the branch counts as unknown, so a hung git does not hang the session.
 const GIT_TIMEOUT_MS = 3000;
 
+// A path as the system reads it: ~ is the home folder, and on Windows a Git Bash path (/c/…) is a Windows path.
+function local(path) {
+  const home = path.replace(/^~(?=$|[\\/])/, homedir());
+  return process.platform === 'win32' ? home.replace(/^\/([a-zA-Z])(?=\/|$)/, '$1:') : home;
+}
+
+// The text of a file the command names, from the session's folder, or null when it cannot be read.
+function readText(cwd, path) {
+  try {
+    return readFileSync(resolve(cwd, local(path)), 'utf8');
+  } catch {
+    return null;
+  }
+}
+
 // The branch checked out in a folder, or in the repository that --git-dir names; with rev, the branch that rev
-// names (@{-1} is the one checked out before). On Windows, a Git Bash path (/c/…) becomes a Windows path.
+// names (@{-1} is the one checked out before).
 function gitBranch(cwd, dir, { gitDir, workTree, rev } = {}) {
-  const local = (path) => {
-    const home = path.replace(/^~(?=$|[\\/])/, homedir());
-    return process.platform === 'win32' ? home.replace(/^\/([a-zA-Z])(?=\/|$)/, '$1:') : home;
-  };
   try {
     const where = dir ? resolve(cwd, local(dir)) : cwd;
     const args = ['-C', where];
@@ -1890,7 +1912,12 @@ async function main() {
   let raw = '';
   for await (const chunk of process.stdin) raw += chunk;
   const input = JSON.parse(raw || '{}');
-  const verdict = checkToolCall(input, (dir, options) => gitBranch(input.cwd ?? process.cwd(), dir, options));
+  const cwd = input.cwd ?? process.cwd();
+  const verdict = checkToolCall(
+    input,
+    (dir, options) => gitBranch(cwd, dir, options),
+    (path) => readText(cwd, path),
+  );
   if (verdict?.decision === 'deny') {
     // exitCode, not exit(): Node then ends after stderr is flushed, so the reason reaches Claude Code on a pipe.
     process.stderr.write(`agent-guards: ${verdict.reason}\n`);
