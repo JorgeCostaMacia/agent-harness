@@ -1102,6 +1102,23 @@ function checkAddsCommits({ sub, rest, branch }) {
   return null;
 }
 
+const PULL_OPTIONS = {
+  long: ['--strategy', '--strategy-option', '--depth', '--deepen', '--shallow-since', '--shallow-exclude', '--jobs'],
+  short: 'sXjo',
+};
+
+// git pull on a protected branch: from its upstream (git pull, git pull origin, git pull origin develop) it only
+// brings the branch up to date; naming another branch merges that branch into it.
+function checkPull({ rest, branch }) {
+  const refspecs = gitOptions(rest, PULL_OPTIONS).positionals.slice(1);
+  if (refspecs.length === 0) return null;
+  const current = branch();
+  if (!PROTECTED_BRANCHES.has(current)) return null;
+  const other = refspecs.map((spec) => branchOf(spec.split(':')[0])).find((ref) => ref !== current && ref !== 'HEAD');
+  if (other === undefined) return null;
+  return deny(`git pull ${other} merges ${other} into ${current}, which changes only through pull requests.`);
+}
+
 const SWITCH_OPTIONS = { long: ['--orphan'], short: 'bBcC' };
 const CREATES_BRANCH = ['-b', '-B', '-c', '-C', '--create', '--force-create', '--orphan'];
 
@@ -1242,6 +1259,7 @@ const GIT_RULES = {
   push: checkPush,
   commit: checkCommit,
   ...Object.fromEntries(ADDS_COMMITS.map((sub) => [sub, checkAddsCommits])),
+  pull: checkPull,
   add: checkAdd,
   ...Object.fromEntries(
     ['diff', 'show', 'log', 'blame', 'annotate', 'cat-file', 'grep', 'format-patch'].map((sub) => [sub, checkGitRead]),

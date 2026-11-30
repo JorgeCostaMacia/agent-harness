@@ -253,6 +253,30 @@ describe('more git rules', () => {
     assert.equal(decisionOf('git merge --ff-only origin/develop', 'develop'), 'allow');
     assert.equal(decisionOf('git merge origin/develop'), 'allow');
   });
+  it('denies a pull that merges another branch into a protected one', () => {
+    for (const command of [
+      'git pull origin feature/x',
+      'git pull --rebase origin feature/x',
+      'git pull --ff-only origin feature/x',
+      'git pull origin develop feature/x',
+      'git pull -s ours origin refs/heads/feature/x',
+      'git switch main && git pull origin develop',
+    ]) {
+      assert.equal(decisionOf(command, 'develop'), 'deny', command);
+    }
+    for (const command of [
+      'git pull',
+      'git pull --ff-only',
+      'git pull origin',
+      'git pull origin develop',
+      'git pull --ff-only origin develop:develop',
+      'git pull -s recursive -X theirs origin develop',
+      'git switch develop && git pull --ff-only',
+    ]) {
+      assert.equal(decisionOf(command, 'develop'), 'allow', command);
+    }
+    assert.equal(decisionOf('git pull origin develop'), 'allow');
+  });
   it('asks before discarding work with checkout -f, switch --discard-changes or stash drop', () => {
     for (const command of [
       'git checkout -f feature/y',
