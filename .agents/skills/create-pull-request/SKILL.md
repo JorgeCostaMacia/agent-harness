@@ -7,7 +7,8 @@ description: >-
   steps, rollback, authorship), evidence that shows the change before and after
   (outputs, screenshots, short videos, Mermaid diagrams), the agent label and
   the assignee, and rewriting the body after every push. Use it before creating
-  or editing a pull request and after pushing to a branch that has one open.
+  or editing a pull request (a PR) and after pushing to a branch that has one
+  open ("open a PR", "update the PR description").
 ---
 
 # Pull requests

@@ -6,7 +6,8 @@ description: >-
   the goal and one sub-issue per story, with only the dependencies that are
   real. No technical stories, no invented requirements, and nothing created
   before the person approves the list. Use when the person wants to break down
-  a project, a feature or an idea into work, or to start a backlog.
+  a project, a feature or an idea into work, or to start a backlog. To plan one
+  change, use create-plan instead.
 ---
 
 # Create a backlog
