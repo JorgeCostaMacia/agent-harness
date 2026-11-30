@@ -31,6 +31,11 @@
       "description": "How a pull request is opened and kept up to date: the base branch the workflow names, a Conventional Commits title, the body built from a template (why, what changes, changelog, evidence, verification, complexity, deploy steps, rollback, authorship), before/after evidence and Mermaid diagrams, the agent label and the assignee, and rewriting the body after every push."
     },
     {
+      "name": "openspec-setup",
+      "source": "./plugins/openspec-setup",
+      "description": "Set up or update OpenSpec in a repository: check the CLI, run openspec init for Claude Code, and write openspec/config.yaml with the house rules on the built-in spec-driven schema (behavior-only specs, decisions and contracts in the design, vertical phases that end in verification, and test-first implementation one phase per pull request)."
+    },
+    {
       "name": "code-style-md",
       "source": "./plugins/code-style-md",
       "description": "How Markdown is written in every repository, whatever the stack and its tools: one paragraph per line, never wrapped by hand and with no forced breaks; no trailing whitespace; code spans for everything literal and bold kept rare; fenced code blocks with their language and commands without a prompt; relative links inside the repo; small tables for comparisons only; sentence-case headings, alerts, Mermaid diagrams, and HTML only where Markdown cannot; and reflowing an existing repo once."

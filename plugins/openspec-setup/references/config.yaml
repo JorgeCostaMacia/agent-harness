@@ -1,0 +1,41 @@
+schema: spec-driven
+
+context: |
+  <What the repository is, in one or two sentences.>
+  Stack: <languages, frameworks, storage, messaging>.
+  Build and test: <the exact commands, e.g. dotnet build / dotnet test, pnpm check>.
+  Workflow: <the branching workflow from AGENTS.md, and the base branch for pull requests>.
+  Conventions: follow the repository's AGENTS.md and the skills it lists.
+
+rules:
+  proposal:
+    - Say why the change is needed and what it changes for whoever uses the system. Link the issue when there is one.
+    - End with what is out of scope.
+  specs:
+    - Observable behavior only. No class names, libraries or implementation steps.
+    - One behavior per requirement. One scenario per requirement, written as a single Given/When/Then line; add scenarios only for distinct edge cases.
+    - Reuse the existing capability folders. Name a new one after a lasting behavior (order-refunds), never after the task (add-refund-button).
+    - A MODIFIED requirement copies the whole existing requirement with every scenario, then changes it.
+  design:
+    - Decisions in one line each, naming the discarded alternative when it is not obvious.
+    - Contracts as public signatures only, in the language of each one, grouped by type (API endpoints and payloads, domain, application services, ports and repositories, events and messages, database schema, UI copy). Leave out the types that do not change.
+    - Test strategy that proves the behavior with as few tests as possible. One acceptance test per user goal through the public API or UI; unit tests for the rules, with cases chosen by equivalence partitions and boundary values; contract tests between repositories instead of end-to-end tests. Never prove the same behavior twice at different levels.
+    - Suggestions the person may take or leave go in their own list, marked as optional. Suggest a pattern only when the current code shows a concrete need for it.
+  tasks:
+    - Each numbered group is a phase. A phase is a vertical slice through every layer and repository it needs (contract, logic, persistence and UI together) that builds and passes its checks on its own and never leaves the system in a wrong state.
+    - Phase 1 delivers something a person can run or see.
+    - A task that follows an existing pattern names the file to copy it from.
+    - Every phase ends with two tasks. First, run the repository's build, format check and tests, and fix what fails. Second, stop and present the phase to the person.
+
+operations:
+  apply:
+    guidance:
+      - Implement only the first phase that has unchecked tasks, then stop. The next phase starts when the person asks for it.
+      - Before writing code, list the tests the phase needs, with their names and level, and wait for the person to approve the list.
+      - Work test first. One failing test, the least code that passes it, then the next. Refactor only with the tests green, never in the same commit as new behavior.
+      - Take a test's expected value from the spec scenario, never from running the code.
+      - Stop and ask when a design decision is missing from the design, when something beyond the plan seems needed, when a test would have to change, be skipped or be deleted, after two failed attempts to make a test pass, or when one step grows beyond about 50 lines or 3 files.
+      - At the end of the phase, run the repository's checks, check off its tasks, commit following the repository's commit conventions, and propose the pull request for the phase.
+  archive:
+    guidance:
+      - Archive the change in the pull request of its last phase, once that phase's checks pass.
