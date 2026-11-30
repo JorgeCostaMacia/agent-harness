@@ -4,29 +4,36 @@
 
 import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
-import { basename, posix, resolve } from 'node:path';
+import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PROTECTED_BRANCHES = new Set(['main', 'master', 'develop']);
 const DOWNLOADERS = new Set(['curl', 'wget', 'iwr', 'irm', 'invoke-webrequest', 'invoke-restmethod']);
-const READERS = new Set(['cat', 'head', 'tail', 'less', 'more', 'bat', 'type', 'gc', 'get-content', 'source', '.']);
 
 const deny = (reason) => ({ decision: 'deny', reason });
 const ask = (reason) => ({ decision: 'ask', reason });
 // The first deny wins; otherwise the first ask.
 const merge = (a, b) => (a?.decision === 'deny' ? a : b?.decision === 'deny' ? b : (a ?? b));
 
-const CREDENTIAL_FILES = new Set(['.netrc', '_netrc', '.git-credentials', '.npmrc', '.pypirc']);
-const CREDENTIAL_PATHS = [
-  '.aws/credentials',
-  '.config/gh/hosts.yml',
-  'github cli/hosts.yml',
-  '.docker/config.json',
-  '.kube/config',
-  'nuget/nuget.config',
-  '.azure/',
-  '.ssh/',
-];
+const CREDENTIAL_FILES = new Set([
+  '.netrc',
+  '_netrc',
+  '.git-credentials',
+  '.npmrc',
+  '.pypirc',
+  '.pgpass',
+  '.htpasswd',
+  '.dev.vars',
+  'secrets.json',
+  'nuget.config',
+  'launchsettings.json',
+  'credentials.json',
+  '.credentials.json',
+]);
+const SECRET_EXTENSIONS = /\.(pem|key|pfx|p12|crt|cer|ppk|jks|keystore|user|bak|dump|tfstate|tfstate\.backup)$/;
+// Everything under these folders, wherever they are.
+const CREDENTIAL_FOLDERS = ['.ssh', '.azure', '.aws', '.config/gcloud'];
+const CREDENTIAL_PATHS = ['.config/gh/hosts.yml', 'github cli/hosts.yml', '.docker/config.json', '.kube/config'];
 // curl's short flags are case-sensitive: -d, -F and -T upload, while -f (fail) and -t (telnet option) do not.
 // Short flags join (-sd x, -dx): a flag that takes a value ends the group.
 const UPLOAD_LETTERS = new Set(['d', 'F', 'T']);
@@ -47,14 +54,67 @@ const UPLOAD_LONG_FLAGS = new Set([
   '--body-file',
 ]);
 
+const cleanPath = (path) => String(path).replace(/["']/g, '').replace(/\\/g, '/').toLowerCase();
+
 export function isSecretPath(path) {
-  const clean = String(path).replace(/["']/g, '').replace(/\\/g, '/').toLowerCase();
-  const name = basename(clean);
-  if (/^\.env(\..+)?$/.test(name)) {
-    return !/\.(example|sample|template|dist)$/.test(name);
+  const clean = cleanPath(path);
+  const name = posix.basename(clean);
+  if (!name || /\.(example|sample|template|dist)$/.test(name)) return false;
+  if (/^\.env(\..+)?$/.test(name) || CREDENTIAL_FILES.has(name) || SECRET_EXTENSIONS.test(name)) return true;
+  if (/^appsettings(\..+)?\.json$/.test(name) || /^(service[-_]?account|client[-_]?secret).*\.json$/.test(name)) {
+    return true;
   }
-  if (CREDENTIAL_FILES.has(name) || CREDENTIAL_PATHS.some((part) => clean.includes(part))) return true;
-  return /\.(pem|key|pfx|p12)$/.test(name) || /^id_(rsa|dsa|ecdsa|ed25519)$/.test(name);
+  if (/^id_(rsa|dsa|ecdsa|ed25519)$/.test(name)) return true;
+  const segments = `/${clean}/`;
+  return CREDENTIAL_FOLDERS.some((d) => segments.includes(`/${d}/`)) || CREDENTIAL_PATHS.some((p) => clean.includes(p));
+}
+
+// Files that hold secrets but that a .NET repo commits on purpose: staging them is allowed, reading them is not.
+function isCommittedConfig(path) {
+  const clean = cleanPath(path);
+  const name = posix.basename(clean);
+  if (name === 'nuget.config') return !clean.includes('nuget/nuget.config');
+  return name === 'launchsettings.json' || /^appsettings(\..+)?\.json$/.test(name);
+}
+
+// Sample names: a glob that matches a secret one and no ordinary one, like .e* or *.pem, aims at secrets.
+const SECRET_SAMPLES = [
+  ...['.env', '.env.local', '.npmrc', '.netrc', '.pgpass', '.git-credentials', '.htpasswd', '.dev.vars', 'id_rsa'],
+  ...['server.pem', 'server.key', 'site.pfx', 'site.crt', 'putty.ppk', 'app.jks', 'terraform.tfstate', 'db.dump'],
+  ...['db.bak', 'app.csproj.user', 'appsettings.json', 'appsettings.development.json', 'secrets.json'],
+  ...['nuget.config', 'launchsettings.json', 'credentials.json'],
+];
+const PLAIN_SAMPLES = ['readme.md', 'index.ts', 'package.json', 'main.go', 'app.py', 'program.cs', 'web.config', 'a'];
+
+function globToRegExp(glob) {
+  const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let source = '';
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    const close = c === '[' ? glob.indexOf(']', i + 2) : c === '{' ? glob.indexOf('}', i + 1) : -1;
+    if (c === '*') source += '[^/]*';
+    else if (c === '?') source += '[^/]';
+    else if (close < 0) source += escape(c);
+    else {
+      const inner = glob.slice(i + 1, close);
+      source += c === '[' ? `[${inner.replace(/^!/, '^').replace(/\\/g, '\\\\')}]` : `(${inner.split(',').map(escape).join('|')})`;
+      i = close;
+    }
+  }
+  return new RegExp(`^${source}$`);
+}
+
+// A path that is a secret, or a glob that aims at one.
+export function mentionsSecret(path) {
+  if (isSecretPath(path)) return true;
+  const name = posix.basename(cleanPath(path));
+  if (!/[*?[{]/.test(name)) return false;
+  try {
+    const pattern = globToRegExp(name);
+    return SECRET_SAMPLES.some((s) => pattern.test(s)) && !PLAIN_SAMPLES.some((s) => pattern.test(s));
+  } catch {
+    return false;
+  }
 }
 
 // A command that sends data out of the machine: an upload with curl, wget or PowerShell, a copy to a remote host,
@@ -764,7 +824,19 @@ function checkGit({ texts, state, env }) {
       }
       return null;
     case 'add':
-      if (rest.some(isSecretPath)) return deny('That file holds secrets and must never be staged.');
+      if (rest.some((a) => mentionsSecret(a) && !isCommittedConfig(a))) {
+        return deny('That file holds secrets and must never be staged.');
+      }
+      return null;
+    case 'diff':
+    case 'show':
+    case 'log':
+    case 'blame':
+    case 'annotate':
+    case 'cat-file':
+    case 'grep':
+    case 'format-patch':
+      if (rest.some((a) => pathsIn(a).some(mentionsSecret))) return deny(READS_SECRET);
       return null;
     case 'switch':
     case 'checkout':
@@ -821,9 +893,67 @@ function checkPackages({ command, texts }) {
   return null;
 }
 
-function checkSecrets({ command, texts }) {
-  if (READERS.has(command) && texts.slice(1).some(isSecretPath)) {
-    return deny('That file holds secrets. Ask the person for the value you need instead of reading it.');
+const READS_SECRET = 'That file holds secrets. Ask the person for the value you need instead of reading it.';
+
+// Commands that may name a secret file without printing it: they list, test, create, write, delete or use it.
+const USES_WITHOUT_READING = new Set([
+  ...['ls', 'dir', 'stat', 'file', 'test', '[', '[[', 'touch', 'chmod', 'chown', 'icacls', 'attrib', 'realpath'],
+  ...['readlink', 'basename', 'dirname', 'echo', 'printf', 'find', 'mkdir', 'tee', 'rm', 'del', 'erase', 'unlink'],
+  ...['cd', 'chdir', 'pushd', 'ssh', 'ssh-add', 'ssh-keygen', 'ssh-copy-id'],
+  ...['test-path', 'get-item', 'gi', 'get-childitem', 'gci', 'get-acl', 'new-item', 'ni', 'set-content'],
+  ...['add-content', 'out-file', 'remove-item', 'ri', 'set-location', 'sl', 'push-location', 'write-host'],
+  ...['write-output'],
+]);
+const COPIES = new Set(['cp', 'copy', 'copy-item', 'cpi', 'mv', 'move', 'move-item', 'mi', 'ln', 'install']);
+const SEARCHES = new Set(['grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'findstr', 'select-string', 'sls']);
+// Options whose file a program loads without printing it.
+const LOADS_FILE = /^--(env-file|kubeconfig)$/;
+
+// The paths a word can name: the word, the file after @ (curl -d @x), the value of -Name:value or --name=value,
+// and the path after a ref or a host (HEAD:.env, host:~/.ssh/id_rsa). A URL names none.
+function pathsIn(word) {
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(word)) return [];
+  const paths = [word];
+  if (word.includes('@')) paths.push(word.slice(word.indexOf('@') + 1));
+  const option = /^-[^=:]+[=:](.*)$/s.exec(word);
+  if (option) paths.push(option[1]);
+  if (word.lastIndexOf(':') > 1) paths.push(word.slice(word.lastIndexOf(':') + 1));
+  return paths;
+}
+
+// The arguments that name files a command reads: without the search pattern of grep and the like, the destination
+// of a copy, and the files that --env-file and the like only load.
+function readArguments(command, args) {
+  const identity = command === 'scp' || command === 'sftp';
+  let kept = args.filter(
+    (arg, i) =>
+      !LOADS_FILE.test(args[i - 1] ?? '') &&
+      !/^--(env-file|kubeconfig)=/.test(arg) &&
+      !(identity && args[i - 1] === '-i'),
+  );
+  if (SEARCHES.has(command)) {
+    const powershell = command === 'select-string' || command === 'sls';
+    const named = (arg) => (powershell ? isParam(arg, '-pattern', 4) : ['-e', '--regexp', '-f', '--file'].includes(arg));
+    const at = kept.findIndex(named);
+    if (at >= 0) kept = kept.filter((_, i) => i !== at + 1 || /^(-f|--file)$/.test(kept[at]));
+    else {
+      const pattern = kept.findIndex((arg) => !arg.startsWith('-') && !(command === 'findstr' && arg.startsWith('/')));
+      kept = kept.filter((_, i) => i !== pattern);
+    }
+  }
+  if (COPIES.has(command)) {
+    const destination = kept.findIndex((arg) => isParam(arg, '-destination', 4) || arg === '-t');
+    if (destination >= 0) kept = kept.filter((_, i) => i !== destination + 1);
+    else kept = kept.filter((_, i) => i !== kept.findLastIndex((arg) => !arg.startsWith('-')));
+  }
+  return kept;
+}
+
+function checkSecrets({ command, texts, redirects }) {
+  if (redirects.some((r) => r.op === '<' && mentionsSecret(r.word.text))) return deny(READS_SECRET);
+  if (USES_WITHOUT_READING.has(command)) return null;
+  if (readArguments(command, texts.slice(1)).some((arg) => pathsIn(arg).some(mentionsSecret))) {
+    return deny(READS_SECRET);
   }
   return null;
 }
@@ -907,7 +1037,7 @@ function checkDeletes({ command, texts }) {
   return null;
 }
 
-const RULES = [checkInterpreter,checkPackages, checkSecrets, checkGh, checkUploads, checkDeletes];
+const RULES = [checkInterpreter, checkPackages, checkSecrets, checkGh, checkUploads, checkDeletes];
 
 function checkSegment(segment, state, feed) {
   if (segment.words.length > 0) track(segment.words.map((w) => w.text), state);
@@ -1062,7 +1192,9 @@ export function checkToolCall(input, currentBranch) {
   if ((tool === 'Bash' || tool === 'PowerShell') && typeof toolInput.command === 'string') {
     verdict = checkCommand(toolInput.command, currentBranch, tool === 'PowerShell' ? 'powershell' : 'bash');
   } else if (tool === 'Read' && isSecretPath(toolInput.file_path ?? '')) {
-    verdict = deny('That file holds secrets. Ask the person for the value you need instead of reading it.');
+    verdict = deny(READS_SECRET);
+  } else if (tool === 'Grep' && [toolInput.path, toolInput.glob].some((p) => p && mentionsSecret(p))) {
+    verdict = deny(READS_SECRET);
   }
   return applyPermissionMode(verdict, input.permission_mode);
 }
