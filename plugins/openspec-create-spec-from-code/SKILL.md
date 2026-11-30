@@ -11,9 +11,9 @@ description: >-
 
 # Specs from existing code
 
-OpenSpec changes are deltas: a change can modify or remove a requirement only if the main specs already hold it. Behavior built before the repo used OpenSpec has no spec, so every change over it would land as new and the specs would forget what was there. This skill writes that missing starting point for the part the person is about to touch, never the whole repo at once.
+OpenSpec changes are deltas: a change can modify or remove a requirement only if the main specs already hold it. Behavior that existed before the repo used OpenSpec has no spec. Every change over it would then land as new, and the specs would forget what was there. This skill writes that missing starting point for the part the person is about to touch, never the whole repo at once.
 
-The result is what agents will treat as the truth from now on. A spec that describes a bug as intended is worse than no spec, so every sentence must hold against the code and describe something someone meant.
+The result is what agents will treat as the truth from now on. A spec that describes a bug as intended is worse than no spec. So every sentence must be true for the code and describe something that someone meant.
 
 ## 1. What to cover
 
@@ -32,12 +32,12 @@ Read what the person asked:
 - Read `openspec/config.yaml`: its `context` and its `specs` rules apply to everything written here.
 - `openspec list --specs`: when a spec already covers part of the scope, extend it instead of creating another.
 - Name each capability after a lasting business concept in kebab-case (`order-refunds`), never after a class, a table or a folder. When the scope holds unrelated concepts, propose splitting it.
-- `openspec list`: when an active change already has a delta for the capability, warn the person that extending the main spec now can conflict with that change's archive, and ask before going on.
+- `openspec list`. If an active change already has a delta for the capability, warn the person: an extension of the main spec now can conflict with the archive of that change. Ask before you continue.
 - Confirm the scope and the capability names with the person.
 
 ## 3. Collect the evidence
 
-Do not read the code yourself. Send up to four read-only subagents in parallel, on a cheaper model, one per area of the scope (for example: entry points and contracts; domain and application rules; persistence and messaging; the tests). Each one returns a list of candidate behaviors, and for each:
+Do not read the code yourself. Send up to four read-only subagents in parallel, on a cheaper model, one for each area of the scope. For example: entry points and contracts; domain and application rules; persistence and messaging; the tests. Each one returns a list of candidate behaviors, and for each:
 
 - the behavior in one plain sentence, as seen from outside;
 - where it lives (`file:line`) and the test that covers it, or "no test";

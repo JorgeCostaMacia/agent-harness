@@ -1,6 +1,6 @@
 # Before and after diagrams
 
-Diagrams go in the body as Mermaid code blocks; GitHub renders them, so nothing is uploaded.
+Diagrams go in the body as Mermaid code blocks. GitHub renders them, so you upload nothing.
 
 ## Layout
 
