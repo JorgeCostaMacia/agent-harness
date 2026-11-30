@@ -26,6 +26,11 @@
       "description": "How a repository keeps its changelog: one CHANGELOG.md listing, newest first, only what a consumer has to act on (majors, behavior changes, new requirements), written on the release branch with the version bump, while README and AGENTS describe the present and carry no history."
     },
     {
+      "name": "git-pull-request",
+      "source": "./plugins/git-pull-request",
+      "description": "How a pull request is opened and kept up to date: the base branch the workflow names, a Conventional Commits title, the body built from a template (why, what changes, changelog, evidence, verification, complexity, deploy steps, rollback, authorship), before/after evidence and Mermaid diagrams, the agent label and the assignee, and rewriting the body after every push."
+    },
+    {
       "name": "code-style-md",
       "source": "./plugins/code-style-md",
       "description": "How Markdown is written in every repository, whatever the stack and its tools: one paragraph per line, never wrapped by hand and with no forced breaks; no trailing whitespace; code spans for everything literal and bold kept rare; fenced code blocks with their language and commands without a prompt; relative links inside the repo; small tables for comparisons only; sentence-case headings, alerts, Mermaid diagrams, and HTML only where Markdown cannot; and reflowing an existing repo once."
