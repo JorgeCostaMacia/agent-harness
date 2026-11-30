@@ -25,15 +25,15 @@ The .NET *how* of `logging` (load it for the *why*). **Serilog is the accepted c
 _logger.LogInformation(GetType().Name);
 ```
 
-The class's own name is the grouping key: fixed, unique, and never typed by hand. Use a literal (`"UserLoad"`) only where one class logs more than one event. The literal is the event's name in PascalCase — no spaces, no full stop (`"ProducerFailed"`, `"RequestEnd"`) — so every message, a class name or a literal, has one shape in the log store; a library over a framework whose events already have names keeps those (`JobToBeExecuted`, Quartz's own callbacks).
+The class's own name is the grouping key: fixed, unique, and never typed by hand. Use a literal (`"UserLoad"`) only where one class logs more than one event. The literal is the event's name in PascalCase, with no spaces and no full stop (`"ProducerFailed"`, `"RequestEnd"`). So every message, a class name or a literal, has one shape in the log store. If a library wraps a framework whose events already have names, it keeps those names (`JobToBeExecuted`, Quartz's own callbacks).
 
-- No interpolation (`$"…"`), no `{Placeholder}` templates: Serilog keeps the template and its properties apart, but what the store groups on is the rendered line, and that is where a placeholder's value lands (see `logging`).
-- Failure: `_logger.LogError(exception, GetType().Name)` — **the exception is the first argument**, so Serilog captures it structured; the message is the same as the success path's, the level tells them apart.
-- Levels keep `logging`'s names through `ILogger` (`Information`, `Warning`, `Error`, `Critical`); Serilog writes `Critical` as `Fatal` — the same level, so a `MinimumLevel` of `Fatal` in configuration is `Critical` in code.
+- No interpolation (`$"…"`), no `{Placeholder}` templates. Serilog keeps the template and its properties apart, but the store groups on the rendered line. The value of a placeholder lands in that line (see `logging`).
+- Failure: `_logger.LogError(exception, GetType().Name)` — **the exception is the first argument**, so Serilog captures it structured. The message is the same as on the success path; the level tells them apart.
+- Levels keep `logging`'s names through `ILogger` (`Information`, `Warning`, `Error`, `Critical`). Serilog writes `Critical` as `Fatal`. It is the same level, so a `MinimumLevel` of `Fatal` in configuration is `Critical` in code.
 
 ## Properties — through the log context
 
-Every property is pushed into `Serilog.Context.LogContext` around the statement; the line carries whatever is pushed when it is written.
+Push every property into `Serilog.Context.LogContext` around the statement. The line carries every property that the context holds when Serilog writes the line.
 
 **One log statement — push each property in its own `using`:**
 
@@ -49,7 +49,7 @@ using (LogContext.PushProperty("CorrelationId", context.Message.AggregateCorrela
 
 It reads at a glance, and a generated handler stays uniform with every other.
 
-**The same set in several statements — one `PushProperties` helper per class**, so the list lives once and the statements cannot drift apart (today only the libraries' own loggers log several lines with one set — the bus's does it this way; an application class logs one):
+**The same set in several statements — one `PushProperties` helper per class**, so the list lives once and the statements cannot drift apart. Today only the libraries' own loggers log several lines with one set, and the bus's logger does it this way. An application class logs one line:
 
 ```csharp
 private static IDisposable PushProperties(
@@ -89,7 +89,7 @@ builder.Services.AddSerilog((services, config) => config
     .WithDefaults());                                   // JorgeCostaMacia.Serilog
 ```
 
-`WithDefaults()` (`JorgeCostaMacia.Serilog.Infrastructure`) adds what every line needs: `FromLogContext` — without it no pushed property reaches the line —, the thread and process ids, structured exception details, and the entry assembly's `Version` and `Application`. Don't re-add those enrichers by hand; anything a service needs on top is configuration.
+`WithDefaults()` (`JorgeCostaMacia.Serilog.Infrastructure`) adds what every line needs: `FromLogContext`, the thread and process ids, structured exception details, and the entry assembly's `Version` and `Application`. Without `FromLogContext`, no pushed property reaches the line. Don't re-add those enrichers by hand; anything a service needs on top is configuration.
 
 ### HTTP hosts
 
@@ -111,12 +111,12 @@ app.UseEnrichAuthenticationMiddleware();                        // pushes the au
 app.UseAuthorization();
 ```
 
-**The request log wraps the exception handler and authorization**: a failed request is then logged with the status it really got (400, 500), and a refused one (401, 403) is logged too. Put the request log inside the exception handler and every failure is logged as a 500. An endpoint handler logs nothing of its own: the request log is its line, with the status it answered and the properties the enrichers pushed.
+**The request log wraps the exception handler and authorization**. Then it logs a failed request with the status it really got (400, 500), and it logs a refused one (401, 403) too. If the request log is inside the exception handler, it logs every failure as a 500. An endpoint handler logs nothing of its own: the request log is its line, with the status it answered and the properties the enrichers pushed.
 
 ### Bus hosts
 
-The bus pipeline logs a failed message and its retry or parking, and its own lines already carry the message `Body` (the bus's logger pushes it into the context). A handler therefore logs only its own success line — pushing its parameters and counts, never the payload again — and lets an exception propagate: logging it there too would log one failure twice.
+The bus pipeline logs a failed message and its retry or parking. Its own lines already carry the message `Body`, because the bus's logger pushes it into the context. So a handler logs only its own success line, with its parameters and counts, and never the payload again. It lets an exception propagate: a second log of the exception in the handler would log one failure twice.
 
 ## Configuration
 
-Serilog is configured from `appsettings` (`Serilog:MinimumLevel`), and a source is turned up or down with **`MinimumLevel:Override`** — never by deleting statements. When the default is stricter than a package's own logs (a `Default` of `Error` hiding a library's expected-failure `Warning`s), override that package's namespace instead of lowering the default.
+Serilog reads its configuration from `appsettings` (`Serilog:MinimumLevel`). To turn a source up or down, use **`MinimumLevel:Override`**; never delete statements. A `Default` of `Error` can hide the expected-failure `Warning`s of a library. If the default is stricter than a package's own logs, override that package's namespace instead of lowering the default.
