@@ -601,6 +601,44 @@ describe('secrets', () => {
     assert.equal(ps("[IO.File]::Exists('.env')"), 'allow');
     assert.equal(ps("[IO.File]::ReadAllText('README.md')"), 'allow');
   });
+  it('matches a glob against the whole path, not only the file name', () => {
+    for (const command of [
+      'cat ~/.s*h/*',
+      'cat ~/.s?h/id_*',
+      'cat /home/me/.[s]sh/config',
+      'cat ~/.a*/credentials',
+      'cat ~/.config/g*/*',
+      'cat src/*.pem',
+      'cat {.env,README.md}',
+      'cat .e{n,x}v',
+      'cat {,a}{,a}{,a}{,a}{,a}{,a}{,a}.env',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    // Long globs and remote paths are matched in linear time.
+    const started = performance.now();
+    for (const command of [
+      `cat ${'*?'.repeat(2000)}q`,
+      `cat ${'*a'.repeat(20000)}z`,
+      `scp ${'a'.repeat(200000)} x`,
+      `rsync -av ${'@'.repeat(200000)} b`,
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command.slice(0, 40));
+    }
+    assert.ok(performance.now() - started < 2000, 'long globs take too long');
+    for (const command of [
+      'cat src/*/index.ts',
+      'cat docs/*.md',
+      'cat ~/.*/config',
+      'ls ~/.s*h/*',
+      'cat */*',
+      'cat [a-z]*.json',
+      'cat "notes[1].txt"',
+      'cat {a,b}.md',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
   it('still lets a .NET repo stage the config files it commits', () => {
     assert.equal(decisionOf('git add src/Api/appsettings.json Properties/launchSettings.json nuget.config'), 'allow');
     assert.equal(decisionOf('git add secrets.json'), 'deny');

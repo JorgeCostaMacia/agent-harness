@@ -82,45 +82,138 @@ function isCommittedConfig(path) {
   return name === 'launchsettings.json' || /^appsettings(\..+)?\.json$/.test(name);
 }
 
-// Sample names: a glob that matches a secret one and no ordinary one, like .e* or *.pem, aims at secrets.
-const SECRET_SAMPLES = [
+// Sample paths, secret and ordinary. A glob that matches a secret one and no ordinary one, like .e*, *.pem or
+// ~/.s*h/*, aims at secrets.
+const SAMPLE_PATHS = [
   ...['.env', '.env.local', '.npmrc', '.netrc', '.pgpass', '.git-credentials', '.htpasswd', '.dev.vars', 'id_rsa'],
   ...['server.pem', 'server.key', 'site.pfx', 'site.crt', 'putty.ppk', 'app.jks', 'terraform.tfstate', 'db.dump'],
   ...['db.bak', 'app.csproj.user', 'appsettings.json', 'appsettings.development.json', 'secrets.json'],
   ...['nuget.config', 'launchsettings.json', 'credentials.json'],
+  ...['.ssh/id_rsa', '.ssh/config', '.ssh/known_hosts', '.aws/credentials', '.aws/config', '.azure/config'],
+  ...['.config/gcloud/credentials.db', 'gcloud/credentials.db', '.kube/config', '.docker/config.json'],
+  ...['.config/gh/hosts.yml', 'gh/hosts.yml'],
+  ...['readme.md', 'index.ts', 'package.json', 'main.go', 'app.py', 'program.cs', 'web.config', 'a', 'a/a', 'a/a/a'],
+  ...['src/index.ts', 'docs/readme.md', '.github/ci.yml', '.vscode/settings.json', '.git/config', '.config/app.json'],
+  ...['.cache/a', 'node_modules/a'],
 ];
-const PLAIN_SAMPLES = ['readme.md', 'index.ts', 'package.json', 'main.go', 'app.py', 'program.cs', 'web.config', 'a'];
+const GLOB_CHARS = /[*?[{]/;
+// More alternatives than this in braces ({a,b}{c,d}…) is no ordinary path: it counts as aiming at secrets.
+const MAX_BRACE_EXPANSIONS = 64;
 
-function globToRegExp(glob) {
-  const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  let source = '';
-  for (let i = 0; i < glob.length; i++) {
-    const c = glob[i];
-    const close = c === '[' ? glob.indexOf(']', i + 2) : c === '{' ? glob.indexOf('}', i + 1) : -1;
-    if (c === '*') source += '[^/]*';
-    else if (c === '?') source += '[^/]';
-    else if (close < 0) source += escape(c);
-    else {
-      const inner = glob.slice(i + 1, close);
-      if (c === '[') source += `[${inner.replace(/^!/, '^').replace(/\\/g, '\\\\')}]`;
-      else source += `(${inner.split(',').map(escape).join('|')})`;
-      i = close;
+// The globs that braces expand to ({.env,x} is .env and x), or null when there are too many.
+function expandBraces(glob) {
+  const pending = [glob];
+  const done = [];
+  while (pending.length > 0) {
+    const text = pending.pop();
+    let open = -1;
+    let close = -1;
+    let comma = false;
+    for (let i = 0; i < text.length && close < 0; i++) {
+      if (text[i] === '{') [open, comma] = [i, false];
+      else if (text[i] === ',') comma ||= open >= 0;
+      else if (text[i] === '}' && comma) close = i;
     }
+    if (close < 0) done.push(text);
+    else {
+      const [before, after] = [text.slice(0, open), text.slice(close + 1)];
+      for (const choice of text.slice(open + 1, close).split(',')) pending.push(before + choice + after);
+    }
+    if (done.length + pending.length > MAX_BRACE_EXPANSIONS) return null;
   }
-  return new RegExp(`^${source}$`);
+  return done;
 }
 
-// A path that is a secret, or a glob that aims at one.
-export function mentionsSecret(path) {
-  if (isSecretPath(path, { folders: isPathLike(String(path)) })) return true;
-  const name = posix.basename(cleanPath(path));
-  if (!/[*?[{]/.test(name)) return false;
-  try {
-    const pattern = globToRegExp(name);
-    return SECRET_SAMPLES.some((s) => pattern.test(s)) && !PLAIN_SAMPLES.some((s) => pattern.test(s));
-  } catch {
-    return false;
+// A [class] of a glob, such as [a-z], [!.] or [^0-9], as a test of one character.
+function globClass(inner) {
+  const negate = /^[!^]/.test(inner);
+  const set = negate ? inner.slice(1) : inner;
+  const ranges = [];
+  for (let k = 0; k < set.length; k++) {
+    if (set[k + 1] === '-' && k + 2 < set.length) {
+      ranges.push([set[k], set[k + 2]]);
+      k += 2;
+    } else {
+      ranges.push([set[k], set[k]]);
+    }
   }
+  return (ch) => ch !== '/' && ranges.some(([from, to]) => ch >= from && ch <= to) !== negate;
+}
+
+// A glob as a list of tokens that each match one character (a literal, ?, a [class]), or a * that matches a run of
+// them. Neither crosses a /.
+function globTokens(glob) {
+  const tokens = [];
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    const close = c === '[' ? glob.indexOf(']', i + 2) : -1;
+    if (c === '*') {
+      if (tokens.at(-1) !== '*') tokens.push('*');
+    } else if (c === '?') {
+      tokens.push((ch) => ch !== '/');
+    } else if (close > 0) {
+      tokens.push(globClass(glob.slice(i + 1, close)));
+      i = close;
+    } else {
+      tokens.push((ch) => ch === c);
+    }
+  }
+  return tokens;
+}
+
+// Matches a glob to a text in time linear in their lengths: reach[j] says the tokens so far can match text[0, j).
+function globMatches(tokens, text) {
+  if (tokens.filter((t) => t !== '*').length > text.length) return false;
+  let reach = [true, ...Array(text.length).fill(false)];
+  for (const token of tokens) {
+    const next = Array(text.length + 1).fill(false);
+    let open = false;
+    for (let j = 0; j <= text.length; j++) {
+      if (token === '*') {
+        if (j > 0 && text[j - 1] === '/') open = false;
+        open ||= reach[j];
+        next[j] = open;
+      } else if (j < text.length && reach[j] && token(text[j])) {
+        next[j + 1] = true;
+      }
+    }
+    reach = next;
+  }
+  return reach[text.length];
+}
+
+// A glob that aims at secrets: it matches a secret sample path and no ordinary one. The folders before the first
+// wildcard stay as they are: for ~/.s*h/*, the samples are matched against .s*h/* and judged under ~/.
+function globAimsAtSecret(glob) {
+  const segments = glob.split('/');
+  const first = segments.findIndex((s) => /[*?[]/.test(s));
+  if (first < 0) return false;
+  const prefix = segments.slice(0, first).join('/');
+  const tokens = globTokens(segments.slice(first).join('/'));
+  let secret = false;
+  for (const sample of SAMPLE_PATHS) {
+    if (!globMatches(tokens, sample)) continue;
+    if (!isSecretPath(prefix ? `${prefix}/${sample}` : sample)) return false;
+    secret = true;
+  }
+  return secret;
+}
+
+// A path that is a secret, or a glob that aims at one. Braces expand to separate paths first: {.env,a} names .env.
+export function mentionsSecret(path) {
+  const text = String(path);
+  if (isSecretPath(text, { folders: isPathLike(text) })) return true;
+  const clean = cleanPath(text);
+  if (!GLOB_CHARS.test(clean)) return false;
+  const paths = expandBraces(clean);
+  return !paths || paths.some((p) => (p !== clean && isSecretPath(p)) || globAimsAtSecret(p));
+}
+
+// An scp or rsync path on another host: host:path or user@host:path, with no / or \ before the colon. A drive
+// letter (C:\x) is local.
+function isRemotePath(arg) {
+  const colon = arg.indexOf(':');
+  return colon > 0 && !/[/\\]/.test(arg.slice(0, colon)) && !/^[a-z]:/i.test(arg);
 }
 
 // A command that sends data out of the machine: an upload with curl, wget or PowerShell, a copy to a remote host,
@@ -128,7 +221,7 @@ export function mentionsSecret(path) {
 function sendsDataOut(command, args) {
   if (command === 'curl' || command === 'wget') return uploadsWithCurl(args, command === 'curl');
   if (['iwr', 'irm', 'invoke-webrequest', 'invoke-restmethod'].includes(command)) return uploadsWithPowerShell(args);
-  if (['scp', 'rsync'].includes(command)) return args.some((a) => /^[^/\\]*@?[^/\\:]+:/.test(a) && !/^[a-z]:/i.test(a));
+  if (['scp', 'rsync'].includes(command)) return args.some(isRemotePath);
   return ['nc', 'ncat', 'netcat', 'socat'].includes(command);
 }
 
