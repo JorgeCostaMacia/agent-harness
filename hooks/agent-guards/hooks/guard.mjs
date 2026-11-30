@@ -541,14 +541,60 @@ function shellProgram(command, words) {
   return { dialect, stdin: true };
 }
 
-function checkShell(ctx) {
-  const program = shellProgram(ctx.command, ctx.words);
+// Script interpreters: the flag that passes code on the command line, and the options that take a value.
+const INTERPRETERS = {
+  python: { code: ['-c'], valued: ['-W', '-X'] },
+  node: { code: ['-e', '--eval', '-p', '--print'], valued: ['-r', '--require', '--import', '--loader', '--input-type'] },
+  perl: { code: ['-e', '-E'], valued: [] },
+  ruby: { code: ['-e'], valued: ['-r', '-I'] },
+  php: { code: ['-r'], valued: ['-c', '-d'] },
+};
+
+const interpreterName = (command) =>
+  /^(python[\d.]*|py)$/.test(command) ? 'python' : command === 'nodejs' ? 'node' : command;
+
+// What a script interpreter runs. Its code is not shell, so it carries no dialect.
+function scriptProgram(command, words) {
+  const name = interpreterName(command);
+  if (name === 'source' || name === '.') return words[1] ? { file: words[1] } : null;
+  const spec = INTERPRETERS[name];
+  if (!spec) return null;
+  const args = words.slice(1);
+  for (let i = 0; i < args.length; i++) {
+    const t = args[i].text;
+    if (spec.code.includes(t)) return { words: args.slice(i + 1, i + 2) };
+    if ((name === 'python' && t === '-m') || (name === 'php' && t === '-f')) return { file: args[i + 1] };
+    if (t === '-') return { stdin: true };
+    if (spec.valued.includes(t)) i++;
+    else if (!t.startsWith('-')) return { file: args[i] };
+  }
+  return { stdin: true };
+}
+
+const DOWNLOAD_RUN = 'Running a download straight away runs unreviewed code. Download it, read it, then run it.';
+// PowerShell's (New-Object Net.WebClient).DownloadString(…) downloads too.
+const callsDownload = (text) => /download(string|data|file)\(/i.test(text);
+const isDownload = (texts) => DOWNLOADERS.has(commandName(texts[0] ?? '')) || texts.some(callsDownload);
+
+// True when the segments download something, at any depth.
+function containsDownload(segments) {
+  return segments.some((segment) => {
+    const { words } = unwrap(segment.words);
+    if (words.length > 0 && isDownload(words.map((w) => w.text))) return true;
+    return segment.words.some((w) => w.subs.some((sub) => containsDownload(sub.segments)));
+  });
+}
+
+// A shell or an interpreter: denies a download it would run, and checks the shell code it runs.
+function checkInterpreter(ctx) {
+  const program = shellProgram(ctx.command, ctx.words) ?? scriptProgram(ctx.command, ctx.words);
   if (!program) return null;
+  const runs = [...(program.words ?? []), ...(program.file ? [program.file] : [])];
+  const runsDownload = runs.some((w) => callsDownload(w.text) || w.subs.some((sub) => containsDownload(sub.segments)));
+  if (runsDownload || (program.stdin && ctx.input.download)) return deny(DOWNLOAD_RUN);
+  if (!program.dialect) return null;
   if (program.code !== undefined) return evaluate(parse(program.code, program.dialect), ctx.state.clone());
   if (!program.stdin) return null;
-  if (ctx.input.download) {
-    return deny('Piping a download into a shell runs unreviewed code. Download, read, then run it.');
-  }
   let result = null;
   for (const body of ctx.input.bodies) {
     result = merge(result, evaluate(parse(body, program.dialect), ctx.state.clone()));
@@ -861,7 +907,7 @@ function checkDeletes({ command, texts }) {
   return null;
 }
 
-const RULES = [checkShell, checkPackages, checkSecrets, checkGh, checkUploads, checkDeletes];
+const RULES = [checkInterpreter,checkPackages, checkSecrets, checkGh, checkUploads, checkDeletes];
 
 function checkSegment(segment, state, feed) {
   if (segment.words.length > 0) track(segment.words.map((w) => w.text), state);
@@ -874,8 +920,9 @@ function checkSegment(segment, state, feed) {
   if (words.length === 0) return null;
   const texts = words.map((w) => w.text);
   const command = commandName(texts[0]);
-  feed.download = DOWNLOADERS.has(command);
-  feed.bodies = bodies;
+  // What runs later in the pipeline reads what this one prints: a download, or a heredoc that cat passes on.
+  feed.download ||= isDownload(texts);
+  feed.bodies.push(...bodies);
   const ctx = { command, texts, words, env, state, input, redirects: segment.redirects };
   if (command === 'git') return checkGit(ctx);
   let result = null;
