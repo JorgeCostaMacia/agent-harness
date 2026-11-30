@@ -280,16 +280,23 @@ function checkSegment(tokens, state, previous) {
 }
 
 // The commands nested in $( … ) and backticks, innermost first, so they are checked like the outer command.
+// Text inside single quotes is literal in the shell: a backtick or $( there runs nothing. Blank it out, keeping
+// the length, so only real substitutions are found.
+function maskSingleQuoted(command) {
+  return command.replace(/'[^']*'/g, (quoted) => ' '.repeat(quoted.length));
+}
+
 function nestedCommands(command) {
   const found = [];
-  for (const match of command.matchAll(/`([^`]*)`/g)) found.push(match[1]);
+  const active = maskSingleQuoted(command);
+  for (const match of active.matchAll(/`([^`]*)`/g)) found.push(match[1]);
   const stack = [];
-  for (let i = 0; i < command.length; i++) {
-    if (command[i] === '$' && command[i + 1] === '(') {
+  for (let i = 0; i < active.length; i++) {
+    if (active[i] === '$' && active[i + 1] === '(') {
       stack.push(i + 2);
       i++;
-    } else if (command[i] === ')' && stack.length > 0) {
-      found.push(command.slice(stack.pop(), i));
+    } else if (active[i] === ')' && stack.length > 0) {
+      found.push(active.slice(stack.pop(), i));
     }
   }
   return found;
