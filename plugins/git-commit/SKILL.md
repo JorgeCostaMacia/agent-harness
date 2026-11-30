@@ -1,0 +1,63 @@
+---
+name: git-commit
+description: >-
+  Create git commits in the Conventional Commits format: one commit per logical
+  change, the co-author trailer of the agent that made it, and the safety rules
+  (no secrets staged, no --no-verify, no amend, no force push, never a commit on
+  main or develop). Use when the user asks to commit or to create a commit, and
+  when a step of the work ends in a commit.
+---
+
+# Commits
+
+## Read the changes first
+
+When the user gives no message, look before writing one: `git status`, `git diff HEAD`, the untracked files, the current branch, and the last ten commits to see the style the repo already uses.
+
+## Checks before committing
+
+- **Branch.** No commits on `main` or `develop`. On one of them, stop and propose a branch as the repo's workflow says (`git-workflow` or `gitflow`).
+- **Secrets.** `.env*` files, keys, certificates, tokens and configuration with credentials are never staged. When the diff shows something that looks like a secret, stop and tell the user before committing anything.
+- **Files that do not belong.** Unstage them with `git restore --staged <file>`; never throw away someone's changes to tidy the index.
+
+## One commit per logical change
+
+- Group by reason, not by folder. A test travels with the code it covers.
+- A refactor and a change of behavior are separate commits; a dependency and its lockfile are one.
+- `git add -p` splits a file whose hunks belong to different changes.
+- With more than one commit, show the plan first (each commit, its message and its files) and ask only when the grouping is doubtful.
+- When the user asks for one commit, make one.
+
+## The message
+
+In English, in the format of [`references/commit-messages.md`](references/commit-messages.md), unless the user dictated it.
+
+## Co-author trailer
+
+A commit made with an agent ends with a trailer that names the tool and the model, so the agent's work can be found and measured later:
+
+```text
+Co-Authored-By: {tool} - {model name} {model version} ({reasoning effort}) <{tool email}>
+```
+
+For example: `Co-Authored-By: Claude Code - Claude Opus 5.5 (high) <noreply@anthropic.com>`.
+
+| Tool | Email |
+| --- | --- |
+| Claude Code | `noreply@anthropic.com` |
+| Cursor | `cursoragent@cursor.com` |
+| Copilot | `copilot@github.com` |
+| Codex | `codex@openai.com` |
+
+A commit a person writes without an agent carries no trailer.
+
+## Never
+
+- `--no-verify`. A failing hook is fixed or reported, never skipped.
+- `--amend`. A new commit instead: amending a pushed commit forces a push.
+- `git push --force` or any rewrite of pushed history.
+- Pushing as part of committing. Pushing follows the repo's workflow.
+
+## Identity
+
+Commit with the identity git already has for the repo, never one set in the command. A repo can have its own with `git config --local`.

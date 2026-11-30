@@ -16,6 +16,11 @@
       "description": "A pull-request workflow on two long-lived branches, main and develop: features, bugfixes and hotfixes enter through pull requests, a release is a pull request from develop to main, squash into the branches and merge commits between them, SemVer tags on main, the hotfix back-merge, what an agent may do on shared branches, and the one-time repository settings."
     },
     {
+      "name": "git-commit",
+      "source": "./plugins/git-commit",
+      "description": "Git commits in the Conventional Commits format: one commit per logical change, the co-author trailer of the agent that made it, and the safety rules (no secrets staged, no --no-verify, no amend, no force push, never a commit on main or develop)."
+    },
+    {
       "name": "changelog",
       "source": "./plugins/changelog",
       "description": "How a repository keeps its changelog: one CHANGELOG.md listing, newest first, only what a consumer has to act on (majors, behavior changes, new requirements), written on the release branch with the version bump, while README and AGENTS describe the present and carry no history."
