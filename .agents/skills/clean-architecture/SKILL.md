@@ -37,7 +37,7 @@ No single book describes this architecture — three do, each answering one ques
 | **Infrastructure** | adapters that touch the outside: persistence, external clients, IO. Mapping between persistence shape and domain lives here (the boundary owns its contract). | business logic, use-case orchestration |
 | **Presentation** | the delivery mechanisms — HTTP endpoints, bus consumers, CLI, jobs — **thin**: validate/convert input → call an Application service → return/publish. Mapping between transport contracts and domain lives here. | business logic of any kind |
 
-Layer names are the de-facto standard (and nearly Evans' own — see the name mapping below). Evans defines the Presentation layer as interpreting commands from the outside, **"the external actor might sometimes be another computer system rather than a human user"** — a bus consumer is this layer as literally as a controller.
+Layer names are the de-facto standard (and nearly Evans' own — see the name mapping below). Evans defines the Presentation layer as the layer that interprets commands from the outside: **"the external actor might sometimes be another computer system rather than a human user"**. So a bus consumer is this layer, exactly as a controller is.
 
 ## The dependency rule — [canon]
 
@@ -50,22 +50,22 @@ Source dependencies point **inward only**: Presentation → Application → Doma
 
 Concrete test: pick any file and read its imports. Every import should be from the same layer or an inner one. An outward import is the defect, wherever it appears.
 
-**[our convention] Exception, by declaration**: capabilities the stack has declared as **accepted core couplings** (see the Domain row above) may be consumed directly by inner layers — e.g. a full ORM's context acting as the aggregate's data accessor (see `ddd`) is used by Application as-is, with no port wrapped around it. The exception is explicit and named by the stack skill — never improvised case by case.
+**[our convention] Exception, by declaration**: inner layers can use directly the capabilities that the stack declares as **accepted core couplings** (see the Domain row above). For example, when a full ORM's context acts as the aggregate's data accessor (see `ddd`), Application uses it as-is, with no port around it. The exception is explicit and named by the stack skill — never improvised case by case.
 
 ## The unit is the bounded context — [canon-adjacent: composition of two canons]
 
-The four layers live **inside** each bounded context — self-contained, including its Presentation slice (its endpoints, its consumers). **Layers belong to a context, never to "the application"**: an application is one or more bounded contexts behind an **entry point** (API, worker, console, scheduled job…) that composes their public surfaces and the runtime pipeline, holding no logic of its own.
+The four layers live **inside** each bounded context — self-contained, including its Presentation slice (its endpoints, its consumers). **Layers belong to a context, never to "the application"**. An application is one or more bounded contexts behind an **entry point** (API, worker, console, scheduled job…). The entry point composes their public surfaces and the runtime pipeline, and holds no logic of its own.
 
-- Why canon-adjacent: Evans gives both ingredients (bounded contexts + the layered architecture) and Bob the rule; composing them — layers repeated per context — is the natural consequence, made explicit by the modular-monolith literature.
+- Why canon-adjacent: Evans gives both ingredients (bounded contexts and the layered architecture), and Bob gives the rule. Layers repeated in each context are the natural result of the two, and the modular-monolith literature makes this explicit.
 - A small app *is* one bounded context: same rule, the layers live inside it, keeping the context's logic separate from the bootstrap.
 - How contexts and layers map to projects, packages or folders is **packaging — the stack skill's decision**.
 
 ### How contexts relate — [canon: Evans' context map]
 
-Contexts never reach into each other; how they do relate is chosen per pair, from Evans' strategic patterns. Two carry this architecture:
+Contexts never reach into each other. For each pair, choose how they relate from Evans' strategic patterns. Two carry this architecture:
 
-- **Published Language** — the default between contexts: each context publishes its messages (commands, events, their routes) as a **contract** of its own, versioned on its own, and the others integrate only through it. Consumers depend on the contract, never on the context's runtime.
-- **Shared Kernel** — the exception: the small part of the model two contexts agree to share and change together. Evans has two teams in mind; **[our convention]** here it is inside **one system** — a common rule, conversion or value — because a copy per context would drift.
+- **Published Language** — the default between contexts. Each context publishes its messages (commands, events, their routes) as a **contract** of its own, with its own version. The other contexts integrate only through it. Consumers depend on the contract, never on the context's runtime.
+- **Shared Kernel** — the exception: the small part of the model two contexts agree to share and change together. Evans has two teams in mind. **[our convention]** Here it is inside **one system** — a common rule, conversion or value — because a copy in each context would drift.
   - **Small and explicit**: only what more than one context genuinely needs; what belongs to one stays in it. Not a dumping ground for "utilities".
   - **Changed with every user in mind**: a change to the kernel is a change to every context that uses it.
   - **Internal** — [our convention]: never published to outside consumers — they integrate through the Published Language.
@@ -81,7 +81,7 @@ Hexagonal doesn't name layers — it splits the world into **inside** (your mode
 
 ### Ports in moderation — [our convention]
 
-Define a port **only where the inside genuinely needs an outside capability**: the clock, a third-party API, a notifier, storage without a full ORM. Frameworks the stack has declared as accepted core couplings are **not** wrapped in speculative indirection — a port around a library you decided never to swap is cost without benefit (see `solid`: don't abstract for one implementation). Ports exist for *capabilities*, not for libraries you already married.
+Define a port **only where the inside genuinely needs an outside capability**: the clock, a third-party API, a notifier, storage without a full ORM. Do **not** wrap the frameworks that the stack declares as accepted core couplings in speculative indirection. A port around a library that you decided never to swap is cost without benefit (see `solid`: don't abstract for one implementation). Ports exist for *capabilities*, not for libraries you already married.
 
 ## One idea, three vocabularies — the name mapping
 

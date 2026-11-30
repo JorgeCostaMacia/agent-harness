@@ -23,7 +23,7 @@ A smell is a **signal to investigate**, not an order to refactor. For each: what
 - **Divergent change** — one class edited for many unrelated reasons.
   *Fix:* SRP split by reason-to-change.
 - **Shotgun surgery** — one logical change forces edits in many files.
-  *Fix:* the knowledge is scattered; gather it into one place. (Note: over-splitting causes this — the cure for one smell can be the disease of the other.)
+  *Fix:* the knowledge is in many places; gather it into one place. (Note: over-splitting causes this — the cure for one smell can be the disease of the other.)
 - **Parallel inheritance** — every new subclass in hierarchy A demands one in B.
   *Fix:* merge the hierarchies or replace one with composition.
 

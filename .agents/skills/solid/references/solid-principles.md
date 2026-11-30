@@ -12,7 +12,7 @@ Each principle below: what it really claims, how to check it, and when applying 
 
 ## Open/Closed (OCP)
 
-**Claim:** where variation is *expected*, design so new variants are added by adding code (new class/strategy/handler), not by editing a growing conditional.
+**Claim:** where variation is *expected*, design so that you add new variants by adding code (a new class, strategy or handler), not by editing a growing conditional.
 
 **Check:** find the `switch`/`if-else` chains over a type/kind. If the same chain appears in several places, or new kinds arrive regularly → replace with polymorphism/registration (one new file per new kind).
 
@@ -22,13 +22,13 @@ Each principle below: what it really claims, how to check it, and when applying 
 
 **Claim:** anything implementing an abstraction must honor its contract — no stronger preconditions, no weaker postconditions, no surprise exceptions, no "not supported" methods.
 
-**Check:** for each implementation ask "could a caller holding the abstraction be surprised?" A subtype that throws `NotSupportedException`, ignores a parameter, or returns null where the base never did → the hierarchy is wrong.
+**Check:** for each implementation ask "could this surprise a caller that holds the abstraction?" A subtype that throws `NotSupportedException`, ignores a parameter, or returns null where the base never did → the hierarchy is wrong.
 
 **Fix direction:** don't patch the caller with type checks; fix the abstraction (split it — see ISP) or use composition instead of inheritance.
 
 ## Interface Segregation (ISP)
 
-**Claim:** no client should be forced to depend on members it doesn't use.
+**Claim:** no client should have to depend on members it does not use.
 
 **Check:** implementations with empty/throwing members, or callers importing a wide interface to call one method → split into role interfaces (reader vs writer, query vs command).
 
@@ -40,7 +40,7 @@ Each principle below: what it really claims, how to check it, and when applying 
 
 **Check:** does domain code import a driver, an HTTP client, a serializer, an ORM type? That's an arrow pointing the wrong way — define the port in the domain and implement it outside.
 
-**Don't overdo it:** DIP is about *direction*, not about wrapping everything. Infrastructure code may use infrastructure libraries directly; and a framework the project has deliberately committed to (its ORM, its DI container, its validation library) doesn't need an anticorruption layer around it. Invert where the domain would otherwise depend on detail — not as a reflex.
+**Don't overdo it:** DIP is about *direction*, not about wrapping everything. Infrastructure code can use infrastructure libraries directly. A framework that the project chose on purpose (its ORM, its DI container, its validation library) does not need an anticorruption layer around it. Invert where the domain would otherwise depend on detail — not as a reflex.
 
 ## How they interact
 

@@ -11,7 +11,7 @@ Every simplification effort targets the accidental kind. Confusing the two produ
 
 - **YAGNI** — don't build for imagined futures. A feature, parameter, or extension point earns its existence with a *user today*. The future you designed for rarely arrives in the shape you guessed, and the speculative structure then fights the real requirement.
 - **KISS** — among designs that work, pick the one a new reader understands fastest. "Clever" is a cost: every trick must buy something measurable (performance, correctness), otherwise write the boring version.
-- **DRY — for knowledge, on the third occurrence** — DRY is about *facts and rules*, not text. Two fragments that look alike but encode different decisions must NOT be merged; two different-looking fragments encoding the same rule MUST be. Extract when the third occurrence appears and the shape has stabilized: **a minor duplication beats a wrong abstraction**, because a wrong abstraction spreads — every new case bends it further, and unwinding it costs more than the duplication ever did.
+- **DRY — for knowledge, on the third occurrence** — DRY is about *facts and rules*, not text. Do NOT merge two fragments that look alike but encode different decisions. DO merge two fragments that look different but encode the same rule. Extract when the third occurrence appears and the shape is stable: **a minor duplication beats a wrong abstraction**. A wrong abstraction spreads: every new case bends it further, and to unwind it costs more than the duplication ever did.
 
 ## Four elements of simple design (priority order)
 

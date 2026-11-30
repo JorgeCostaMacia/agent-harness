@@ -37,7 +37,7 @@ When these conflict, the lower number wins.
 Ask these when designing or reviewing a type/module (details and examples in [references/solid-principles.md](references/solid-principles.md)):
 
 - **S**RP — does it have **one reason to change**? (One actor/concern per unit.)
-- **O**CP — can foreseeable variation be added **without editing** this code? (Only invest where variation is *actually expected*.)
+- **O**CP — can you add foreseeable variation **without editing** this code? (Only invest where variation is *actually expected*.)
 - **L**SP — can any implementation substitute the abstraction **without surprising** the caller?
 - **I**SP — does anyone depend on methods it **doesn't use**?
 - **D**IP — does policy depend on **abstractions**, not concretions? (Dependencies point toward the domain.)
@@ -58,7 +58,7 @@ Distinguish **essential** complexity (the domain is genuinely like that) from **
 
 - **A minor duplication beats a wrong abstraction.** Extract on the third occurrence, when the shape is stable — not the second.
 - **Don't split by size.** A 60-line method with one clear job beats four 15-line methods a reader must reassemble. Split by *responsibility*, never by line count.
-- **Don't abstract for one implementation.** An interface with a single implementer and no seam requirement is noise (test seams and module boundaries are valid seam requirements).
+- **Don't abstract for one implementation.** An interface with one implementer and no seam requirement is noise. Test seams and module boundaries are valid seam requirements.
 - **Declarative/config-like code is exempt from "too long"**: exhaustive mappings, schema definitions, and wiring tables are *meant* to be long and boring.
 - **Frameworks the project committed to are not "coupling to fix"** — don't wrap them in speculative indirection.
 

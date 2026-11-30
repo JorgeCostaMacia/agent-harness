@@ -15,20 +15,20 @@ description: >-
 
 # Logging (principles)
 
-Logs are consumed as **structured data** — queried, grouped, counted and alerted on (Loki/Grafana or any equivalent). Every rule below serves that: a log line is a record with a fixed name and typed fields, not a sentence. The library, its API and its configuration are each stack skill's.
+People and tools consume logs as **structured data**: they query, group and count them, and alert on them (Loki/Grafana or any equivalent). Every rule below serves that: a log line is a record with a fixed name and typed fields, not a sentence. The library, its API and its configuration are each stack skill's.
 
 ## The message is a grouping key
 
 The message is a **fixed, low-cardinality constant** — the name of the event or of the unit that logs it:
 
 - **Never interpolate.** `"User 42 loaded in 13ms"` makes every occurrence a distinct message; counts, dashboards and alerts on it die.
-- **No templates rendered into the message either** — [our convention]. A structured library may keep the template and the values apart, but the log store groups on the **rendered line**, and a placeholder rendered into it reintroduces the cardinality; the message groups, the data travels beside it as properties.
+- **No templates rendered into the message either** — [our convention]. A structured library can keep the template and the values apart, but the log store groups on the **rendered line**. A placeholder rendered into that line brings the cardinality back. The message groups; the data travels beside it as properties.
 - **The message never carries the failure** — no exception text, no offending value. Those go in the error and the properties; the message stays stable.
-- **[our convention] Name it after the unit that logs it** — the handler's or the job's own name — so the key is unique, stable and written by no one: renaming the unit renames its series.
+- **[our convention] Name it after the unit that logs it**: the handler's or the job's own name. Then the key is unique and stable, and no one writes it by hand. When you rename the unit, its series gets the new name too.
 
 ## All variable data as properties
 
-Every value that varies — ids, counts, inputs, the payload — is a **structured property** of the line, queryable on its own (`UserId="42"`), never part of the text. Complex payloads are logged **structured** (as an object), not as their string form. Query by property, never by message text.
+Every value that varies — ids, counts, inputs, the payload — is a **structured property** of the line. You can query it on its own (`UserId="42"`), and it is never part of the text. Log complex payloads **structured** (as an object), not as their string form. Query by property, never by message text.
 
 ## The level is the outcome; the message stays
 
@@ -45,18 +45,18 @@ Mental test for Critical: *if the process is still serving after the line, it wa
 
 ## Correlation in every scope
 
-The identity of what is being handled and the **correlation id** of the flow it belongs to are on **every** line — they tie it to the end-to-end trace across services. A line you can't correlate is a line you can't debug.
+**Every** line carries the identity of the item in progress and the **correlation id** of its flow. They tie the line to the end-to-end trace across services. A line you can't correlate is a line you can't debug.
 
 ## Who logs what
 
-- **Cross-cutting logging is the pipeline's**: request logging, error logging, environment and version enrichment are wired once in the host, by shared packages — never hand-rolled per service.
-- **A failure is logged once, where it is handled** — usually the pipeline that turns it into a response, a retry or a parked message. Logging it at every layer on its way up multiplies one failure into many lines; log-and-rethrow is noise.
+- **Cross-cutting logging is the pipeline's**: shared packages wire request logging, error logging, and environment and version enrichment once in the host. Never write them by hand in each service.
+- **Log a failure once, where the code handles it**: usually the pipeline that turns it into a response, a retry or a parked message. Logging it at every layer on its way up multiplies one failure into many lines; log-and-rethrow is noise.
 - **Application code logs its own events**: the line that says a handler, use case or job did its work, with its properties.
 - **Never log secrets** — credentials, tokens, connection strings. Personal data only where the purpose justifies it.
 
 ## Observability over volume — [our convention]
 
-Asynchronous pipelines log **one Information line per message handled, with its payload**, on purpose: a slower consumer costs nothing visible, while a lost trail costs the ability to trace a failed or parked message back to what it carried. Disk is managed by **retention and rotation**, not by raising levels or dropping lines. Change a minimum level per source in configuration — never by deleting log statements.
+Asynchronous pipelines log **one Information line for each message they handle, with its payload**, on purpose. A slower consumer costs nothing visible. A lost trail costs the ability to trace a failed or parked message back to what it carried. **Retention and rotation** manage the disk, not higher levels or fewer lines. Change a minimum level per source in configuration — never by deleting log statements.
 
 ## Anti-patterns
 
