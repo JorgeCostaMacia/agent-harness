@@ -1,54 +1,54 @@
 ---
+name: "<!-- change-id -->"
+description: "<!-- one sentence -->"
+created_at: "<!-- YYYY-MM-DDTHH:MM:SSZ -->"
+story: "<!-- link to the issue or backlog story, or none -->"
 status: proposed
-created: <YYYY-MM-DD>
-story: <link to the issue or backlog story, or none>
+
+created_by:
+  tool: "<!-- e.g. Claude Code -->"
+  model:
+    name: "<!-- e.g. Claude Opus -->"
+    version: "<!-- e.g. 5.5 -->"
+    reasoning_effort: "<!-- low | medium | high -->"
 ---
 
-# <Plan title>
+# <!-- Plan title -->
 
 ## Goal
 
-<!-- Why the change is necessary and what it changes for the people or systems that use the repo. -->
-
-Out of scope:
-
-- <!-- what this change does not do -->
+<!-- One to three sentences: why the change is necessary, and what it changes for the people or systems that use the repository. -->
 
 ## Behavior
 
-<!-- One requirement per behavior, each with one Given/When/Then line. -->
-
-- **<Requirement>:** The system SHALL <behavior>.
-  - Given <context>, when <action>, then <outcome>.
+- **<!-- requirement -->:** The system SHALL <!-- one behavior -->.
+  - Given <!-- context with concrete values -->, when <!-- action -->, then <!-- outcome with concrete values -->.
 
 ## Decisions
 
-<!-- Remove Decisions, Contracts and Tests when the change only follows an existing pattern. -->
-
-- <!-- one line each, with the discarded alternative when it is not obvious -->
-
-## Contracts
-
-```text
-<!-- public signatures only, grouped by type -->
-```
-
-## Tests
-
-<!-- The suites and the behaviors each one proves. -->
-
-- `<test suite>`: <behaviors>
+- <!-- a choice or an assumption, with the discarded alternative when it is not obvious -->
+- Out of scope: <!-- what this change does not do -->
 
 ## Phases
 
-### 1. <Vertical slice>
+### Phase 1: <!-- vertical slice -->
 
 <!-- What this phase delivers. -->
 
-- [ ] 1.1 <task>
-- [ ] 1.2 Run the build, the format check and the tests, and fix what fails.
+**Contracts**
 
-### 2. <Vertical slice>
+```text
+<!-- type of contract, as a comment -->
+<!-- public signature -->
+```
 
-- [ ] 2.1 <task>
-- [ ] 2.2 Run the build, the format check and the tests, and fix what fails.
+**Tests**
+
+- `<!-- test suite -->`: <!-- behaviors it covers -->
+
+- [ ] <!-- task -->
+- [ ] Run the build, the format check and the tests, and fix what fails.
+
+## Next step
+
+Run `/implement-plan-phase` to implement phase 1.

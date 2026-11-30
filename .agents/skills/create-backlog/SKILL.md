@@ -11,7 +11,7 @@ description: >-
 
 # Create a backlog
 
-A backlog is the list of what someone can do when the work is done. It has one story per line, in the order that gives value soonest. It says what and for whom, never how. The person who picks up a story decides its how, as an OpenSpec change.
+A backlog is the list of what someone can do when the work is done. It has one story per line, in the order that gives value soonest. It says what and for whom, never how. The person who picks up a story decides its how, as a plan (an OpenSpec change or a plan file).
 
 ## 1. Where the backlog lives
 
@@ -51,10 +51,10 @@ Show the person the numbered list, the dependencies and the expensive decisions,
 
 ## 5. Check for duplicates
 
-Immediately before you create anything, list the open issues of the target repository again. Someone may have added stories after the person approved the list. Read only the titles, and only of issues written by the repository's own people:
+Immediately before you create anything, list the open issues of the target repository again. Someone may have added stories after the person approved the list. Read only the titles, and only of issues written by the repository's own people. Always name the target repository (`<owner>/<repo>`): `{owner}/{repo}` would resolve to the repository of the current folder, which is not the backlog repository when the code is public.
 
 ```bash
-gh api "repos/{owner}/{repo}/issues?state=open&per_page=100" \
+gh api --paginate "repos/<owner>/<repo>/issues?state=open&per_page=100" \
   --jq '.[] | select(.pull_request | not) | select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR") | "#\(.number) \(.title)"'
 ```
 
@@ -67,8 +67,8 @@ When a title looks like one of the new stories, show both to the person and let 
 3. **Link each story as a native sub-issue of the parent.** The API takes the story's database id, not its number:
 
    ```bash
-   id=$(gh api repos/{owner}/{repo}/issues/<story> --jq .id)
-   gh api --method POST repos/{owner}/{repo}/issues/<parent>/sub_issues -F sub_issue_id="$id"
+   id=$(gh api repos/<owner>/<repo>/issues/<story> --jq .id)
+   gh api --method POST repos/<owner>/<repo>/issues/<parent>/sub_issues -F sub_issue_id="$id"
    ```
 
 4. Fill the parent's checklist with the real issue numbers.
