@@ -957,7 +957,9 @@ function checkPackages({ command, texts }) {
     yarnPublish ||
     (command === 'dotnet' && sub === 'nuget' && second === 'push') ||
     (command === 'nuget' && sub === 'push');
-  if (publish) return deny('Packages are published by CI from a release tag, never by hand.');
+  // A dry run only shows what would be published.
+  const dryRun = texts.some((t) => t === '--dry-run' || t === '--dry-run=true');
+  if (publish && !dryRun) return deny('Packages are published by CI from a release tag, never by hand.');
   return null;
 }
 

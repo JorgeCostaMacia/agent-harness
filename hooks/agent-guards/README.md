@@ -23,7 +23,7 @@ Hooks that Claude Code runs before every `Bash`, `PowerShell`, `Read` and `Grep`
 ### Packages
 
 - One-off downloads: `npx`, `pnpx`, `bunx`, `bun x`, `pnpm dlx`, `yarn dlx`, `npm exec`, `uvx`, `uv tool run`, `pipx run`, `dnx` and `dotnet tool exec`, also after options such as `pnpm --filter x dlx`.
-- Publishing by hand: `npm`, `pnpm`, `yarn` or `bun publish`, also as `pnpm -r publish`, `pnpm --filter x publish` and `yarn npm publish`, and `dotnet nuget push` or `nuget push`.
+- Publishing by hand: `npm`, `pnpm`, `yarn` or `bun publish`, also as `pnpm -r publish`, `pnpm --filter x publish` and `yarn npm publish`, and `dotnet nuget push` or `nuget push`. A `--dry-run` publishes nothing, so it stays allowed.
 
 ### Downloads that run
 

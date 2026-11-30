@@ -251,6 +251,14 @@ describe('packages', () => {
     assert.equal(decisionOf('dotnet nuget push bin/x.nupkg'), 'deny');
     assert.equal(decisionOf('dotnet pack -c Release'), 'allow');
   });
+  it('lets a dry run of publish through, which publishes nothing', () => {
+    for (const command of ['pnpm publish --dry-run', 'npm publish --dry-run', 'yarn npm publish --dry-run']) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+    for (const command of ['npm publish --dry-run=false', 'npm publish --dry', 'pnpm publish --no-git-checks']) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+  });
 });
 
 describe('secrets', () => {
