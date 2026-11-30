@@ -498,7 +498,8 @@ describe('packages', () => {
     ]) {
       assert.equal(decisionOf(command), 'deny', command);
     }
-    for (const command of ['pnpm changeset', 'pnpm changeset version', 'pnpm changeset status', 'pnpm run publish:docs']) {
+    const others = ['pnpm changeset', 'pnpm changeset version', 'pnpm changeset status', 'pnpm run publish:docs'];
+    for (const command of others) {
       assert.equal(decisionOf(command), 'allow', command);
     }
   });
