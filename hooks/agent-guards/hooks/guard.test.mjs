@@ -320,6 +320,19 @@ describe('more git rules', () => {
       assert.equal(decisionOf(command), 'allow', command);
     }
   });
+  it('denies resetting a protected branch with switch -C or checkout -B', () => {
+    for (const command of [
+      'git switch -C develop',
+      'git checkout -B develop origin/develop',
+      'git switch --force-create main origin/main',
+      'git checkout -B refs/heads/master',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    for (const command of ['git switch -C feature/x origin/develop', 'git checkout -B fix/y', 'git switch -c develop-2']) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
   it('reads a checkout with paths as a file checkout, not a switch', () => {
     assert.equal(decisionOf('git checkout develop README.md'), 'ask');
     assert.equal(decisionOf('git checkout develop -- README.md'), 'ask');

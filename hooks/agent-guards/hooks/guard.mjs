@@ -1111,7 +1111,12 @@ function checkSwitch({ sub, rest, state, where }) {
   if (short.has('f') || long.includes('--force') || long.includes('--discard-changes')) return ask(DISCARDS_CHANGES);
   const create = rest.findIndex((a) => CREATES_BRANCH.includes(a));
   if (create >= 0) {
-    if (rest[create + 1]) state.switchTo(where, rest[create + 1]);
+    const [flag, name] = rest.slice(create, create + 2);
+    // -C and -B reset a branch that exists, like git branch -f.
+    if (['-C', '-B', '--force-create'].includes(flag) && name && isProtected(name)) {
+      return deny(`git ${sub} ${flag} ${branchOf(name)} moves ${branchOf(name)}. ${THROUGH_PULL_REQUESTS}`);
+    }
+    if (name) state.switchTo(where, name);
     return null;
   }
   const dashes = rest.indexOf('--');

@@ -11,7 +11,7 @@ Hooks that Claude Code runs before every `Bash`, `PowerShell`, `Read` and `Grep`
 - A force push in any form (`--force`, `--force-with-lease`, `-f`, `+ref`, `--mirror`), and `git push --all` or `--branches`.
 - `--no-verify` and its prefixes (`--no-veri`), `git commit -n`, `git -c core.hooksPath=…` or the same through `GIT_CONFIG_KEY_<n>` or `GIT_CONFIG_PARAMETERS`, and `git config` that sets or unsets `core.hooksPath`.
 - `git commit --amend`, and a commit message read from a secret file (`git commit -F .env`).
-- Deleting, moving or renaming a protected branch: `git push --delete`, `git push origin :main`, `git branch -d`, `-D`, `-f`, `-m` or `-M` on one, `git branch -c` or `-C` onto one, and `git update-ref`.
+- Deleting, moving or renaming a protected branch: `git push --delete`, `git push origin :main`, `git branch -d`, `-D`, `-f`, `-m` or `-M` on one, `git branch -c` or `-C` onto one, `git switch -C` or `git checkout -B` on one, and `git update-ref`.
 - Deleting or moving a release tag (`v1.2.3`, `1.2.3`, `refs/tags/…`): `git push --delete`, `git tag -d`, `git tag -f` and `git update-ref -d`.
 - `git credential fill`, and `get` of a credential helper (`git credential-manager get`, `git-credential-manager get`).
 
