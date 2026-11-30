@@ -10,17 +10,17 @@ description: >-
 
 # Create a rule
 
-A convention written in a doc is a suggestion: it holds only if whoever writes the code reads that doc and reads it the same way. A rule that fails the build holds for everyone, person or agent, and the agent fixes itself in seconds. So every correction ends as a rule when a tool can check it, and as a short doc only when none can.
+A convention in a doc is only a suggestion. It holds only if the person who writes the code reads that doc and understands it the same way. A rule that fails the build holds for everyone, person or agent, and the agent fixes itself in seconds. So every correction ends as a rule when a tool can check it, and as a short doc only when none can.
 
 ## 1. Agree the convention
 
 - Write it in one sentence, with one example from this repo that breaks it and one that follows it.
 - Say whether it applies to new code only or to the whole repo.
-- Show it to the person and wait for a yes. Nothing is written before.
+- Show it to the person and wait for a yes. Write nothing before that.
 
 ## 2. Find how the repo checks things
 
-Read the repo's `AGENTS.md`, its docs and its build or package configuration to find the one command that already gates a change (build, format check, lint, tests) and where it runs: locally, in a pre-commit hook, in CI. The new rule joins that command; it never adds a check nobody runs.
+Read the repo's `AGENTS.md`, its docs and its build or package configuration. Find the one command that already gates a change (build, format check, lint, tests) and where it runs: locally, in a pre-commit hook or in CI. The new rule joins that command; it never adds a check nobody runs.
 
 ## 3. Pick the cheapest tool that covers all of it
 
@@ -37,7 +37,7 @@ Take the first option that catches every case of the convention, and nothing els
 
 - An error for new code, never a warning: warnings pile up and stop being read.
 - The message names the convention and points to its doc: `… Convention: docs/<path>.md`.
-- Existing violations: fix them when they are few. When they are many, keep them in a baseline that can only shrink: a list of known violations that fails when an entry stops violating, so it is cleaned as code is touched.
+- Existing violations: fix them when they are few. When they are many, keep them in a baseline that can only shrink. A baseline is a list of known violations that fails when an entry stops violating, so people clean it as they change the code.
 - See it fail on the breaking example and pass on the repo. A custom rule keeps both cases as its own tests.
 
 ## 5. Record it

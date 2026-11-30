@@ -37,7 +37,7 @@ Stop and ask the person when one of these happens:
 
 - A design decision is not in the plan.
 - The work seems to need something that the plan does not include.
-- A test must change, be skipped or be deleted.
+- You must change, skip or delete a test.
 - Two attempts to make a test pass have failed.
 - One step grows beyond about 50 lines or 3 files.
 
