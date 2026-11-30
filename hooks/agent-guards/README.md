@@ -35,6 +35,8 @@ Hooks that Claude Code runs before every `Bash`, `PowerShell`, `Read` and `Grep`
 
 - A command that reads a secret file, or a glob that aims at one (`cat .e*`, `cat *.pem`). The guard finds the file in an argument, a `<` redirect, curl's `@file`, a `-Path:file` or `--name=file` value, and `HEAD:file`.
 - `git diff`, `git show`, `git log`, `git blame` and `git cat-file` on a secret file, and `git add` of a secret file.
+- `find … -exec` with a command that reads, such as `cat` or `grep`, on a secret file, a glob that aims at one or a secret folder. PowerShell's `[IO.File]::ReadAllText` and the other `[IO.File]` calls that read or copy a file.
+- The code that `python -c`, `node -e` or `-p`, `ruby -e`, `perl -e` and `php -r` run, when a string in it names a secret file (`open('.env')`) or it prints the whole environment (`process.env`, `os.environ`, `ENV`, `%ENV`). One variable by name (`process.env.HOME`, `os.environ.get('HOME')`) stays allowed.
 - The `Read` tool on a secret file, and the `Grep` tool on a secret file, folder or glob.
 - Printing the whole environment: `env` or `printenv` without a name, `export` or `export -p`, `set` without arguments, `declare -p` or `-x`, `Get-ChildItem env:` and `[Environment]::GetEnvironmentVariables()`.
 

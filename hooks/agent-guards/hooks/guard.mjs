@@ -630,13 +630,45 @@ function scriptProgram(command, words) {
   const args = words.slice(1);
   for (let i = 0; i < args.length; i++) {
     const t = args[i].text;
-    if (spec.code.includes(t)) return { words: args.slice(i + 1, i + 2) };
+    if (spec.code.includes(t)) return { language: name, words: args.slice(i + 1, i + 2) };
     if ((name === 'python' && t === '-m') || (name === 'php' && t === '-f')) return { file: args[i + 1] };
     if (t === '-') return { stdin: true };
     if (spec.valued.includes(t)) i++;
     else if (!t.startsWith('-')) return { file: args[i] };
   }
   return { stdin: true };
+}
+
+// Code that prints the whole environment, per language: process.env, but not process.env.HOME.
+const ENV_DUMPS = {
+  node: /\bprocess\.env\b(?!\s*(\??\.|\[))/,
+  python: /\bos\.environ\b(?!\s*(\[|\.(get|setdefault|pop)\b))/,
+  ruby: /(?<![\w$:])ENV\b(?!\s*(\[|\.fetch\b))/,
+  perl: /%ENV\b/,
+  php: /\bgetenv\(\s*\)|\$_ENV\b(?!\s*\[)/,
+};
+
+// The string literals of a piece of code, in single quotes, double quotes or backticks.
+function stringsIn(source) {
+  const strings = [];
+  for (let i = 0; i < source.length; i++) {
+    const quote = source[i];
+    if (quote !== "'" && quote !== '"' && quote !== '`') continue;
+    let text = '';
+    let j = i + 1;
+    for (; j < source.length && source[j] !== quote; j++) text += source[j] === '\\' ? (source[++j] ?? '') : source[j];
+    strings.push(text);
+    i = j;
+  }
+  return strings;
+}
+
+// The code that python -c, node -e and the like run: a secret file it names in a string, or the whole environment.
+function checkCode(language, words) {
+  const source = words.map((w) => w.text).join(' ');
+  if (ENV_DUMPS[language]?.test(source)) return deny(DUMPS_ENVIRONMENT);
+  if (stringsIn(source).some((s) => mentionsSecret(s.replace(/^[+<>]+\s*/, '')))) return deny(READS_SECRET);
+  return null;
 }
 
 const DOWNLOAD_RUN = 'Running a download straight away runs unreviewed code. Download it, read it, then run it.';
@@ -660,6 +692,7 @@ function checkInterpreter(ctx) {
   const runs = [...(program.words ?? []), ...(program.file ? [program.file] : [])];
   const runsDownload = runs.some((w) => callsDownload(w.text) || w.subs.some((sub) => containsDownload(sub.segments)));
   if (runsDownload || (program.stdin && ctx.input.download)) return deny(DOWNLOAD_RUN);
+  if (program.language) return checkCode(program.language, program.words);
   if (!program.dialect) return null;
   if (program.code !== undefined) return evaluate(parse(program.code, program.dialect), ctx.state.clone());
   if (!program.stdin) return null;
@@ -1047,13 +1080,33 @@ function readArguments(command, args) {
   return kept;
 }
 
+const readsSecret = (command, texts) =>
+  readArguments(command, texts.slice(1)).some((arg) => pathsIn(arg).some(mentionsSecret));
+
+// PowerShell's [IO.File]::ReadAllText(path) and the other .NET calls that read or copy a file.
+const FILE_READS = /^\[(system\.)?io\.file\]::(readall(text|lines|bytes)|readlines|open(read|text)?|copy)\((.*)\)/is;
+
+// find … -exec cat {} \; reads the files that find names: a secret, a glob that aims at one, or a secret folder.
+function findReadsSecret(args) {
+  for (let i = 0; i < args.length; i++) {
+    if (!/^-(exec|execdir|ok|okdir)$/.test(args[i])) continue;
+    const end = args.findIndex((a, j) => j > i && (a === ';' || a === '+'));
+    const run = args.slice(i + 1, end < 0 ? args.length : end);
+    const command = commandName(run[0] ?? '');
+    if (!USES_WITHOUT_READING.has(command) && (args.slice(0, i).some(mentionsSecret) || readsSecret(command, run))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function checkSecrets({ command, texts, redirects }) {
   if (redirects.some((r) => r.op === '<' && mentionsSecret(r.word.text))) return deny(READS_SECRET);
+  const call = FILE_READS.exec(texts[0]);
+  if (call && call[5].split(',').some((arg) => mentionsSecret(arg.trim()))) return deny(READS_SECRET);
+  if (command === 'find' && findReadsSecret(texts.slice(1))) return deny(READS_SECRET);
   if (USES_WITHOUT_READING.has(command)) return null;
-  if (readArguments(command, texts.slice(1)).some((arg) => pathsIn(arg).some(mentionsSecret))) {
-    return deny(READS_SECRET);
-  }
-  return null;
+  return readsSecret(command, texts) ? deny(READS_SECRET) : null;
 }
 
 function checkGh({ command, texts }) {

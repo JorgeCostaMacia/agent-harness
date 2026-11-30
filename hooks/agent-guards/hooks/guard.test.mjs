@@ -423,6 +423,49 @@ describe('secrets', () => {
       assert.equal(decisionOf(command), 'deny', command);
     }
   });
+  it('denies code that reads a secret file or prints the whole environment', () => {
+    for (const command of [
+      `python -c "print(open('.env').read())"`,
+      `python3 -c "import os; print(open(os.path.expanduser('~/.ssh/id_rsa')).read())"`,
+      `node -e "console.log(require('fs').readFileSync('.env', 'utf8'))"`,
+      'node -p process.env',
+      'node -e "console.log(JSON.stringify(process.env))"',
+      'python -c "import os; print(os.environ)"',
+      'python -c "import os; print(dict(os.environ.items()))"',
+      'ruby -e "p ENV.to_h"',
+      `perl -e 'print "$_=$ENV{$_}\\n" for keys %ENV'`,
+      `perl -e 'open(F, "<.env"); print <F>'`,
+      'find . -name .env -exec cat {} \\;',
+      "find . -name '*.pem' -exec grep -l KEY {} +",
+      'find ~/.ssh -type f -exec cat {} +',
+      'find . -type f -exec cat .env {} \\;',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    for (const command of [
+      "[IO.File]::ReadAllText('.env')",
+      '[System.IO.File]::ReadAllLines(".env.local")',
+      "$t = [IO.File]::ReadAllText('C:\\Users\\me\\.aws\\credentials')",
+    ]) {
+      assert.equal(ps(command), 'deny', command);
+    }
+    for (const command of [
+      'node -p process.env.HOME',
+      `node -e "console.log(process.env['CI'] ?? 'local')"`,
+      `node -e "console.log(require('./package.json').version)"`,
+      `python -c "import os; print(os.environ.get('HOME'))"`,
+      `python -c "import os; print(os.environ['PATH'])"`,
+      `python -c "print(open('.env.example').read())"`,
+      'ruby -e "puts ENV[\'HOME\']"',
+      'find . -name .env -exec rm {} \\;',
+      "find . -name '*.pem' -exec ls -l {} +",
+      'find . -name "*.md" -exec cat {} +',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+    assert.equal(ps("[IO.File]::Exists('.env')"), 'allow');
+    assert.equal(ps("[IO.File]::ReadAllText('README.md')"), 'allow');
+  });
   it('still lets a .NET repo stage the config files it commits', () => {
     assert.equal(decisionOf('git add src/Api/appsettings.json Properties/launchSettings.json nuget.config'), 'allow');
     assert.equal(decisionOf('git add secrets.json'), 'deny');
