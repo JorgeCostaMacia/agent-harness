@@ -6,9 +6,10 @@ description: >-
   issues where only the repository's own people can write: a parent issue for
   the goal and one sub-issue per story, with only the dependencies that are
   real. No technical stories, no invented requirements, and nothing created
-  before the person approves the list. Use when the person wants to break down
-  a project, a feature or an idea into work, or to start a backlog. To plan one
-  change, use create-plan instead.
+  before the person approves the list. Use when the person wants to break down a
+  project or an idea into user stories, epics or issues, or to start a backlog
+  ("split this idea into stories", "crea el backlog", "historias de usuario").
+  To split one change into phases or tasks, use create-plan instead.
 ---
 
 # Create a backlog

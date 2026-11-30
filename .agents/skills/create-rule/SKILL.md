@@ -3,9 +3,11 @@ name: create-rule
 description: >-
   Turn a convention into something that fails fast instead of a paragraph
   someone has to remember: a compiler, formatter, linter or test rule when one
-  can check it, or a short doc that says why not when none can. Use right after
-  the person corrects the agent ("don't do X", "we always Y"), when the same
-  correction comes up twice, or when the person asks to enforce a convention.
+  can check it, or a short doc that says why not when none can. Use when the
+  person asks to enforce a convention ("make this a lint rule", "add an analyzer
+  rule", "enforce this in CI", "que no vuelva a pasar"), when the same
+  correction comes up twice, or right after the person corrects the agent
+  ("don't do X", "we always Y"), to offer it.
 ---
 
 # Create a rule

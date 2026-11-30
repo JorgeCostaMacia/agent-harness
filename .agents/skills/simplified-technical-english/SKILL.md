@@ -1,12 +1,13 @@
 ---
 name: simplified-technical-english
 description: >-
-  How to write English prose that is short, plain and hard to misread,
-  following the principles of ASD-STE100 Simplified Technical English: one word
-  per meaning, short sentences in the active voice, the condition before the
+  How to write English prose that is short, plain and hard to misread, following
+  the principles of ASD-STE100 Simplified Technical English: one word per
+  meaning, short sentences in the active voice, the condition before the
   instruction, and warnings before the step they apply to. Use whenever you
-  write English text that stays in a repository or on its forge: a pull request
-  or commit body, a README, AGENTS.md, docs, the body of a skill, an issue or a
+  write, rewrite or review English text that stays in a repository or on its
+  forge ("review my README wording", "make this clearer"): a pull request or
+  commit body, a README, AGENTS.md, docs, the body of a skill, an issue or a
   changelog entry.
 ---
 

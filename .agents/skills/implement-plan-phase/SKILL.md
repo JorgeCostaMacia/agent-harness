@@ -8,7 +8,9 @@ description: >-
   at the points that need a person, and end the phase with its checks, its
   commit, its pull request and a stop. Close the plan with the last phase:
   archive an OpenSpec change, or set a plan file to `done`. Use when the person
-  asks to implement, continue or finish a planned change.
+  asks to implement, continue or finish a planned change or its next phase
+  ("implement the next phase", "implementa la siguiente fase", "continue the
+  plan"), also for an OpenSpec change on the spec-plan schema.
 ---
 
 # Implement a plan phase

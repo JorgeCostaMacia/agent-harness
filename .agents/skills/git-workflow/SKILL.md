@@ -3,16 +3,17 @@ name: git-workflow
 description: >-
   A pull-request workflow on two long-lived branches, main and develop: every
   change enters through a pull request and a release is a pull request from
-  develop to main. Use it whenever the work touches branching or releasing in a
-  repository whose AGENTS.md says it follows git-workflow: starting a feature,
-  bugfix or hotfix; opening or merging a pull request; preparing or cutting a
-  release; bumping the version; tagging (`vX.Y.Z`); bringing a hotfix back to
-  develop; or moving a repository over from gitflow. Use it even when the person
-  does not name it ("ship it", "merge the PR", "cut a release", "put this in
-  production", "merge to main"). It encodes the branch model, the merge method
-  of each pull request, the release and hotfix procedures, tag validation, what
-  an agent may and may not do on shared branches, and the one-time repository
-  settings. A repository that follows gitflow keeps gitflow.
+  develop to main. Use it whenever the work touches branching, pushing or
+  releasing in a repository whose AGENTS.md says it follows git-workflow:
+  starting a feature, bugfix or hotfix; pushing a branch; opening or merging a
+  pull request; preparing or cutting a release; bumping the version; tagging
+  (`vX.Y.Z`); bringing a hotfix back to develop; or moving a repository over
+  from gitflow. Use it even when the person does not name it ("push this", "sube
+  la rama", "ship it", "merge the PR", "cut a release", "saca una versión", "put
+  this in production", "merge to main"). It encodes the branch model, the merge
+  method of each pull request, the release and hotfix procedures, tag
+  validation, what an agent may and may not do on shared branches, and the
+  one-time repository settings. A repository that follows gitflow keeps gitflow.
 ---
 
 # Git workflow

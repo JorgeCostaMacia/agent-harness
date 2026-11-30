@@ -29,7 +29,7 @@ Read what the person asked:
 
 ## 2. Before reading code
 
-- `openspec --version` answers and the repository has `openspec/`. If not, stop: the repository needs `openspec-setup` first.
+- `openspec --version` answers and the repository has `openspec/`. If not, stop and tell the person to type `/openspec-setup`. Never run `openspec init` or `openspec update` yourself.
 - Read `openspec/config.yaml` and `openspec instructions specs`: the context, the schema's spec rules and any `rules.specs` of the config apply to everything written here.
 - `openspec list --specs`: when a spec already covers part of the scope, extend it instead of creating another.
 - Name each capability after a lasting business concept in kebab-case (`order-refunds`), never after a class, a table or a folder. When the scope holds unrelated concepts, propose splitting it.

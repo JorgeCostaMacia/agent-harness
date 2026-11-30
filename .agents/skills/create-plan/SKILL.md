@@ -7,8 +7,10 @@ description: >-
   write the plan. In a repository with OpenSpec the plan is an OpenSpec change
   (specs and a plan.md); without it, a plan file. The plan has a goal,
   decisions, the behavior, and vertical phases with their contracts, tests and
-  tasks, each ending in verification. Use when the person asks for a new
-  feature, a larger change or a plan, or names a backlog story to start.
+  tasks, each ending in verification. Use when the person asks to plan a feature
+  or a larger change, to break one change into phases or tasks, or names a
+  backlog story or issue to start ("plan this feature", "planifica la historia
+  #12", "propose a change"). Not for a small fix.
 ---
 
 # Create a plan
@@ -26,7 +28,7 @@ The commit of phase 1 holds the plan. Before you write anything, create the bran
 
 ## 3. Where the plan lives
 
-- **The repository has `openspec/` and `openspec --version` answers:** the plan is an OpenSpec change. Create it with `openspec new change <change-id>` only after the person agrees (section 5). Write its artifacts in the order that `openspec status --change <change-id>` gives. Before each artifact, read `openspec instructions <artifact> --change <change-id>`: it returns the template and the rules of the repository's schema, and those rules replace section 6 of this skill. When the repository's schema is still `spec-driven`, follow section 6 for its proposal, specs, design and tasks, and suggest `openspec-setup` to move to `spec-plan`.
+- **The repository has `openspec/` and `openspec --version` answers:** the plan is an OpenSpec change. Create it with `openspec new change <change-id>` only after the person agrees (section 5). Write its artifacts in the order that `openspec status --change <change-id>` gives. Before each artifact, read `openspec instructions <artifact> --change <change-id>`: it returns the template and the rules of the repository's schema, and those rules replace section 6 of this skill. When the repository's schema is still `spec-driven`, follow section 6 for its proposal, specs, design and tasks. To move to `spec-plan`, tell the person to type `/openspec-setup`. Never run `openspec update` yourself.
 - **Otherwise:** the plan is one file, `.agents/plans/<YYYY-MM-DD>-<change-id>/plan.md`, in the shape of [`references/plan.md`](references/plan.md).
 
 The `<change-id>` is a short kebab-case name for the outcome (`date-value-object`), never for the task.
