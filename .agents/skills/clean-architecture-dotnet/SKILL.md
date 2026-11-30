@@ -7,8 +7,8 @@ description: >-
   module (bounded context) or a project, deciding what is public or
   internal, registering a module's services, wiring the host's
   ProgramBuilder/ProgramApplication, or placing contracts, read models and
-  shared kernels. It encodes: one project per module with its four layer
-  folders, internal by default with one public *Context per module, the
+  shared kernels. It encodes: one project per module with the layer folders
+  it needs, internal by default with one public *Context per module, the
   static Add<Module>Context / Map<Module>…Context composition, the host as
   composition only, the published pieces (Contracts, Query) and the internal
   Shared kernels, the reserved segments, and the composition test.
