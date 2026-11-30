@@ -23,7 +23,8 @@ One run implements one phase. The next phase starts when the person asks for it,
 ## 2. The branch
 
 - **Phase 1:** continue on the branch where `create-plan` wrote the plan. The plan goes in the commit of this phase.
-- **Later phases:** the pull request of the previous phase is merged. Create a new branch from the base branch, as the repo's `AGENTS.md` workflow says (a `feature/…` branch from `develop` in `git-workflow`).
+- **Later phases:** the pull request of the previous phase is merged. Create a new branch from the base branch, as the repo's `AGENTS.md` workflow says (a `feature/…` branch from `develop` in `git-workflow`). If that pull request is not merged yet, stop and tell the person.
+- **Plan file:** in phase 1, set its `status` to `in-progress`.
 
 ## 3. The test list
 
@@ -50,13 +51,10 @@ Stop and ask the person when one of these happens:
 
 1. Run the repo's build, format check and tests, and fix what fails.
 2. Check off the tasks of the phase in the plan. Add or update `implemented_by` (the same shape as `created_by`: the tool, the model, its version and the reasoning effort) and `last_implementation_at` in its frontmatter, and rewrite its Next step.
-3. Commit as the repo's commit conventions say, with the plan in the commit.
-4. Propose the title of the pull request, with up to two alternatives, and let the person choose. Then open the pull request for the phase as the repo's pull request conventions say, with a link to the story of the plan.
-5. Stop. Tell the person what the phase delivered, what you checked, and anything that you decided alone.
-
-## 7. The last phase
-
-- **OpenSpec change:** after the checks pass, run `openspec validate <change-id> --strict`, then archive the change in the pull request of its last phase, in the repository that holds the change (`openspec archive <change-id> --yes`, or `/openspec-archive-change`).
-- **Plan file:** set its `status` to `done` in the same pull request.
-- If some phases live in other repositories, someone merges them there first.
-- Tell the person to close the story of the plan when that pull request merges. A link in a pull request to `develop` does not close an issue.
+3. **Last phase only:** close the plan before the commit, so the archive goes in the same pull request.
+   - **OpenSpec change:** run `openspec validate <change-id> --strict`, then archive the change in the repository that holds it (`openspec archive <change-id> --yes`, or `/openspec-archive-change`).
+   - **Plan file:** set its `status` to `done`.
+   - If some phases live in other repositories, someone merges them there first.
+4. Commit as the repo's commit conventions say, with the plan in the commit.
+5. Propose the title of the pull request, with up to two alternatives, and let the person choose. Then open the pull request for the phase as the repo's pull request conventions say, with a link to the story of the plan. After the last phase, tell the person to close the story when that pull request merges: a link in a pull request to `develop` does not close an issue.
+6. Stop. Tell the person what the phase delivered, what you checked, and anything that you decided alone.

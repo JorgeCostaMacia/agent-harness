@@ -47,7 +47,7 @@ feat(orders): accept partial refunds
 fix(bus): skip a message whose version is not newer than the stored one
 perf(reports): stream the export instead of loading it in memory
 ci: run the tests on pull requests to develop
-build: bump Npgsql to 9.0.4
+build: bump the HTTP client to 9.0.4
 feat(api)!: remove the v1 orders endpoint
 ```
 

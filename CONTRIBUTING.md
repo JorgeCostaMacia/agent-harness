@@ -6,9 +6,11 @@ A skill about how code is written (a principle, a stack, a library) goes to [cod
 
 ## Add a skill
 
+First check that no skill here already covers it.
+
 1. Create `.agents/skills/<name>/SKILL.md`, with a `references/` folder if it needs one: [docs/skills/plugins.md](docs/skills/plugins.md).
 2. Write the frontmatter: [docs/skills/frontmatter.md](docs/skills/frontmatter.md).
-3. Add its path to the `skills` of the plugin of its topic in `.claude-plugin/marketplace.json`. Add its row to the README table of that plugin: one short sentence that says when to use it.
+3. Add its path to the `skills` of the plugin of its topic in `.claude-plugin/marketplace.json`. Add its row to the README table of that plugin: one short sentence that says when to use it. When the plugin's description lists what the plugin holds, update it in `marketplace.json` and in the README plugin table too.
 
 ## Add hooks, an output style or other code
 
@@ -31,6 +33,6 @@ UTF-8, LF, two-space indent (see `.editorconfig`). Markdown as the `markdown` sk
 ## Test locally
 
 ```text
-/plugin marketplace add JorgeCostaMacia/agent-harness
+/plugin marketplace add ./
 /plugin install <plugin>@jorgecostamacia-agent-skills
 ```

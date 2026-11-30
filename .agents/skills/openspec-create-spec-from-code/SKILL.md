@@ -30,7 +30,7 @@ Read what the person asked:
 ## 2. Before reading code
 
 - `openspec --version` answers and the repo has `openspec/`. If not, stop: the repo needs `openspec-setup` first.
-- Read `openspec/config.yaml`: its `context` and its `specs` rules apply to everything written here.
+- Read `openspec/config.yaml` and `openspec instructions specs`: the context, the schema's spec rules and any `rules.specs` of the config apply to everything written here.
 - `openspec list --specs`: when a spec already covers part of the scope, extend it instead of creating another.
 - Name each capability after a lasting business concept in kebab-case (`order-refunds`), never after a class, a table or a folder. When the scope holds unrelated concepts, propose splitting it.
 - `openspec list`. If an active change already has a delta for the capability, warn the person: an extension of the main spec now can conflict with the archive of that change. Ask before you continue.
@@ -64,7 +64,7 @@ Ask every doubtful candidate in **one round**, numbered, each with its evidence 
 
 ## 5. Write the specs
 
-`openspec/specs/<capability>/spec.md`, following the `specs` rules of the config:
+`openspec/specs/<capability>/spec.md`, following the spec rules of the schema and the config:
 
 ```markdown
 # Order refunds
