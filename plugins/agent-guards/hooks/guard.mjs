@@ -206,7 +206,9 @@ function checkSegment(tokens, state, previous) {
   if (command === 'gh' && sub === 'pr' && tokens[2] === 'merge') {
     return ask('Merging a pull request is a decision for the person.');
   }
-  if (command === 'gh' && sub === 'repo' && tokens[2] === 'delete') return deny('Deleting a repository is not allowed.');
+  if (command === 'gh' && sub === 'repo' && tokens[2] === 'delete') {
+    return deny('Deleting a repository is not allowed.');
+  }
   const has = (test) => tokens.slice(1).some(test);
   const recursiveForce =
     (command === 'rm' &&
