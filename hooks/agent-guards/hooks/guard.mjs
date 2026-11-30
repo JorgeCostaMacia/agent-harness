@@ -1236,13 +1236,16 @@ class State {
   }
 
   cd(target) {
-    if (target.includes(SUBST)) return; // cd "$(…)": most often the same repo, so the folder stays
+    const folder = knownFolder(target);
     if (target === '-') [this.cwd, this.previous] = [this.previous, this.cwd];
-    else [this.cwd, this.previous] = [joinPath(this.cwd, target), this.cwd];
+    else if (folder !== null) [this.cwd, this.previous] = [joinPath(this.cwd, folder), this.cwd];
   }
 
+  // A folder the guard cannot know ($(…), $REPO) counts as the one it is in, so the session's folder at the start.
   location(dir, { gitDir, workTree }) {
-    return { dir: dir ? joinPath(this.cwd, dir) : this.cwd, gitDir: gitDir ?? null, workTree: workTree ?? null };
+    const folder = dir && knownFolder(dir);
+    const known = (path) => (path && knownFolder(path)) || null;
+    return { dir: folder ? joinPath(this.cwd, folder) : this.cwd, gitDir: known(gitDir), workTree: known(workTree) };
   }
 
   branchFor(where) {
@@ -1255,6 +1258,15 @@ class State {
   switchTo(where, branch) {
     this.branches.set(JSON.stringify(where), branch);
   }
+}
+
+// A folder with $HOME and $PWD written out, or null when it holds a substitution or another variable, whose value
+// the guard cannot know.
+function knownFolder(path) {
+  const folder = path
+    .replace(/^(\$HOME|\$\{HOME\}|\$env:(HOME|USERPROFILE)|%USERPROFILE%)(?=$|[\\/])/i, '~')
+    .replace(/^(\$PWD|\$\{PWD\}|\$pwd)(?=$|[\\/])/, '.');
+  return folder.includes(SUBST) || /\$|%\w+%/.test(folder) ? null : folder;
 }
 
 // Joins a path to the folder the command is in; null stands for the session's folder.

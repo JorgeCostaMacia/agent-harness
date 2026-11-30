@@ -97,6 +97,29 @@ describe('the repo a git command runs in', () => {
       assert.equal(repos(command), 'deny', command);
     }
   });
+  it('judges a folder it cannot know by the folder the command is in', () => {
+    const lookup = (dir) => (dir === null ? 'develop' : dir.includes('feature-repo') ? 'feature/y' : null);
+    const decision = (command, dialect) => checkCommand(command, lookup, dialect)?.decision ?? 'allow';
+    for (const command of [
+      'git -C "$(git rev-parse --show-toplevel)" commit -m x',
+      'git -C "$PWD" push',
+      'cd "$PWD" && git commit -m x',
+      'cd $REPO && git commit -m x',
+      'GIT_DIR="$(pwd)/.git" git commit -m x',
+      'git merge feature/y',
+    ]) {
+      assert.equal(decision(command), 'deny', command);
+    }
+    assert.equal(decision('Set-Location $env:REPO; git commit -m x', 'powershell'), 'deny');
+    for (const command of [
+      'cd ../feature-repo && git -C "$(pwd)" commit -m x',
+      'cd $HOME/feature-repo && git commit -m x',
+      'cd "$PWD/../feature-repo" && git commit -m x',
+      'cd ../feature-repo && cd "$(git rev-parse --show-toplevel)" && git commit -m x',
+    ]) {
+      assert.equal(decision(command), 'allow', command);
+    }
+  });
   it('lets through commits in a repo on a feature branch', () => {
     for (const command of [
       'cd ../feature-repo && git commit -m "x"',
