@@ -14,7 +14,7 @@ This repo is a Claude Code plugin marketplace. Every skill lives once in `.agent
 Follow [docs/skills/plugins.md](docs/skills/plugins.md) for the layout and the plugin entry, and [docs/skills/code.md](docs/skills/code.md) for the code and its tests. Run the tests before opening a pull request:
 
 ```bash
-node --test hooks/<name>/
+node --test hooks/<name>/hooks/
 ```
 
 ## Check the marketplace

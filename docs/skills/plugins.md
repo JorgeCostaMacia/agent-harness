@@ -1,16 +1,18 @@
 # Layout and plugins
 
-Every skill, hook and output style lives once in this repo. The marketplace groups them into a few plugins that a person installs by topic. A plugin holds no files of its own: it only lists what it includes.
+Every skill, hook and output style lives once in this repo. The marketplace groups the skills into a few plugins that a person installs by topic; those plugins hold no files of their own and only list the skills they include. Hooks and output styles are small plugins of their own, each in its folder.
 
 ## Layout
 
 ```text
 .agents/skills/<skill>/SKILL.md      the skill, with the frontmatter of frontmatter.md
 .agents/skills/<skill>/references/   optional: longer material the skill links to
-hooks/<name>/hooks.json              a hook registration, with paths under ${CLAUDE_PLUGIN_ROOT}/hooks/<name>/
-hooks/<name>/<script>.mjs            the code the hooks run, written as code.md says
+hooks/<name>/                        a hooks plugin: its folder is the plugin root
+hooks/<name>/hooks/hooks.json        the hook registration, with paths under ${CLAUDE_PLUGIN_ROOT}/hooks/
+hooks/<name>/hooks/<script>.mjs      the code the hooks run, written as code.md says
 hooks/<name>/README.md               what the hooks block, ask or do, and how to run their tests
-output-styles/<name>.md              an output style: name, description, keep-coding-instructions: true
+output-styles/<name>/                an output-style plugin: its folder is the plugin root
+output-styles/<name>/output-styles/<name>.md   the style: name, description, keep-coding-instructions: true
 .claude-plugin/marketplace.json      the plugins and what each one holds
 ```
 
@@ -18,12 +20,11 @@ output-styles/<name>.md              an output style: name, description, keep-co
 
 ## Plugins
 
-Each plugin is an entry in `.claude-plugin/marketplace.json` with `"source": "./"`, the shared `version`, `author` and `license`, and the lists of what it holds:
+Each plugin is an entry in `.claude-plugin/marketplace.json` with the shared `version`, `author` and `license`:
 
-- `skills`: paths to skill folders (`./.agents/skills/git-commit`).
-- `hooks`: the path to a hook registration (`./hooks/agent-guards/hooks.json`).
-- `outputStyles`: the path to an output style (`./output-styles/simplified-technical-spanish.md`).
-- `dependencies`: other plugins it needs, such as `dotnet` on `principles`.
+- **A skills plugin** has `"source": "./"` and a `skills` list of skill folders (`./.agents/skills/git-commit`). It can add `dependencies` on other plugins, such as `dotnet` on `principles`.
+- **A hooks or output-style plugin** has its own folder as `source` (`./hooks/agent-guards`). Claude Code finds `hooks/hooks.json` and `output-styles/` inside it by itself. Hooks and styles listed from a shared root are not loaded, so they always get their own folder.
+- **Never put a `hooks/hooks.json` at the repository root:** every plugin with `"source": "./"` would load it.
 
 Today's plugins are `workflow`, `principles`, `dotnet`, `node`, `agent-guards` and `simplified-technical-spanish`.
 

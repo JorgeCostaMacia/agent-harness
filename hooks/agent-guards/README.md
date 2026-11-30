@@ -23,12 +23,12 @@ Node.js on the `PATH`. The script has no dependencies.
 
 ## How it works
 
-`hooks/hooks.json` registers one `PreToolUse` hook that runs `hooks/guard.mjs`. The script reads the call on stdin, splits the command into its parts (quotes, `&&`, `;` and pipes included), follows a branch switch earlier in the same command, and asks git for the current branch only when a push or a commit needs it. If the script itself fails, it lets the call through and says so.
+`hooks/hooks.json` registers one `PreToolUse` hook that runs `hooks/guard.mjs`; the folder `hooks/agent-guards/` is the plugin root. The script reads the call on stdin, splits the command into its parts (quotes, `&&`, `;` and pipes included), follows a branch switch earlier in the same command, and asks git for the current branch only when a push or a commit needs it. If the script itself fails, it lets the call through and says so.
 
 ## Tests
 
 ```bash
-node --test hooks/agent-guards/
+node --test hooks/agent-guards/hooks/
 ```
 
 A new rule comes with the cases that prove it blocks what it should and lets through what it should not touch.

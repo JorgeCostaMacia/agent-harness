@@ -95,8 +95,8 @@ Then `/skills` lists them. What an update asks of you, when it asks anything, is
 
 ```text
 .agents/skills/<skill>/SKILL.md     every skill, once, with its references/
-hooks/<name>/                       hook registrations and the code they run
-output-styles/<name>.md             output styles
+hooks/<name>/                       a hooks plugin: hooks/hooks.json and the code it runs
+output-styles/<name>/               an output-style plugin: output-styles/<name>.md
 .claude-plugin/marketplace.json     the plugins: which skills, hooks and styles each one holds
 ```
 
