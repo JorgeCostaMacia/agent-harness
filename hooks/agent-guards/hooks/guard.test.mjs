@@ -215,6 +215,37 @@ describe('packages', () => {
     assert.equal(decisionOf('pnpm exec prettier --check .'), 'allow');
     assert.equal(decisionOf('pnpm install --frozen-lockfile'), 'allow');
   });
+  it('denies publishing and one-off downloads behind workspace options and in other ecosystems', () => {
+    for (const command of [
+      'pnpm -r publish',
+      'pnpm --filter @scope/x publish --no-git-checks',
+      'pnpm --filter x dlx create-y',
+      'npm --workspace x publish',
+      'yarn npm publish',
+      'yarn workspace x npm publish',
+      'bun publish',
+      'bun x cowsay',
+      'uvx ruff check',
+      'uv tool run ruff',
+      'pipx run black .',
+      'dnx dotnet-ef',
+      'dotnet tool exec dotnet-ef',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    for (const command of [
+      'pnpm --filter x build',
+      'pnpm -r test',
+      'yarn npm info x',
+      'uv run pytest',
+      'pipx install black',
+      'dotnet tool restore',
+      'dotnet tool run dotnet-ef',
+      'npm view x version',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
   it('denies publishing by hand', () => {
     assert.equal(decisionOf('pnpm publish'), 'deny');
     assert.equal(decisionOf('dotnet nuget push bin/x.nupkg'), 'deny');
@@ -393,6 +424,30 @@ describe('other guards', () => {
     assert.equal(decisionOf('rm -rf dist'), 'ask');
     assert.equal(decisionOf('Remove-Item -Recurse -Force bin'), 'ask');
     assert.equal(decisionOf('rm dist/old.js'), 'allow');
+  });
+  it('asks before recursive deletes in their PowerShell, cmd and find forms', () => {
+    for (const command of [
+      'ri bin -r -fo',
+      'rm bin -Recurse -Force',
+      'Remove-Item -Recurse:$true -Force bin',
+      'rmdir /s /q build',
+      'rd /s build',
+      'del /s /q *.tmp',
+      'find . -name "*.log" -delete',
+      'find . -type d -name node_modules -exec rm -rf {} +',
+      'ls -d */ | xargs rm -rf',
+    ]) {
+      assert.equal(ps(command), 'ask', command);
+    }
+    for (const command of [
+      'Remove-Item -Force x.txt',
+      'Remove-Item logs -Filter *.tmp -Force',
+      'rmdir build',
+      'find . -name "*.log"',
+      'rm -f dist/old.js',
+    ]) {
+      assert.equal(ps(command), 'allow', command);
+    }
   });
   it('denies deleting a repository', () => {
     assert.equal(decisionOf('gh repo delete owner/name --yes'), 'deny');

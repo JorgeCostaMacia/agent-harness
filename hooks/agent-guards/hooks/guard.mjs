@@ -873,21 +873,45 @@ function checkGit({ texts, state, env }) {
 // The other commands.
 // ---------------------------------------------------------------------------------------------------------------
 
+// The options of each package manager that take a value, so the subcommand after them is found: pnpm -r publish,
+// pnpm --filter x publish, npm -w x publish.
+const MANAGER_VALUED = {
+  npm: ['-w', '--workspace', '--prefix', '--loglevel', '--registry', '--userconfig'],
+  pnpm: ['-F', '--filter', '--filter-prod', '-C', '--dir', '--reporter', '--loglevel', '--workspace-concurrency'],
+  yarn: ['--cwd'],
+  bun: ['-F', '--filter', '--cwd'],
+  dotnet: [],
+  nuget: [],
+  pipx: [],
+  uv: ['--directory', '--project', '--python', '-p'],
+};
+
+function subcommands(command, args) {
+  const valued = MANAGER_VALUED[command] ?? [];
+  return args.filter((arg, i) => !arg.startsWith('-') && !valued.includes(args[i - 1])).map((a) => a.toLowerCase());
+}
+
 function checkPackages({ command, texts }) {
-  const sub = texts[1]?.toLowerCase();
+  const [sub, second] = subcommands(command, texts.slice(1));
+  const yarnPublish = command === 'yarn' && texts.some((t, i) => t === 'npm' && texts[i + 1] === 'publish');
   const oneOffDownload =
-    ['npx', 'pnpx', 'bunx'].includes(command) ||
+    ['npx', 'pnpx', 'bunx', 'uvx', 'dnx'].includes(command) ||
     (['pnpm', 'yarn'].includes(command) && sub === 'dlx') ||
-    (command === 'npm' && (sub === 'exec' || sub === 'x'));
+    (command === 'npm' && (sub === 'exec' || sub === 'x')) ||
+    (command === 'bun' && sub === 'x') ||
+    (command === 'pipx' && sub === 'run') ||
+    (command === 'uv' && sub === 'tool' && second === 'run') ||
+    (command === 'dotnet' && (sub === 'dnx' || (sub === 'tool' && second === 'exec')));
   if (oneOffDownload) {
     return deny(
       'One-off package downloads skip the lockfile and the release-age rules. ' +
-        'Add the tool as a devDependency and run it with pnpm exec.',
+        'Add the tool to the project (a devDependency, a local tool) and run it from there.',
     );
   }
   const publish =
-    (['npm', 'pnpm', 'yarn'].includes(command) && sub === 'publish') ||
-    (command === 'dotnet' && sub === 'nuget' && texts[2] === 'push') ||
+    (['npm', 'pnpm', 'yarn', 'bun'].includes(command) && sub === 'publish') ||
+    yarnPublish ||
+    (command === 'dotnet' && sub === 'nuget' && second === 'push') ||
     (command === 'nuget' && sub === 'push');
   if (publish) return deny('Packages are published by CI from a release tag, never by hand.');
   return null;
@@ -1026,14 +1050,27 @@ function checkUploads({ command, texts }) {
   return null;
 }
 
+const REMOVERS = new Set(['rm', 'remove-item', 'ri', 'del', 'erase', 'rd', 'rmdir']);
+
+// rm -rf in its bash and PowerShell forms (rm is Remove-Item in PowerShell, -r and -fo are prefixes of -Recurse and
+// -Force), cmd's /s, and find -delete or find -exec rm -rf.
+function deletesRecursively(command, args) {
+  if (command === 'find') {
+    if (args.includes('-delete')) return true;
+    const exec = args.findIndex((a) => /^-(exec|execdir|ok|okdir)$/.test(a));
+    return exec >= 0 && deletesRecursively(commandName(args[exec + 1] ?? ''), args.slice(exec + 2));
+  }
+  if (!REMOVERS.has(command)) return false;
+  if (['rmdir', 'rd', 'del', 'erase'].includes(command) && args.some((a) => /^\/s$/i.test(a))) return true;
+  const name = (arg) => arg.split(':')[0];
+  const cluster = (arg, letters) => /^-[fiIrRdv]+$/.test(arg) && letters.test(arg);
+  const recursive = args.some((a) => cluster(a, /[rR]/) || a === '--recursive' || isParam(name(a), '-recurse', 2));
+  const force = args.some((a) => cluster(a, /f/) || a === '--force' || isParam(name(a), '-force', 3));
+  return recursive && force;
+}
+
 function checkDeletes({ command, texts }) {
-  const has = (test) => texts.slice(1).some(test);
-  const recursiveForce =
-    (command === 'rm' &&
-      has((t) => shortFlagHas(t, 'r') || shortFlagHas(t, 'R') || t === '--recursive') &&
-      has((t) => shortFlagHas(t, 'f') || t === '--force')) ||
-    (command === 'remove-item' && has((t) => /^-r(ecurse)?$/i.test(t)) && has((t) => /^-force$/i.test(t)));
-  if (recursiveForce) return ask('This deletes files recursively and cannot be undone.');
+  if (deletesRecursively(command, texts.slice(1))) return ask('This deletes files recursively and cannot be undone.');
   return null;
 }
 
