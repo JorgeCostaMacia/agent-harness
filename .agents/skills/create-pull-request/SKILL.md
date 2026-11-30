@@ -33,7 +33,7 @@ The base is the branch that the repo's workflow names for this kind of branch; t
 
 ## Title
 
-The title is a Conventional Commit, `type(scope): summary`, written like the repo's commit messages. A squash merge turns it into the commit on the base branch, so it obeys the same rules. When the repo limits the scopes (a CI check, a config file), use one of its scopes.
+The title is a Conventional Commit, `type(scope): summary`, written like the repo's commit messages. A breaking change adds `!` (`type(scope)!: summary`) and explains the break in a `BREAKING CHANGE:` paragraph of the body. A squash merge turns it into the commit on the base branch, so it obeys the same rules. When the repo limits the scopes (a CI check, a config file), use one of its scopes.
 
 ## Label and assignee
 

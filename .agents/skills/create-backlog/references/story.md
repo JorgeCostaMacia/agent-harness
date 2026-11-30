@@ -12,6 +12,6 @@ As <who>, I want <to do something>, so that <what they gain>.
 
 ## Notes
 
-<!-- Context, limits that cannot move, links. The acceptance criteria come when someone refines the story, in its OpenSpec change. -->
+<!-- Context, limits that cannot move, links. The acceptance criteria come when someone refines the story, in its plan. -->
 
 Part of #

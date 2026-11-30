@@ -23,7 +23,7 @@ Markdown is what every repository is read through: on the forge, in an editor, a
 - **A paragraph, a list item or a table cell is one line**, however long: never wrapped by hand at a column. The editor wraps it on screen.
 - Why: a Markdown file renders the same either way, because a single line break inside a paragraph is a space. But each edit reflows a hand-wrapped paragraph, so a change of one word shows as a whole changed paragraph in the diff. And the same text copied where a line break is kept — a GitHub Release's notes, an issue, a pull request body — breaks mid-sentence. The `changelog` skill's sections are exactly that.
 - **No forced line breaks**: no two trailing spaces, no backslash, no `<br>`. A paragraph ends with a blank line; what needs a line of its own is a list item.
-- A column limit (120 in C#, TypeScript and YAML) is for code, not for prose.
+- A column limit (120 columns in many style guides) is for code, not for prose.
 
 ## Whitespace
 
@@ -32,13 +32,13 @@ Markdown is what every repository is read through: on the forge, in an editor, a
 
 ## Inline
 
-- **Code spans for everything literal**: a file or folder name, a command, a variable, a setting, a value, a type or method, a package (`DOCKER_PORTS`, `pnpm test`, `appsettings.json`, `--no-ff`). Whatever the reader would type or search for goes in backticks.
+- **Code spans for everything literal**: a file or folder name, a command, a variable, a setting, a value, a type or method, a package (`DOCKER_PORTS`, `pnpm test`, `config.yaml`, `--no-ff`). Whatever the reader would type or search for goes in backticks.
 - **Bold is rare**: the one idea of a paragraph or a list item that the reader must not miss, at most once per item. Bold on every line marks nothing. No italics for emphasis, no capitals.
 - **Links inside the repo are relative** (`[CONTRIBUTING.md](CONTRIBUTING.md)`, `[the workflow](.github/workflows/x.yml)`): they work on the forge, in a fork, in a clone and in any branch. An absolute URL is for what lives elsewhere — another repo, a badge, an image a package page must show. The link text says where it goes, never "here".
 
 ## Blocks
 
-- **Fenced code blocks always carry their language** (`bash`, `powershell`, `yaml`, `json`, `csharp`, `ts`, `text`), so the renderer highlights them and the reader knows where to run them. Write a command so that the reader can copy it: no `$` or `>` prompt, and its output, if you show it, in a block of its own.
+- **Fenced code blocks always carry their language** (`bash`, `powershell`, `yaml`, `json`, `ts`, `text`), so the renderer highlights them and the reader knows where to run them. Write a command so that the reader can copy it: no `$` or `>` prompt, and its output, if you show it, in a block of its own.
 - **Lists**: steps in order are a numbered list, a set of points a bulleted one (`-`). One idea per item.
 - **Tables are small and for comparisons** (options against criteria, items against the same fields). A formatter aligns their columns, so one changed cell can re-pad the whole table in the diff: a table that keeps growing becomes a list.
 - **Alerts** for what the reader must not skip: `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`, which GitHub renders as callouts, instead of bold or capitals.

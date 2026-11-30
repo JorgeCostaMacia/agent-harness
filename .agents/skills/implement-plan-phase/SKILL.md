@@ -15,23 +15,27 @@ One run implements one phase. The next phase starts when the person asks for it,
 
 ## 1. Find the plan and the phase
 
-- **OpenSpec change:** `openspec list` shows the active changes. Read the change's tasks and take the first phase with unchecked tasks. Read `openspec instructions apply --change <change-id>` for the repo's context and guidance.
-- **Plan file:** the newest `.agents/plans/*/plan.md` whose `status` is not `done`, or the one the person names. Take the first phase with unchecked tasks.
-- When more than one plan is open and the person named none, ask which one.
-- Read the repo's `AGENTS.md`. Its workflow says the branch to work on. Create the branch when you are not on one for this change.
+- **OpenSpec change:** `openspec list` shows the active changes. Read `openspec instructions apply --change <change-id>`. It gives the context files, the tasks and the schema's rules for `apply`. With the `spec-plan` schema, those rules are the steps of this skill. With an older schema, follow this skill.
+- **Plan file:** the newest `.agents/plans/*/plan.md` whose `status` is not `done`, or the one that the person names.
+- Take the first phase with unchecked tasks. When more than one plan is open and the person named none, ask which one.
 
-## 2. The test list
+## 2. The branch
+
+- **Phase 1:** continue on the branch where `create-plan` wrote the plan. The plan goes in the commit of this phase.
+- **Later phases:** the pull request of the previous phase is merged. Create a new branch from the base branch, as the repo's `AGENTS.md` workflow says (a `feature/…` branch from `develop` in `git-workflow`).
+
+## 3. The test list
 
 List the tests that the phase needs: the name of each test and its level (acceptance, unit, contract). Show the list and wait until the person approves it. The approved list is the target of the phase.
 
-## 3. Test first
+## 4. Test first
 
 - Write one failing test, then the least code that makes it pass, then the next test. Follow the repo's testing skills for names, files and levels.
 - If a new type is necessary and no test can compile without it, write that type's whole test file first and see it fail. That counts as one step.
-- Take the expected value of a test from the plan's scenario. Never take it from a run of the code.
+- Take the expected value of a test from a scenario of the plan. Never take it from a run of the code.
 - Refactor only when the tests pass, and never in the same commit as new behavior.
 
-## 4. Stop and ask
+## 5. Stop and ask
 
 Stop and ask the person when one of these happens:
 
@@ -41,16 +45,17 @@ Stop and ask the person when one of these happens:
 - Two attempts to make a test pass have failed.
 - One step grows beyond about 50 lines or 3 files.
 
-## 5. End of the phase
+## 6. End of the phase
 
 1. Run the repo's build, format check and tests, and fix what fails.
-2. Check off the tasks of the phase in the plan.
-3. Commit as the repo's commit conventions say.
-4. Propose the title of the pull request, with up to two alternatives, and let the person choose. Then open the pull request for the phase as the repo's pull request conventions say.
-5. Stop. Tell the person what the phase delivered, what you checked, and anything you decided on your own.
+2. Check off the tasks of the phase in the plan. Add or update `implemented_by` (the same shape as `created_by`: the tool, the model, its version and the reasoning effort) and `last_implementation_at` in its frontmatter, and rewrite its Next step.
+3. Commit as the repo's commit conventions say, with the plan in the commit.
+4. Propose the title of the pull request, with up to two alternatives, and let the person choose. Then open the pull request for the phase as the repo's pull request conventions say, with a link to the story of the plan.
+5. Stop. Tell the person what the phase delivered, what you checked, and anything that you decided alone.
 
-## 6. The last phase
+## 7. The last phase
 
-- **OpenSpec change:** archive it in the pull request of its last phase, in the repository that holds the change, after the checks pass (`/openspec-archive-change`).
+- **OpenSpec change:** after the checks pass, run `openspec validate <change-id> --strict`, then archive the change in the pull request of its last phase, in the repository that holds the change (`openspec archive <change-id> --yes`, or `/openspec-archive-change`).
 - **Plan file:** set its `status` to `done` in the same pull request.
 - If some phases live in other repositories, someone merges them there first.
+- Tell the person to close the story of the plan when that pull request merges. A link in a pull request to `develop` does not close an issue.
