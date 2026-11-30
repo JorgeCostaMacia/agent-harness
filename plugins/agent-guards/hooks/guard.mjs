@@ -281,6 +281,6 @@ async function main() {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error) => {
-    process.stderr.write(`agent-guards: the guard failed, the call goes through: ${error.message}\n`);
+    process.stderr.write(`agent-guards: guard failed, call allowed: ${error.message}\n`);
   });
 }
