@@ -421,6 +421,32 @@ describe('destructive git commands ask first', () => {
 });
 
 describe('packages', () => {
+  it('denies npm and yarn installs in a repository that pins pnpm', () => {
+    const files = (names) => (path) => names[path] ?? null;
+    const withLock = files({ 'pnpm-lock.yaml': 'lockfileVersion: 9.0' });
+    const withManifest = files({ 'package.json': '{ "packageManager": "pnpm@12.24.0" }' });
+    const decide = (command, readFile) => checkCommand(command, on('feature/x'), 'bash', readFile)?.decision ?? 'allow';
+    for (const command of ['npm install', 'npm i lodash', 'npm ci', 'npm update', 'yarn', 'yarn add lodash']) {
+      assert.equal(decide(command, withLock), 'deny', command);
+    }
+    assert.equal(decide('npm install', withManifest), 'deny');
+    for (const command of ['npm run build', 'npm --version', 'yarn --version', 'pnpm install']) {
+      assert.equal(decide(command, withLock), 'allow', command);
+    }
+    assert.equal(decide('npm install', files({ 'package.json': '{ "name": "x" }' })), 'allow');
+  });
+  it('denies the pnpm options that skip the release-age wait for one run', () => {
+    for (const command of [
+      'pnpm install --minimum-release-age=0',
+      'pnpm add lodash --minimum-release-age-exclude lodash',
+      'pnpm audit --fix',
+      'pnpm audit --fix=update',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    assert.equal(decisionOf('pnpm audit --fix --no-add-release-age-exclusions'), 'allow');
+    assert.equal(decisionOf('pnpm audit'), 'allow');
+  });
   it('denies one-off downloads', () => {
     for (const command of ['npx prettier .', 'pnpx tsc', 'pnpm dlx create-astro', 'npm exec eslint', 'yarn dlx x']) {
       assert.equal(decisionOf(command), 'deny', command);

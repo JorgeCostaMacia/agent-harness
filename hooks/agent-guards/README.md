@@ -27,6 +27,8 @@ The guard reads git options as git does: any unique prefix of a long option (`--
 ### Packages
 
 - One-off downloads: `npx`, `pnpx`, `bunx`, `bun x`, `pnpm dlx`, `yarn dlx`, `npm exec`, `uvx`, `uv tool run`, `pipx run`, `dnx` and `dotnet tool exec`, also after options such as `pnpm --filter x dlx`. Also the starters that `npm`, `pnpm`, `yarn` or `bun create x` and `npm init x` download. `npm init` without a starter stays allowed.
+- In a repository that pins pnpm (`pnpm-lock.yaml`, or `packageManager` set to pnpm in `package.json`), the installs of `npm` and `yarn` (`npm install`, `npm ci`, `npm update`, `yarn`, `yarn add`…): they would skip the lockfile, the `allowBuilds` review and the release-age wait. In a repository without pnpm they stay allowed.
+- The pnpm options that skip the release-age wait for one run: `--minimum-release-age` and `--minimum-release-age-exclude`, and `pnpm audit --fix` without `--no-add-release-age-exclusions`, which since pnpm 12.23 adds each fixed version to `minimumReleaseAgeExclude`.
 - Publishing by hand: `npm`, `pnpm`, `yarn` or `bun publish`, also after options such as `pnpm -r publish`, `pnpm --filter x publish`, `npm --tag beta publish` or `npm -C x publish`, and as `yarn npm publish`, `changeset publish` or `lerna publish` (also as `pnpm changeset publish`), and `dotnet nuget push` or `nuget push`. A `--dry-run` publishes nothing, so it stays allowed.
 
 ### Downloads that run
