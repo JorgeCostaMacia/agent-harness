@@ -1587,7 +1587,18 @@ function checkGh({ command, texts, state }) {
   if (sub === 'auth' && action === 'switch') {
     return ask('This changes the active GitHub account for every session and terminal on this machine.');
   }
-  if (sub === 'pr' && action === 'merge') return ask('Merging a pull request is a decision for the person.');
+  if (sub === 'pr' && action === 'merge') {
+    // --delete-branch deletes the head branch, and the head of a release pull request is develop. -d also joins the
+    // other boolean flags of gh pr merge (-m, -s, -r) in one group, such as -sd.
+    const deletesBranch = texts.some((t) => /^--delete-branch(=true)?$/.test(t) || /^-[msr]*d[msrd]*$/.test(t));
+    if (deletesBranch) {
+      return deny(
+        'gh pr merge --delete-branch deletes the head branch, and the head of a release pull request is develop. ' +
+          'Merge without it, then delete a feature branch on its own.',
+      );
+    }
+    return ask('Merging a pull request is a decision for the person.');
+  }
   if (sub === 'repo' && action === 'delete') return deny('Deleting a repository is not allowed.');
   if (sub === 'gist' && (action === 'create' || action === 'new')) {
     return ask('This uploads files to a gist on GitHub. Check what goes out before allowing it.');

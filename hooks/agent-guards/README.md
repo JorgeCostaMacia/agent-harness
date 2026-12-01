@@ -21,6 +21,7 @@ The guard reads git options as git does: any unique prefix of a long option (`--
 ### GitHub CLI
 
 - `gh repo delete`, `gh api -X DELETE` on a repository, a protected branch or a tag, and `gh release delete --cleanup-tag`.
+- `gh pr merge --delete-branch` (`-d`, also in a group such as `-sd`): it deletes the head branch, and the head of a release pull request is `develop`. A repository whose rulesets cannot protect `develop` loses it.
 - Printing the GitHub token: `gh auth token`, `--show-token` and `-t`, and `gh config get oauth_token`.
 
 ### Packages
