@@ -188,6 +188,15 @@ describe('the repo a git command runs in', () => {
       assert.equal(decision(command), 'allow', command);
     }
   });
+  it('says which folder it could not know, so the agent can write the path out', () => {
+    const lookup = (dir) => (dir === null ? 'develop' : 'feature/y');
+    const reason = (command, dialect) => checkCommand(command, lookup, dialect)?.reason ?? '';
+    assert.match(reason('cd "$REPO" && git commit -m x'), /cannot know the folder of \$REPO/);
+    assert.match(reason('git -C "$(git rev-parse --show-toplevel)" commit -m x'), /cannot know the folder of/);
+    assert.match(reason('Set-Location $env:REPO; git commit -m x', 'powershell'), /folder of \$env:REPO/);
+    assert.doesNotMatch(reason('git commit -m x'), /cannot know/);
+    assert.doesNotMatch(reason('cd "$REPO" && cd /work/develop-repo && git commit -m x'), /cannot know/);
+  });
   it('asks git once per folder within one call', () => {
     const asked = [];
     const lookup = (dir, options) => {
@@ -1518,6 +1527,11 @@ describe('the entry point', () => {
     assert.equal(asked.status, 0);
     assert.equal(JSON.parse(asked.stdout).hookSpecificOutput.permissionDecision, 'ask');
     assert.equal(run(script, read('README.md')).status, 0);
+  });
+  it('fails closed: a call that the guard could not check is blocked', () => {
+    const broken = spawnSync(process.execPath, [script], { input: '{ not json', encoding: 'utf8' });
+    assert.equal(broken.status, 2);
+    assert.match(broken.stderr, /^agent-guards: the guard failed, so it blocks the call/);
   });
   it('reads a file that gh api sends from the session folder', () => {
     const cwd = mkdtempSync(join(tmpdir(), 'agent-guards-'));

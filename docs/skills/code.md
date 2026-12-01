@@ -7,7 +7,7 @@ Some parts of the harness ship code: the scripts that the hooks run, a helper th
 - **Node.js, no dependencies.** Plain `.mjs` with the standard library only: nothing to install, nothing to audit, and it runs the same on Windows, macOS and Linux. Run it with `node "${CLAUDE_PLUGIN_ROOT}/…"`.
 - **Pure functions, a thin entry point.** The decisions live in exported functions that take plain values. The entry point only reads stdin, calls them and writes the result. The functions are what the tests call.
 - **Tests next to the code**, as `<script>.test.mjs` with `node:test`. Every rule comes with the cases it must catch and the closest cases it must let through. Run them with `node --test "hooks/*/hooks/*.test.mjs"`, the command that CI runs.
-- **A hook fails open.** If the script itself breaks (bad input, an exception), it lets the call through and says so on stderr. A broken guard must never block every call in a session.
+- **A guard hook fails closed.** If the script itself breaks (bad input, an exception), it blocks the call and says why on stderr, with exit code 2. A call that the guard could not check must not run: an odd command is the one most likely to break the guard. The cost is that a bug in the guard blocks every call that it checks, until someone fixes it or turns the plugin off. A timeout and a missing `node` stay outside the script: Claude Code lets the call through in both cases.
 - **Formatting:** 120 columns, single quotes, two-space indent, LF. No formatter checks it here; review does.
 
 ## Why

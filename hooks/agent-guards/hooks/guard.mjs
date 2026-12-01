@@ -1347,7 +1347,22 @@ function checkGit({ texts, state, env }) {
   }
   if (rest.some(isNoVerify)) return deny(`git ${sub} --no-verify skips the hooks. Fix what the hook reports.`);
   const rule = Object.hasOwn(GIT_RULES, sub) ? GIT_RULES[sub] : /^credential-/.test(sub) && checkCredentialHelper;
-  return rule ? rule({ sub, rest, state, where, branch: () => state.branchFor(where) }) : null;
+  if (!rule) return null;
+  let usedBranch = false;
+  const branch = () => {
+    usedBranch = true;
+    return state.branchFor(where);
+  };
+  const verdict = rule({ sub, rest, state, where, branch });
+  // A folder the guard cannot know counts as the session's; say so, so the agent can write the path out.
+  const guessed = dir && knownFolder(dir) === null ? dir : state.unknownFolder;
+  if (verdict?.decision === 'deny' && usedBranch && guessed) {
+    return deny(
+      `${verdict.reason} The guard cannot know the folder of ${guessed}, so it used the session's folder. If ` +
+        'the command works in another repository, write its path out.',
+    );
+  }
+  return verdict;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1753,6 +1768,7 @@ class State {
     this.readFile = readFile;
     this.cwd = null;
     this.previous = null;
+    this.unknownFolder = null;
     this.stack = [];
     this.env = {};
     // Per location, a function that gives the branch checked out after the switches so far, and the one before.
@@ -1782,6 +1798,9 @@ class State {
     const folder = knownFolder(target);
     if (target === '-') [this.cwd, this.previous] = [this.previous, this.cwd];
     else if (folder !== null) [this.cwd, this.previous] = [joinPath(this.cwd, folder), this.cwd];
+    // The last folder it could not know, until a path written out from the root replaces it.
+    if (folder === null) this.unknownFolder = target;
+    else if (/^([/~\\]|[A-Za-z]:)/.test(folder)) this.unknownFolder = null;
   }
 
   // A folder the guard cannot know ($(…), $REPO) counts as the one it is in, so the session's folder at the start.
@@ -2045,7 +2064,12 @@ export function isSameFile(a, b, platform = process.platform) {
 // Runs only when node runs this file, not when the tests import it. A path that names the file in another way
 // still runs it, so the guard never stops checking without a word.
 if (process.argv[1] && isSameFile(process.argv[1], fileURLToPath(import.meta.url))) {
+  // Fails closed: a call that the guard could not check does not run.
   main().catch((error) => {
-    process.stderr.write(`agent-guards: guard failed, call allowed: ${error.message}\n`);
+    process.stderr.write(
+      `agent-guards: the guard failed, so it blocks the call (${error.message}). Tell the person: they can run ` +
+        'the command themselves, or turn off agent-guards until the guard is fixed.\n',
+    );
+    process.exitCode = 2;
   });
 }
