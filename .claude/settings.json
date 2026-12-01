@@ -83,8 +83,10 @@
       "PowerShell(gh repo delete *)",
       "Bash(gh pr merge *--delete-branch*)",
       "Bash(gh pr merge * -d*)",
+      "Bash(gh pr merge -d*)",
       "PowerShell(gh pr merge *--delete-branch*)",
-      "PowerShell(gh pr merge * -d*)"
+      "PowerShell(gh pr merge * -d*)",
+      "PowerShell(gh pr merge -d*)"
     ],
     "ask": [
       "Bash(rm -r *)",
@@ -130,6 +132,13 @@
       "Bash(gh label delete *)",
       "Bash(gh auth switch *)",
       "Bash(gh gist create *)",
+      "Bash(gh api *-X *)",
+      "Bash(gh api *--method *)",
+      "Bash(gh api *-f *)",
+      "Bash(gh api *-F *)",
+      "Bash(gh api *--field *)",
+      "Bash(gh api *--raw-field *)",
+      "Bash(gh api *--input *)",
       "Bash(git push:*)",
 
       "PowerShell(rm -r *)",
@@ -175,6 +184,13 @@
       "PowerShell(gh label delete *)",
       "PowerShell(gh auth switch *)",
       "PowerShell(gh gist create *)",
+      "PowerShell(gh api *-X *)",
+      "PowerShell(gh api *--method *)",
+      "PowerShell(gh api *-f *)",
+      "PowerShell(gh api *-F *)",
+      "PowerShell(gh api *--field *)",
+      "PowerShell(gh api *--raw-field *)",
+      "PowerShell(gh api *--input *)",
       "PowerShell(git push *)",
       "PowerShell(Remove-Item *-Recurse*)"
     ]
