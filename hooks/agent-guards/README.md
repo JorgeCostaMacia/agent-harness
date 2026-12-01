@@ -106,6 +106,16 @@ A blocked call returns its reason to the agent, which then changes course. A cal
 
 In the permission modes that never ask the person (`auto`, `bypassPermissions`, `dontAsk`), the guard blocks a call that would ask. Otherwise it would run and nobody would see it. The agent then asks in the conversation, and the person runs the command themselves or leaves that mode.
 
+## The settings that go with it
+
+The guard is one layer. The permission rules of a repository's `.claude/settings.json` are another, and they apply to everyone who works in that repository. The [`.claude/settings.json`](../../.claude/settings.json) of this repository is the reference: copy it into a repository's `.claude/settings.json`, and keep what that repository needs.
+
+- `deny` blocks reading the secret files, also from PowerShell.
+- `ask` asks before the calls that the guard asks for. A settings `ask` rule shows its prompt even in `auto` and `bypassPermissions` mode, and blocks the call in `dontAsk` mode.
+- `disableBypassPermissionsMode` turns off the mode that skips every prompt.
+
+A settings rule matches the command as it is written, also inside `&&` or `;`, but not inside `bash -c "…"`. The guard reads those forms too, and it covers what a pattern cannot express, such as the writes of `gh api` and uploads with `curl`. Each person decides the rules of their own user settings.
+
 ## How it reads a command
 
 The guard splits a command as the shell does: quotes, escapes, `;`, `&&`, `||`, pipes, redirects and comments. In PowerShell the backslash is a path separator and the backtick is the escape.
