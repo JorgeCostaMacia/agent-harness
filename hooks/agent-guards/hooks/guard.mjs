@@ -1395,8 +1395,45 @@ function subcommands(command, args) {
   return args.filter((arg, i) => !arg.startsWith('-') && !valued.includes(args[i - 1])).map((a) => a.toLowerCase());
 }
 
-function checkPackages({ command, texts }) {
+// The installs of npm and yarn: in a repository that pins pnpm they skip its lockfile, its allowBuilds review and
+// its release-age wait. A bare yarn installs too.
+const NPM_INSTALLS = new Set(['install', 'i', 'in', 'add', 'ci', 'clean-install', 'ic', 'update', 'up', 'upgrade']);
+const YARN_INSTALLS = new Set([undefined, 'install', 'add', 'up', 'upgrade']);
+
+// A repository pins pnpm when it has pnpm-lock.yaml, or packageManager pnpm in package.json.
+function pinsPnpm(state) {
+  const read = (path) => state.readFile(joinPath(state.cwd, path) ?? path);
+  if (read('pnpm-lock.yaml') !== null) return true;
+  const manifest = read('package.json');
+  return manifest !== null && /"packageManager"\s*:\s*"pnpm@/.test(manifest);
+}
+
+// pnpm changes that skip the release-age wait for one run: the --minimum-release-age options of an install, and
+// pnpm audit --fix, which since pnpm 12.23 adds each fixed version to minimumReleaseAgeExclude.
+function skipsReleaseAge(command, sub, texts) {
+  if (command !== 'pnpm') return false;
+  if (texts.some((t) => /^--minimum-release-age(-exclude)?(=|$)/.test(t))) return true;
+  const fixes = texts.some((t) => t === '--fix' || t.startsWith('--fix='));
+  return sub === 'audit' && fixes && !texts.includes('--no-add-release-age-exclusions');
+}
+
+function checkPackages({ command, texts, state }) {
   const [sub, second] = subcommands(command, texts.slice(1));
+  if (skipsReleaseAge(command, sub, texts)) {
+    return deny(
+      'This skips the release-age wait for one run. An exception to the wait is the person\'s decision, written in ' +
+        'pnpm-workspace.yaml. For pnpm audit --fix, add --no-add-release-age-exclusions.',
+    );
+  }
+  const asksOnly = texts.some((t) => ['--version', '-v', '--help', '-h'].includes(t));
+  const installs =
+    (command === 'npm' && NPM_INSTALLS.has(sub)) || (command === 'yarn' && YARN_INSTALLS.has(sub) && !asksOnly);
+  if (installs && pinsPnpm(state)) {
+    return deny(
+      `This repository pins pnpm. ${command} would skip its lockfile, its allowBuilds review and its release-age ` +
+        'wait. Use pnpm.',
+    );
+  }
   const yarnPublish = command === 'yarn' && texts.some((t, i) => t === 'npm' && texts[i + 1] === 'publish');
   const oneOffDownload =
     ['npx', 'pnpx', 'bunx', 'uvx', 'dnx'].includes(command) ||
