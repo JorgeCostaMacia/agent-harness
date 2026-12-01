@@ -108,13 +108,9 @@ In the permission modes that never ask the person (`auto`, `bypassPermissions`, 
 
 ## The settings that go with it
 
-The guard is one layer. The permission rules of a repository's `.claude/settings.json` are another, and they apply to everyone who works in that repository. The [`.claude/settings.json`](../../.claude/settings.json) of this repository is the reference: copy it into a repository's `.claude/settings.json`, and keep what that repository needs.
+The guard is one layer. The permission rules of a repository's `.claude/settings.json` are another, and they apply to everyone who works in that repository. [agent-settings](https://github.com/JorgeCostaMacia/agent-settings) holds the reference rules, and says how to copy them and what each block does. This repository's own `.claude/settings.json` is a copy of it.
 
-- `deny` blocks reading the secret files, also from PowerShell.
-- `ask` asks before the calls that the guard asks for. A settings `ask` rule shows its prompt even in `auto` and `bypassPermissions` mode, and blocks the call in `dontAsk` mode.
-- `disableBypassPermissionsMode` turns off the mode that skips every prompt.
-
-A settings rule matches the command as it is written, also inside `&&` or `;`, but not inside `bash -c "…"`. The guard reads those forms too, and it covers what a pattern cannot express, such as the writes of `gh api` and uploads with `curl`. Each person decides the rules of their own user settings.
+A settings `ask` rule shows its prompt even in `auto` and `bypassPermissions` mode. A settings rule matches the command as it is written, but not inside `bash -c "…"`. The guard reads those forms too, and it covers what a pattern cannot express, such as the writes of `gh api` and uploads with `curl`. Use both.
 
 ## How it reads a command
 
