@@ -8,7 +8,7 @@
 
 ## Decisions to settle
 
-<!-- The decisions that will be expensive to change later. The change of the first story that needs a decision settles it. -->
+<!-- The decisions that will be expensive to change later. The plan of the first story that needs the decision settles it. -->
 
 -
 

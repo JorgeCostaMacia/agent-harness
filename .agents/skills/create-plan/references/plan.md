@@ -22,7 +22,7 @@ created_by:
 ## Behavior
 
 - **<!-- requirement -->:** The system SHALL <!-- one behavior -->.
-  - Given <!-- context with concrete values -->, when <!-- action -->, then <!-- outcome with concrete values -->.
+  - GIVEN <!-- context with concrete values -->, WHEN <!-- action -->, THEN <!-- outcome with concrete values -->
 
 ## Decisions
 

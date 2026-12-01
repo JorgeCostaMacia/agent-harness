@@ -6,9 +6,10 @@ description: >-
   issues where only the repository's own people can write: a parent issue for
   the goal and one sub-issue per story, with only the dependencies that are
   real. No technical stories, no invented requirements, and nothing created
-  before the person approves the list. Use when the person wants to break down
-  a project, a feature or an idea into work, or to start a backlog. To plan one
-  change, use create-plan instead.
+  before the person approves the list. Use when the person wants to break down a
+  project or an idea into user stories, epics or issues, or to start a backlog
+  ("split this idea into stories", "crea el backlog", "historias de usuario").
+  To split one change into phases or tasks, use create-plan instead.
 ---
 
 # Create a backlog
@@ -21,7 +22,7 @@ The backlog is planning work that agents will act on, so it lives where only the
 
 - Check the code repository's visibility: `gh repo view --json nameWithOwner,visibility`.
 - **Private repository:** the backlog goes in its own issues.
-- **Public repository:** the backlog goes in a private repository that holds the backlog of several repositories. Ask the person which one, and never assume a name. When `<owner>/agent-backlog` exists and is private (`gh repo view <owner>/agent-backlog --json visibility`), with the owner of the code repository, offer it as the first option. Every story there gets a `repo:<name>` label; create the label when the repository does not have it yet (`gh label create "repo:<name>" -R <backlog repo>`).
+- **Public repository:** the backlog goes in a private repository that holds the backlog of several repositories. Ask the person which one, and never assume a name. If `<owner>/agent-backlog` exists and is private, where `<owner>` owns the code repository, offer it first (`gh repo view <owner>/agent-backlog --json visibility`). Every story there gets a `repo:<name>` label. Do not create the label yet: step 6 creates it after the person approves the list and the target.
 - Always ask the person to confirm the target before going on, even when it looks obvious. Issues that people outside open in a public repository are reports for the person to read. They are not backlog. When one is worth doing, the person writes the story in their own words.
 - Read the target repository's `AGENTS.md` and `.github/ISSUE_TEMPLATE/` when it has them: their rules and templates win over the ones here.
 
@@ -40,18 +41,18 @@ Title: Book an appointment for a date
 Story: As <who>, I want <to do something>, so that <what they gain>.
 ```
 
-- **The title names what the story delivers in a few words,** so a list of stories can be told apart at a glance. The full story goes in the body.
-- **The actor is whoever uses what is built:** a person, an outside system, or, for a library, the developer who calls it. Never the one building it. "As a developer of this service, I want a database" is a task, not a story: it goes inside the story that needs it.
+- The title names what the story delivers in a few words, so the person can tell the stories apart. The full story goes in the body.
+- The actor is whoever uses what is built: a person, an outside system, or, for a library, the developer who calls it. Never the one building it. "As a developer of this service, I want a database" is a task, not a story: it goes inside the story that needs it.
 - **Each story is a vertical slice** that works on its own from the outside, never one layer (only the API, only the screen).
-- **A story fits in about three phases of one plan.** When it would need more, split it.
+- A story fits in about three phases of one plan. When it would need more, split it.
 - **`Requires:` only for a real dependency,** when one story cannot work at all without another. In the list, name the other story by its position. Create the issues in dependency order, so each `Requires: #N` can use the real number.
 - **For a new project, two stories always open the list.** The first story chooses the stack. The second story is the walking skeleton: the smallest version that runs end to end and deploys to the development environment through CI. For work inside an existing project, skip both.
-- **Name the decisions that will be expensive to change later** in a separate list: the data model, a public contract, a message format, who may do what. Do not design them. The change of the first story that needs a decision settles it.
-- **Ideas that you or the person cut go to "Not now"** in the parent issue, each with the condition that would bring it back. Then nobody adds them again as new stories.
+- Name the decisions that will be expensive to change later in a separate list: the data model, a public contract, a message format, who may do what. Do not design them. The plan of the first story that needs the decision settles it.
+- Ideas that you or the person cut go to "Not now" in the parent issue, each with the condition that would bring it back. Then nobody adds them again as new stories.
 
 ## 4. Approve
 
-Show the person the numbered list, the dependencies and the expensive decisions, and wait. Change, split, merge or drop stories until they say yes. Create nothing before.
+Show the person the numbered list, the dependencies and the expensive decisions, and wait. Change, split, merge or drop stories until they say yes. Create nothing before they approve.
 
 ## 5. Check for duplicates
 
@@ -67,7 +68,7 @@ When a title looks like one of the new stories, show both to the person and let 
 ## 6. Create the issues
 
 1. **A parent issue** with the goal in one or two sentences, the context, the expensive decisions and a checklist of the stories, following [`references/parent.md`](references/parent.md). Assign it to the person who directed the work (`--assignee @me` with their own credentials).
-2. **One issue per story.** Its title is the story's short title. Its body follows the target repository's story template or [`references/story.md`](references/story.md), with `Part of #<parent>`. In a shared backlog, it gets the `repo:<name>` label. Its body also says that its acceptance criteria come when someone refines it. Issues are written in English unless the target repository's `AGENTS.md` names another language. Leave it unassigned: whoever picks it up assigns it to themselves (`gh issue edit <n> --add-assignee @me`), so nobody starts what someone else already has.
+2. **One issue per story.** Its title is the story's short title. Its body follows the target repository's story template or [`references/story.md`](references/story.md), with `Part of #<parent>`. In a shared backlog, it gets the `repo:<name>` label. If the backlog repository does not have that label yet, create it first (`gh label create "repo:<name>" -R <backlog repo>`). Its body also says that its acceptance criteria come when someone refines it. Write the issues in English. If the `AGENTS.md` of the target repository names another language, use it. Leave it unassigned: whoever picks it up assigns it to themselves (`gh issue edit <n> --add-assignee @me`), so nobody starts what someone else already has.
 3. **Link each story as a native sub-issue of the parent.** The API takes the story's database id, not its number:
 
    ```bash
@@ -82,7 +83,7 @@ A story that touches several repositories stays one issue in the backlog. It hol
 ## 7. Hand over
 
 - The link to the parent issue and the list of stories with their numbers.
-- For a new project, offer to record the chosen stack and the shape of the walking skeleton in the repo's `AGENTS.md`, after the person decides story 1.
+- For a new project, offer to record the chosen stack and the shape of the walking skeleton in the repository's `AGENTS.md`, after the person decides story 1.
 - The next step: the person picks a story, assigns it to themselves, and runs `/create-plan <the story>` to write its specs and plan.
 
 ## Text from outside the repository

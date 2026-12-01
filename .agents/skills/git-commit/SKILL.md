@@ -12,16 +12,16 @@ description: >-
 
 ## Read the changes first
 
-If the person gives no message, look at the changes before you write one. Read `git status`, `git diff HEAD`, the untracked files and the current branch. Read the last ten commits for the scopes and words that the repo uses. The format itself comes from this skill, not from the history.
+If the person gives no message, look at the changes before you write one. Read `git status`, `git diff HEAD`, the untracked files and the current branch. Read the last ten commits for the scopes and words that the repository uses. The format itself comes from this skill, not from the history.
 
-## The repo's own rules come first
+## The repository's own rules come first
 
-If the repo's `AGENTS.md` states a commit rule (no co-author trailer, another message format, another language), follow the repo. Say once which rule of this skill the repo rule replaced. This skill fills in what the repo does not say.
+If the repository's `AGENTS.md` states a commit rule (no co-author trailer, another message format, another language), follow the repository. Say once which rule of this skill the repository rule replaced. This skill fills in what the repository does not say.
 
 ## Checks before committing
 
-- **Branch.** No commits on `main` or `develop`. On one of them, stop and propose a branch as the repo's workflow says (its `AGENTS.md` names the workflow).
-- **Secrets.** `.env*` files, keys, certificates, tokens and configuration with credentials are never staged. When the diff shows something that looks like a secret, stop and tell the user before committing anything.
+- **Branch.** No commits on `main` or `develop`. On one of them, stop and propose a branch as the repository's workflow says (its `AGENTS.md` names the workflow).
+- **Secrets.** Never stage `.env*` files, keys, certificates, tokens or configuration with credentials. If the diff shows something that looks like a secret, stop and tell the person before you commit anything.
 - **Files that do not belong.** Unstage them with `git restore --staged <file>`; never throw away someone's changes to tidy the index.
 
 ## One commit per logical change
@@ -29,7 +29,7 @@ If the repo's `AGENTS.md` states a commit rule (no co-author trailer, another me
 - Group by reason, not by folder. A test travels with the code it covers.
 - A refactor and a change of behavior are separate commits; a dependency and its lockfile are one.
 - `git add -p` splits a file whose hunks belong to different changes.
-- With more than one commit, show the plan first (each commit, its message and its files) and ask only when the grouping is doubtful.
+- With more than one commit, show the plan first: each commit, its message and its files. If the grouping is not clear, ask before you commit. Otherwise, commit.
 - When the person asks for one commit, make one.
 
 ## The message
@@ -58,10 +58,10 @@ A commit a person writes without an agent carries no trailer.
 ## Never
 
 - `--no-verify`. If a hook fails, fix the cause or tell the person. Never skip the hook.
-- `--amend`. A new commit instead: amending a pushed commit forces a push.
+- `--amend`. A new commit instead: amending a pushed commit needs a force push.
 - `git push --force` or any rewrite of pushed history.
-- Pushing as part of committing. Pushing follows the repo's workflow.
+- Pushing as part of committing. Pushing follows the repository's workflow.
 
 ## Identity
 
-Commit with the identity git already has for the repo, never one set in the command. A repo can have its own with `git config --local`.
+Commit with the identity git already has for the repository, never one set in the command. A repository can have its own with `git config --local`.

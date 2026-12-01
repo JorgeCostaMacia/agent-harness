@@ -3,7 +3,7 @@
   "owner": {
     "name": "Jorge Costa Maciá"
   },
-  "description": "Agent skills, hooks and an output style for how work moves: git branches, commits, pull requests and releases, plans with or without OpenSpec, guards against unsafe actions, and the writing rules for every repo.",
+  "description": "Agent skills, hooks and an output style for how work moves: git branches, commits, pull requests and releases, plans with or without OpenSpec, guards against unsafe actions, and the writing rules for every repository.",
   "plugins": [
     {
       "name": "git",
@@ -48,7 +48,7 @@
     {
       "name": "writing",
       "source": "./",
-      "description": "How every text in a repo is written: simplified technical English for the prose, and how Markdown is formatted.",
+      "description": "How every text in a repository is written: simplified technical English for the prose, and how Markdown is formatted.",
       "version": "3.0.0",
       "author": {
         "name": "Jorge Costa Maciá",

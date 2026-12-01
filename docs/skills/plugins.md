@@ -1,6 +1,6 @@
 # Layout and plugins
 
-Every skill, hook and output style lives once in this repo. The marketplace groups the skills into a few plugins that a person installs by topic. Those plugins hold no files of their own: they only list the skills that they include. Each hook set and each output style is a small plugin of its own, in its own folder.
+Every skill, hook and output style lives once in this repository. The marketplace groups the skills into a few plugins that a person installs by topic. Those plugins hold no files of their own: they only list the skills that they include. Each hook set and each output style is a small plugin of its own, in its own folder.
 
 ## Layout
 
@@ -31,7 +31,7 @@ The plugins are `git`, `planning`, `writing`, `agent-guards` and `simplified-tec
 ## Rules
 
 - **Every skill belongs to exactly one plugin.** A new skill goes into the plugin of its topic, or into a new plugin when no topic fits.
-- **Every skill here serves any repo, whatever its stack.** It never names a stack, a library or a skill of code-harness. A skill about how code is written goes to code-harness.
+- **Every skill here serves any repository, whatever its stack.** It never names a stack, a library or a skill of code-harness. A skill about how code is written goes to code-harness.
 - **The folder name and the skill's `name` are the same.**
 - **A file that a skill links to lives inside its own folder**, with a relative link (`references/template.md`). Never link into the folder of another skill: a skill must make sense alone.
 - **Hooks and output styles get a plugin of their own,** because people turn them on and off apart from the skills.
