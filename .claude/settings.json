@@ -77,7 +77,10 @@
       "PowerShell(type *.env*)",
       "PowerShell(type *appsettings*)",
       "PowerShell(type *secrets.json*)",
-      "PowerShell(type *.pgpass*)"
+      "PowerShell(type *.pgpass*)",
+
+      "Bash(gh repo delete *)",
+      "PowerShell(gh repo delete *)"
     ],
     "ask": [
       "Bash(rm -r *)",
@@ -111,7 +114,6 @@
       "Bash(gh repo edit *)",
       "Bash(gh repo rename *)",
       "Bash(gh repo archive *)",
-      "Bash(gh repo delete *)",
       "Bash(gh secret set *)",
       "Bash(gh secret delete *)",
       "Bash(gh variable set *)",
@@ -157,7 +159,6 @@
       "PowerShell(gh repo edit *)",
       "PowerShell(gh repo rename *)",
       "PowerShell(gh repo archive *)",
-      "PowerShell(gh repo delete *)",
       "PowerShell(gh secret set *)",
       "PowerShell(gh secret delete *)",
       "PowerShell(gh variable set *)",
