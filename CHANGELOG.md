@@ -2,6 +2,10 @@
 
 What someone who installs these skills has to act on, newest first. Versions that only refined what a skill says are not listed.
 
+## 3.2.0
+
+`agent-guards` blocks the installs of `npm` and `yarn` in a repository that pins pnpm (`pnpm-lock.yaml`, or `packageManager` set to pnpm): use pnpm. It also blocks the pnpm options that skip the release-age wait for one run (`--minimum-release-age`, `--minimum-release-age-exclude`) and `pnpm audit --fix` without `--no-add-release-age-exclusions`.
+
 ## 3.1.2
 
 `agent-guards` blocks `gh pr merge --delete-branch` (`-d`): it deletes the head branch, and the head of a release pull request is `develop`. Merge without it, and delete a feature branch after the merge. Copy the four new `deny` rules of [agent-settings](https://github.com/JorgeCostaMacia/agent-settings) 1.1.0 into your repositories.
