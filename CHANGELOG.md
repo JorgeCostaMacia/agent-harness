@@ -2,6 +2,12 @@
 
 What someone who installs these skills has to act on, newest first. Versions that only refined what a skill says are not listed.
 
+## 3.1.0
+
+`create-pull-request` captures the evidence of a change that shows in a browser with the repository's own Playwright, from the build, at desktop and mobile widths. A repository with a web can add an `**Evidence:** browser` line to its `AGENTS.md`, with its build and preview commands, its address and its visual paths. Without the line, the agent decides from the diff. A repository without Playwright gets no screenshots, and the pull request says why.
+
+`agent-guards` now blocks a call when the guard itself fails, instead of letting it through. If a bug in the guard blocks your calls, run the command yourself or turn `agent-guards` off until a fix ships. The reference permission rules for a repository are in [agent-settings](https://github.com/JorgeCostaMacia/agent-settings).
+
 ## 3.0.1
 
 `agent-guards` blocks more and asks more. `rm -r` and `Remove-Item -Recurse` now ask, and so do `gh` comments, edits, labels, releases and repository settings. In the modes that never ask, those calls are blocked. Reading `.envrc` and printing a variable whose name holds `TOKEN`, `SECRET` or `PASSWORD` are blocked.
