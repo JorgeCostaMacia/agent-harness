@@ -1357,8 +1357,10 @@ function checkGit({ texts, state, env }) {
   // A folder the guard cannot know counts as the session's; say so, so the agent can write the path out.
   const guessed = dir && knownFolder(dir) === null ? dir : state.unknownFolder;
   if (verdict?.decision === 'deny' && usedBranch && guessed) {
+    // A substitution is kept as SUBST in the word's text: show it as $(…).
+    const shown = guessed.replaceAll(SUBST, '$(…)');
     return deny(
-      `${verdict.reason} The guard cannot know the folder of ${guessed}, so it used the session's folder. If ` +
+      `${verdict.reason} The guard cannot know the folder of ${shown}, so it used the session's folder. If ` +
         'the command works in another repository, write its path out.',
     );
   }

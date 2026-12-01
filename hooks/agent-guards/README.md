@@ -122,7 +122,7 @@ It follows `cd`, `pushd`, `popd` and `Set-Location`, `git -C`, `--git-dir`, `--w
 
 ## Limits
 
-The guard reads commands, so it catches the usual ways to do something, not every way. For a script written to a file and run later, it checks only the name. It does not know the value of a variable or of a substitution. It blocks a command that nests more than 50 levels of `( )`, `$( )`, backticks or shells. No ordinary command does, and reading it would need too much stack. It is one layer. The sandbox of Claude Code, which limits files and network for every process, the branch protections and the permission prompts are the others.
+The guard reads commands, so it catches the usual ways to do something, not every way. For a script written to a file and run later, it checks only the name. It does not know the value of a variable or of a substitution. In the code of `node -e`, `python -c` and the like, a string that reads as a glob aiming at a secret is blocked, also when the code uses it as a regex (`"[\s\S]*?"`): a glob function would read the secret, and the guard cannot tell the two uses apart. Write that regex another way, for example `/[^]*?/`. It blocks a command that nests more than 50 levels of `( )`, `$( )`, backticks or shells. No ordinary command does, and reading it would need too much stack. It is one layer. The sandbox of Claude Code, which limits files and network for every process, the branch protections and the permission prompts are the others.
 
 ## Requirements
 
