@@ -2,6 +2,10 @@
 
 What someone who installs these skills has to act on, newest first. Versions that only refined what a skill says are not listed.
 
+## 3.1.2
+
+`agent-guards` blocks `gh pr merge --delete-branch` (`-d`): it deletes the head branch, and the head of a release pull request is `develop`. Merge without it, and delete a feature branch after the merge. Copy the four new `deny` rules of [agent-settings](https://github.com/JorgeCostaMacia/agent-settings) 1.1.0 into your repositories.
+
 ## 3.1.0
 
 `create-pull-request` captures the evidence of a change that shows in a browser with the repository's own Playwright, from the build, at desktop and mobile widths. A repository with a web can add an `**Evidence:** browser` line to its `AGENTS.md`, with its build and preview commands, its address and its visual paths. Without the line, the agent decides from the diff. A repository without Playwright gets no screenshots, and the pull request says why.
