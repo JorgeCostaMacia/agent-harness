@@ -192,7 +192,10 @@ describe('the repo a git command runs in', () => {
     const lookup = (dir) => (dir === null ? 'develop' : 'feature/y');
     const reason = (command, dialect) => checkCommand(command, lookup, dialect)?.reason ?? '';
     assert.match(reason('cd "$REPO" && git commit -m x'), /cannot know the folder of \$REPO/);
-    assert.match(reason('git -C "$(git rev-parse --show-toplevel)" commit -m x'), /cannot know the folder of/);
+    assert.match(reason('git -C "$(git rev-parse --show-toplevel)" commit -m x'), /cannot know the folder of \$\(…\),/);
+    assert.match(reason('git -C "$(pwd)/sub" commit -m x'), /cannot know the folder of \$\(…\)\/sub,/);
+    assert.match(reason('cd $(pwd) && git push'), /cannot know the folder of \$\(…\),/);
+    assert.doesNotMatch(reason('git -C "$(pwd)/sub" commit -m x'), /\u0000/);
     assert.match(reason('Set-Location $env:REPO; git commit -m x', 'powershell'), /folder of \$env:REPO/);
     assert.doesNotMatch(reason('git commit -m x'), /cannot know/);
     assert.doesNotMatch(reason('cd "$REPO" && cd /work/develop-repo && git commit -m x'), /cannot know/);

@@ -25,12 +25,12 @@ Read this file when the change shows in a browser: a page, a component, a style,
 
 ## Pick the tool
 
-Use Playwright, and only when the repository already has it (`@playwright/test` or `playwright` in its dependencies). It gives screenshots and videos, and the same script runs on both sides.
+Use Playwright, and only when the repository already has it (`@playwright/test` or `playwright` in its dependencies). It gives screenshots and videos, and the same script runs on both sides. The script below is for Playwright for Node. With Playwright for another language (Python, .NET), write the same steps in that language.
 
-- Always use the installation of the repository: the script below runs with `node` and loads Playwright from the repository's dependencies. Any other Playwright command goes through the runner of the package manager that the repository uses (its lock file says which), never through a global installation.
+- Always use the installation of the repository: the script below runs with `node` and loads Playwright from the repository's dependencies. Any other Playwright command runs the binary that the repository installed: `pnpm exec playwright`, `yarn playwright`, a script of the repository (`npm run <script>`), or `node_modules/.bin/playwright`. Never through a global installation. `npx` and `npm exec` are not that runner: they download what is missing.
 - When the repository does not have Playwright, capture nothing. In the evidence, say that the change is visual and that the repository has no Playwright, and tell the person.
-- When Playwright is installed but its browser is not, give the person the command that installs it (`playwright install chromium`, through the repository's package runner).
-- Never download a tool or a browser one-off (`npx`, `dlx` and the like): an agent guard can block it, and should.
+- When Playwright is installed but its browser is not, give the person the command that installs it (`playwright install chromium`, with one of the runners above).
+- Never download a tool or a browser one-off (`npx`, `npm exec`, `dlx` and the like): an agent guard can block it, and should.
 
 ## Screenshots
 
@@ -141,7 +141,7 @@ const viewport = { width: 1440, height: 900 };
 const context = await browser.newContext({ viewport, recordVideo: { dir: outputDir, size: viewport } });
 await context.addInitScript(drawPointerAndKeys);
 const page = await context.newPage();
-await page.goto("http://localhost:4321/pricing");
+await page.goto("http://localhost:8080/pricing");
 await page.waitForTimeout(pauseAfterAction);
 
 // The steps of the flow, for example:
@@ -155,7 +155,7 @@ await browser.close();
 
 - The video is written when the context closes. The script prints its path.
 - For mobile, use `viewport: { width: 390, height: 844 }`, `isMobile: true` and `hasTouch: true`, and the same size in `recordVideo`.
-- For screenshots, the same script without `recordVideo`: `await page.screenshot({ path: join(outputDir, "after-desktop.png"), animations: "disabled", caret: "hide" })`.
+- For screenshots, the same script without `recordVideo` and without the `page.video()` line, which has no video to give then: `await page.screenshot({ path: join(outputDir, "after-desktop.png"), animations: "disabled", caret: "hide" })`.
 
 ### Convert
 

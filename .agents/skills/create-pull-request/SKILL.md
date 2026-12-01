@@ -6,10 +6,10 @@ description: >-
   (why, what changes, changelog, evidence, verification, complexity, deploy
   steps, rollback, authorship), evidence that shows the change before and after
   (outputs, screenshots and short videos captured in a browser, Mermaid
-  diagrams), the agent label and
-  the assignee, and rewriting the body after every push. Use it before creating
-  or editing a pull request (a PR) and after pushing to a branch that has one
-  open ("open a PR", "update the PR description").
+  diagrams), the agent label and the assignee, and rewriting the body after
+  every push. Use it before creating or editing a pull request (a PR) and after
+  pushing to a branch that has one open ("open a PR", "update the PR
+  description").
 ---
 
 # Pull requests
