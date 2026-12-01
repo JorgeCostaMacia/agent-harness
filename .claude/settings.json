@@ -80,7 +80,11 @@
       "PowerShell(type *.pgpass*)",
 
       "Bash(gh repo delete *)",
-      "PowerShell(gh repo delete *)"
+      "PowerShell(gh repo delete *)",
+      "Bash(gh pr merge *--delete-branch*)",
+      "Bash(gh pr merge * -d*)",
+      "PowerShell(gh pr merge *--delete-branch*)",
+      "PowerShell(gh pr merge * -d*)"
     ],
     "ask": [
       "Bash(rm -r *)",

@@ -876,6 +876,16 @@ describe('other guards', () => {
   });
   it('asks before merging a pull request or deleting recursively', () => {
     assert.equal(decisionOf('gh pr merge 12 --merge'), 'ask');
+    assert.equal(decisionOf('gh pr merge 12 --squash --subject "-d is gone"'), 'ask');
+    for (const command of [
+      'gh pr merge 12 --squash --delete-branch',
+      'gh pr merge 12 --merge --delete-branch=true',
+      'gh pr merge 12 -d',
+      'gh pr merge 12 -sd',
+      'gh pr merge 12 -dm',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
     assert.equal(decisionOf('rm -rf dist'), 'ask');
     assert.equal(decisionOf('Remove-Item -Recurse -Force bin'), 'ask');
     assert.equal(decisionOf('rm dist/old.js'), 'allow');
