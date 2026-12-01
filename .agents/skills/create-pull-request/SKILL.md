@@ -5,7 +5,8 @@ description: >-
   workflow names, a Conventional Commits title, the body built from a template
   (why, what changes, changelog, evidence, verification, complexity, deploy
   steps, rollback, authorship), evidence that shows the change before and after
-  (outputs, screenshots, short videos, Mermaid diagrams), the agent label and
+  (outputs, screenshots and short videos captured in a browser, Mermaid
+  diagrams), the agent label and
   the assignee, and rewriting the body after every push. Use it before creating
   or editing a pull request (a PR) and after pushing to a branch that has one
   open ("open a PR", "update the PR description").
@@ -85,8 +86,9 @@ The evidence shows the change that "Why" describes, before and after, so the rev
 - Main change first, then the edge cases. One `###` block per thing to prove, with a sentence saying what to look at.
 - Pick the form for the kind of change; one pull request can need several:
   - **Behavior without a screen** (an endpoint, a message handler, a job, a command): the same input on both sides, and the output of each side in code blocks. Keep only the fields that matter.
-  - **Visual change:** screenshots of both sides with the same viewport and the same crop, in a before/after table.
+  - **Visual change:** screenshots of both sides, desktop and mobile, with the same viewport and the same crop, in a before/after table.
   - **A flow of several steps:** a short video or GIF with a visible pointer, shorter than 60 seconds. Put a sentence above it with its steps.
+  - For a change that shows in a browser (a page, a component, a style, a visible text, an email), read [`references/browser-evidence.md`](references/browser-evidence.md) before you capture. It says how to know that the change is visual, how to run each side and which tool to use. The repository's `AGENTS.md` can declare it in an `**Evidence:**` line.
   - **Architecture change** (who calls whom, a routing decision, the order of calls, module dependencies): before and after Mermaid diagrams, as [`references/diagrams.md`](references/diagrams.md) says. They complement the other evidence; they never replace it.
 - Remove the section only when nobody can observe the change outside the tests and the architecture does not change. Examples are config, CI, docs, tests, or a refactor inside one component.
 - Evidence files go in a temporary folder, never in the repository.

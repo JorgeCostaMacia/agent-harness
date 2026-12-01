@@ -106,13 +106,19 @@ A blocked call returns its reason to the agent, which then changes course. A cal
 
 In the permission modes that never ask the person (`auto`, `bypassPermissions`, `dontAsk`), the guard blocks a call that would ask. Otherwise it would run and nobody would see it. The agent then asks in the conversation, and the person runs the command themselves or leaves that mode.
 
+## The settings that go with it
+
+The guard is one layer. The permission rules of a repository's `.claude/settings.json` are another, and they apply to everyone who works in that repository. [agent-settings](https://github.com/JorgeCostaMacia/agent-settings) holds the reference rules, and says how to copy them and what each block does. This repository's own `.claude/settings.json` is a copy of it.
+
+A settings `ask` rule shows its prompt even in `auto` and `bypassPermissions` mode. A settings rule matches the command as it is written, but not inside `bash -c "…"`. The guard reads those forms too, and it covers what a pattern cannot express, such as the writes of `gh api` and uploads with `curl`. Use both.
+
 ## How it reads a command
 
 The guard splits a command as the shell does: quotes, escapes, `;`, `&&`, `||`, pipes, redirects and comments. In PowerShell the backslash is a path separator and the backtick is the escape.
 
 It checks the commands inside `$( … )`, backticks, `<( … )`, subshells, `{ }` groups and PowerShell casts (`[void](…)`), the command after `$x=` in PowerShell, and the command after `env`, `sudo`, `command`, `time`, `nohup` and `xargs`. It checks the code that `bash -c`, `pwsh -Command`, `cmd /c`, `eval` and `Invoke-Expression` run, and the command that `Start-Process git -ArgumentList "push"` runs. It skips the values of the `pwsh` and `powershell` launch parameters, in any prefix (`-WindowStyle Hidden`, `-Exec Bypass`). A heredoc or a here-string is data, unless a shell or an interpreter reads it as its program (`bash <<EOF`, `pwsh -Command - <<EOF`, `python3 - <<EOF`, `node <<EOF`). The guard checks a shell program as commands, and an interpreter program as the code of `python -c`.
 
-It follows `cd`, `pushd`, `popd` and `Set-Location`, `git -C`, `--git-dir`, `--work-tree` and `GIT_DIR` earlier in the command, and a branch switch too. For `git switch -` or `git checkout -` it asks git for the branch checked out before. It asks git for the branch of that repo only when a rule needs it, once per folder, and waits at most 3 seconds for the answer. A folder it cannot know, such as `git -C "$(…)"` or `cd "$REPO"`, counts as the folder the command is in, so the session's folder if nothing moved before. It writes out `$HOME` and `$PWD`.
+It follows `cd`, `pushd`, `popd` and `Set-Location`, `git -C`, `--git-dir`, `--work-tree` and `GIT_DIR` earlier in the command, and a branch switch too. For `git switch -` or `git checkout -` it asks git for the branch checked out before. It asks git for the branch of that repo only when a rule needs it, once per folder, and waits at most 3 seconds for the answer. A folder it cannot know, such as `git -C "$(…)"` or `cd "$REPO"`, counts as the folder the command is in, so the session's folder if nothing moved before. When that blocks a call, the reason names the folder that the guard could not know, so the agent writes the path out. It writes out `$HOME` and `$PWD`.
 
 ## Limits
 
@@ -124,7 +130,7 @@ Node.js on the `PATH`. The script has no dependencies.
 
 ## How it works
 
-`hooks/hooks.json` registers one `PreToolUse` hook that runs `hooks/guard.mjs`; the folder `hooks/agent-guards/` is the plugin root. The script reads the call on stdin, decides, and writes the decision. Claude Code stops the hook after 10 seconds. If the script itself fails, it lets the call through and says so.
+`hooks/hooks.json` registers one `PreToolUse` hook that runs `hooks/guard.mjs`; the folder `hooks/agent-guards/` is the plugin root. The script reads the call on stdin, decides, and writes the decision. Claude Code stops the hook after 10 seconds. If the script itself fails, it blocks the call and says why: a call that the guard could not check does not run. To get past a bug in the guard, run the command yourself or turn the plugin off until it is fixed. A timeout or a missing `node` lets the call through, because Claude Code decides those cases, not the script.
 
 ## Tests
 

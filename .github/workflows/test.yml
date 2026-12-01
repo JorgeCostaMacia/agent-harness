@@ -1,5 +1,6 @@
 # Test: run the tests of the code that the plugins ship (the hook scripts) on every pull request to develop and main,
-# and on every push to develop, on Linux, Windows and macOS with the Node versions people use.
+# and on every push to develop, on Linux and Windows with the Node versions people use. macOS is left out: its hosted
+# runners are scarce, and a queued job blocked releases.
 name: Test
 
 on:
@@ -25,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         node: [22, 24]
     steps:
       - uses: actions/checkout@v4
