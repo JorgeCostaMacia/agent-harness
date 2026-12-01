@@ -25,9 +25,12 @@ Read this file when the change shows in a browser: a page, a component, a style,
 
 ## Pick the tool
 
-1. **Playwright, when the repository already has it** (`@playwright/test` or `playwright` in its dependencies). It gives screenshots and videos, and the same script runs on both sides. Always use the installation of the repository: the script below runs with `node` and loads Playwright from the repository's dependencies. Any other Playwright command goes through the runner of the package manager that the repository uses (its lock file says which), never through a global installation.
-2. **The browser tool of the agent,** for screenshots only. It cannot record a video with a visible pointer.
-3. **Neither:** say what is missing and ask the person. Never download a tool or a browser one-off (`npx`, `dlx` and the like): an agent guard can block it, and should. When Playwright is installed but its browser is not, give the person the command that installs it (`playwright install chromium`, through the repository's package runner).
+Use Playwright, and only when the repository already has it (`@playwright/test` or `playwright` in its dependencies). It gives screenshots and videos, and the same script runs on both sides.
+
+- Always use the installation of the repository: the script below runs with `node` and loads Playwright from the repository's dependencies. Any other Playwright command goes through the runner of the package manager that the repository uses (its lock file says which), never through a global installation.
+- When the repository does not have Playwright, capture nothing. In the evidence, say that the change is visual and that the repository has no Playwright, and tell the person.
+- When Playwright is installed but its browser is not, give the person the command that installs it (`playwright install chromium`, through the repository's package runner).
+- Never download a tool or a browser one-off (`npx`, `dlx` and the like): an agent guard can block it, and should.
 
 ## Screenshots
 
