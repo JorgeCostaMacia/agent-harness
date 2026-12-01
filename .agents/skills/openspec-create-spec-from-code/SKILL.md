@@ -12,7 +12,7 @@ description: >-
 
 # Specs from existing code
 
-OpenSpec changes are deltas: a change can modify or remove a requirement only if the main specs already hold it. Behavior that existed before the repo used OpenSpec has no spec. Every change over it would then land as new, and the specs would forget what was there. This skill writes that missing starting point for the part the person is about to touch, never the whole repo at once.
+OpenSpec changes are deltas: a change can modify or remove a requirement only if the main specs already hold it. Behavior that existed before the repository used OpenSpec has no spec. Every change over it would then count as new, and the specs would forget what was there. This skill writes that missing starting point for the part the person is about to touch, never the whole repository at once.
 
 The result is what agents will treat as the truth from now on. A spec that describes a bug as intended is worse than no spec. So every sentence must be true for the code and describe something that someone meant.
 
@@ -29,8 +29,8 @@ Read what the person asked:
 
 ## 2. Before reading code
 
-- `openspec --version` answers and the repo has `openspec/`. If not, stop: the repo needs `openspec-setup` first.
-- Read `openspec/config.yaml`: its `context` and its `specs` rules apply to everything written here.
+- `openspec --version` answers and the repository has `openspec/`. If not, stop and tell the person to type `/openspec-setup`. Never run `openspec init` or `openspec update` yourself.
+- Read `openspec/config.yaml` and `openspec instructions specs`: the context, the schema's spec rules and any `rules.specs` of the config apply to everything written here.
 - `openspec list --specs`: when a spec already covers part of the scope, extend it instead of creating another.
 - Name each capability after a lasting business concept in kebab-case (`order-refunds`), never after a class, a table or a folder. When the scope holds unrelated concepts, propose splitting it.
 - `openspec list`. If an active change already has a delta for the capability, warn the person: an extension of the main spec now can conflict with the archive of that change. Ask before you continue.
@@ -60,11 +60,11 @@ They return lists, never file contents.
 
 When the sources disagree, the tests win over the code, and the code wins over the docs. A behavior that only a doc describes is a wish, not behavior: report it, and do not specify it.
 
-Ask every doubtful candidate in **one round**, numbered, each with its evidence and the two readings, so the person answers them all at once.
+Ask the person about every doubtful candidate in one round. Number the candidates and give each one its evidence and the two readings, so the person answers them all at once.
 
 ## 5. Write the specs
 
-`openspec/specs/<capability>/spec.md`, following the `specs` rules of the config:
+`openspec/specs/<capability>/spec.md`, following the spec rules of the schema and the config:
 
 ```markdown
 # Order refunds

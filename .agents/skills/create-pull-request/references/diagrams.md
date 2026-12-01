@@ -76,5 +76,5 @@ sequenceDiagram
 ## Checks
 
 - Quote a label that contains parentheses, slashes or colons: `A{"Paid? (GET /orders/:id)"}`.
-- Render the diagrams before publishing when the project already has a Mermaid renderer.
+- If the repository has a Mermaid renderer, render the diagrams before you publish.
 - After creating or editing the pull request, open it and check that every diagram renders.

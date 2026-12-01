@@ -7,7 +7,7 @@ type(scope)!: summary
 ```
 
 - Every message has a `type`. The `(scope)` and the `!` are optional.
-- `scope` names the area touched (`api`, `orders`, `ci`…). When the repo limits the scopes, use one of them.
+- `scope` names the area touched (`api`, `orders`, `ci`…). When the repository limits the scopes, use one of them.
 - `!` marks a breaking change. The body then ends with a `BREAKING CHANGE:` footer that says what a consumer has to do.
 
 The type also sets how the next version grows: a breaking change is a major, a `feat` a minor, everything else a patch. CI can check the format of pull request titles.
@@ -47,7 +47,7 @@ feat(orders): accept partial refunds
 fix(bus): skip a message whose version is not newer than the stored one
 perf(reports): stream the export instead of loading it in memory
 ci: run the tests on pull requests to develop
-build: bump Npgsql to 9.0.4
+build: bump the HTTP client to 9.0.4
 feat(api)!: remove the v1 orders endpoint
 ```
 

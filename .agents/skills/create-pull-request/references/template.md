@@ -10,7 +10,7 @@
 
 ## Changelog
 
-<!-- What whoever consumes or deploys the repo has to do because of this change. "None." when there is nothing to do. Never remove this section. -->
+<!-- What whoever consumes or deploys the repository has to do because of this change. "None." when there is nothing to do. Never remove this section. -->
 
 None.
 
@@ -24,7 +24,7 @@ None.
 
 ## Verification
 
-<!-- Commands run and their real result, manual checks, and what was NOT checked. -->
+<!-- Commands run and their real result, manual checks, and what was not checked. -->
 
 -
 

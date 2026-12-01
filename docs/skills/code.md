@@ -1,14 +1,14 @@
 # Code in the harness
 
-Some parts of the harness ship code: the scripts hooks run, a helper a skill calls. That code runs on every person's machine, inside their sessions, so it has to be small, dependency-free and tested.
+Some parts of the harness ship code: the scripts that the hooks run, a helper that a skill calls. That code runs on every person's machine, inside their sessions, so it has to be small, dependency-free and tested.
 
 ## Rules
 
 - **Node.js, no dependencies.** Plain `.mjs` with the standard library only: nothing to install, nothing to audit, and it runs the same on Windows, macOS and Linux. Run it with `node "${CLAUDE_PLUGIN_ROOT}/…"`.
 - **Pure functions, a thin entry point.** The decisions live in exported functions that take plain values. The entry point only reads stdin, calls them and writes the result. The functions are what the tests call.
-- **Tests next to the code**, as `<script>.test.mjs` with `node:test`. Every rule comes with the cases it must catch and the closest cases it must let through. Run them with `node --test hooks/<name>/hooks/`.
+- **Tests next to the code**, as `<script>.test.mjs` with `node:test`. Every rule comes with the cases it must catch and the closest cases it must let through. Run them with `node --test "hooks/*/hooks/*.test.mjs"`, the command that CI runs.
 - **A hook fails open.** If the script itself breaks (bad input, an exception), it lets the call through and says so on stderr. A broken guard must never block every call in a session.
-- **Formatting** as in the Node repos: 120 columns, single quotes, two-space indent, LF.
+- **Formatting:** 120 columns, single quotes, two-space indent, LF. No formatter checks it here; review does.
 
 ## Why
 

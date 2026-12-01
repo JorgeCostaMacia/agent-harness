@@ -1,6 +1,6 @@
 # Review levels
 
-How hard a pull request in this repo is to review. The highest level any criterion reaches is the pull request's level.
+How hard a pull request in this repository is to review. The highest level any criterion reaches is the pull request's level.
 
 ## High
 

@@ -2,6 +2,10 @@
 
 What someone who installs these skills has to act on, newest first. Versions that only refined what a skill says are not listed.
 
+## 3.0.1
+
+`agent-guards` blocks more and asks more. `rm -r` and `Remove-Item -Recurse` now ask, and so do `gh` comments, edits, labels, releases and repository settings. In the modes that never ask, those calls are blocked. Reading `.envrc` and printing a variable whose name holds `TOKEN`, `SECRET` or `PASSWORD` are blocked.
+
 ## 3.0.0
 
 Each skill was a plugin of its own. Uninstall the per-skill plugins of this marketplace. Install `git`, `planning` (which depends on `git`) and `writing` for the skills, `agent-guards` for the hooks and `simplified-technical-spanish` for the output style, as you need them. The skills keep their names, except `code-style-md`, which is now `markdown`: a repo whose `AGENTS.md` or docs name `code-style-md` names `markdown` instead.
