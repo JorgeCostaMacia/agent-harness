@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   git-workflow:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-pull-request.yml@develop
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-pull-request.yml@v1
 
   claude-plugin:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@feature/harden-jobs-202612020909
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@v1

@@ -27,7 +27,7 @@ pnpm install --frozen-lockfile
 pnpm run validate
 ```
 
-`pnpm run validate` runs `claude plugin validate .` with the Claude Code CLI that `pnpm-lock.yaml` pins. The package's postinstall stays denied (`allowBuilds` in `pnpm-workspace.yaml`), so the script runs the CLI through its `cli-wrapper.cjs`. A new CLI version is a dependency update: pick one at least 3 days old.
+`pnpm run validate` runs `claude plugin validate .` with the Claude Code CLI that `pnpm-lock.yaml` pins. The package's postinstall stays denied (`allowBuilds` in `pnpm-workspace.yaml`), so the script runs the CLI through its `cli-wrapper.cjs`. A new CLI version is a dependency update: pick one at least 3 days old. Dependabot (`.github/dependabot.yml`) proposes the updates of the lockfile and of the workflows, with the same 3-day wait.
 
 ## Formatting
 
