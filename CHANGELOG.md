@@ -2,6 +2,10 @@
 
 What someone who installs these skills has to act on, newest first. Versions that only refined what a skill says, or touched the docs, the build or the internals, are not listed.
 
+## 3.3.0
+
+`openspec-setup` installs OpenSpec's skills on the machine (`openspec init --scope global`, `skillsScope: global`), not in the repository: committed copies had to be regenerated in every repository after each CLI update. In a repository set up before, run `/openspec-setup` again: it sets `skillsScope: global`, removes the committed `openspec*` skills from `.agents/skills/` and `.claude/skills/`, and ignores those folders. On each machine, `openspec update` refreshes the skills for every repository.
+
 ## 3.2.0
 
 `agent-guards` blocks the installs of `npm` and `yarn` in a repository that pins pnpm (`pnpm-lock.yaml`, or `packageManager` set to pnpm): use pnpm. It also blocks the pnpm options that skip the release-age wait for one run (`--minimum-release-age`, `--minimum-release-age-exclude`) and `pnpm audit --fix` without `--no-add-release-age-exclusions`.
