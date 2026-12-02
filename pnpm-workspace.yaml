@@ -1,5 +1,0 @@
-minimumReleaseAge: 4320   # 3 days, in minutes; explicit, so minimumReleaseAgeStrict is on
-allowBuilds:              # the person's decisions: true runs the build scripts, false denies them
-  '@anthropic-ai/claude-code': false   # its postinstall copies the native binary; cli-wrapper.cjs runs it instead
-audit:
-  level: low
