@@ -20,4 +20,4 @@ jobs:
     uses: JorgeCostaMacia/github-workflows/.github/workflows/github-pull-request.yml@develop
 
   claude-plugin:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@feature/claude-plugin-validate-202612020834
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@feature/pin-actions-by-sha-202612020845
