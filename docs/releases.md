@@ -12,7 +12,7 @@ All plugins share one version, the release's. Every plugin entry in `.claude-plu
   ```
 
 - A new plugin added between releases carries the current version until the next release bumps it with the rest.
-- `CHANGELOG.md` lists only what someone who installs the plugins has to act on (see the `changelog` skill). The pushed tag `v<version>` creates the GitHub Release with that entry as its notes.
+- `CHANGELOG.md` lists only what someone who installs the plugins has to act on (see the `changelog` skill). The pushed tag `v<version>` creates the GitHub Release with that entry as its notes; a version without an entry gets GitHub's generated notes.
 - Claude Code installs the marketplace from `main`. Nothing merged into `develop` reaches anyone before the release.
 
 ## Why
