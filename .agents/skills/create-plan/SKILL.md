@@ -10,7 +10,7 @@ description: >-
   tasks, each ending in verification. Use when the person asks to plan a feature
   or a larger change, to break one change into phases or tasks, or names a
   backlog story or issue to start ("plan this feature", "planifica la historia
-  #12", "propose a change"). Not for a small fix.
+  #12", "plan a change"). Not for a small fix.
 ---
 
 # Create a plan
@@ -24,11 +24,11 @@ A plan says what will change and in which phases, and a person approves it befor
 
 ## 2. The branch
 
-The commit of phase 1 holds the plan. Before you write anything, create the branch of phase 1 as the repository's workflow says (a `feature/…` branch from `develop` in `git-workflow`). `implement-plan-phase` continues on this branch.
+The last commit of phase 1 holds the plan. Before you write anything, create the branch of phase 1 as the repository's workflow says (a `feature/…` branch from `develop` in `git-workflow`). When `openspec-create-spec-from-code` already created the branch for this change, continue on it. `implement-plan-phase` continues on this branch.
 
 ## 3. Where the plan lives
 
-- **The repository has `openspec/` and `openspec --version` answers:** the plan is an OpenSpec change. Create it with `openspec new change <change-id>` only after the person agrees (section 5). Write its artifacts in the order that `openspec status --change <change-id>` gives. Before each artifact, read `openspec instructions <artifact> --change <change-id>`: it returns the template and the rules of the repository's schema, and those rules replace section 6 of this skill. When the repository's schema is still `spec-driven`, follow section 6 for its proposal, specs, design and tasks. To move to `spec-plan`, tell the person to type `/openspec-setup`. Never run `openspec update` yourself.
+- **The repository has `openspec/` and `openspec --version` answers:** the plan is an OpenSpec change. If the change modifies behavior that `openspec list --specs` does not cover, offer `/openspec-create-spec-from-code` first: a change can modify only a requirement that the specs already hold. Create the change with `openspec new change <change-id>` only after the person agrees (section 5). Write its artifacts in the order that `openspec status --change <change-id>` gives. Before each artifact, read `openspec instructions <artifact> --change <change-id>`: it returns the template and the rules of the repository's schema, and those rules replace section 6 of this skill. When the repository's schema is the built-in `spec-driven`, follow section 6 and put each part in its artifacts: the Goal in the proposal, the Behavior in the specs, the Decisions and the contracts in the design, and each phase as one `##` group of `tasks.md`, with its tests and tasks as checkboxes and the verification task last. `spec-driven` has no place for the frontmatter: leave it out. To move to `spec-plan`, tell the person to type `/openspec-setup`. Never run `openspec update` yourself.
 - **Otherwise:** the plan is one file, `.agents/plans/<YYYY-MM-DD>-<change-id>/plan.md`, in the shape of [`references/plan.md`](references/plan.md).
 
 The `<change-id>` is a short kebab-case name for the outcome (`date-value-object`), never for the task.
@@ -43,7 +43,7 @@ Show the person, in a few lines, the contracts that the change creates, changes 
 
 ## 6. Write the plan file
 
-These rules apply to the sections of the plan file. In OpenSpec, follow the schema's instructions instead: the behavior goes in the specs, and `plan.md` has no `status` and no Behavior section.
+These rules apply to the sections of the plan file. In OpenSpec with the `spec-plan` schema, follow the schema's instructions instead: the behavior goes in the specs, and `plan.md` has no `status` and no Behavior section. With `spec-driven`, section 3 says where each part goes.
 
 - **Frontmatter:** `name`, `description`, `created_at`, `story` (the link to the issue or backlog story, or `none`) and `status: proposed`. Fill `created_by` with the tool, the model, its version and the reasoning effort of the agent that writes the plan.
 - **Goal:** one to three sentences. Why the change is necessary, and what it changes for the people or systems that use the repository.
@@ -60,4 +60,4 @@ These rules apply to the sections of the plan file. In OpenSpec, follow the sche
 - In OpenSpec, run `openspec validate <change-id> --strict` and fix what it reports.
 - For a plan with more than one phase, first give it to a new read-only subagent that did not write it. The subagent checks that every behavior has a phase and a test, that the phases are in dependency order and each one works alone, and that the contracts agree with each other. It answers OK or a list of concerns. Fix what is clear, and show the person the rest with the plan.
 - Show the person the whole plan and wait for their approval. Change what they ask.
-- Do not commit the plan yet: it goes in the commit of phase 1. Tell the person the next step: `/implement-plan-phase` implements phase 1.
+- Do not commit the plan yet: it goes in the last commit of phase 1. Tell the person the next step: `/implement-plan-phase` implements phase 1.

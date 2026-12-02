@@ -13,7 +13,10 @@ description: >-
 
 # GitFlow
 
-This skill follows the [`gitflow-vscode`](https://github.com/JorgeCostaMacia/gitflow-vscode) extension. When something is not clear, its source is the reference. Follow the skill from the start of any branch or release work. Never merge `develop` into `main` by hand, and never add a tag later by hand.
+This skill follows the [`gitflow-vscode`](https://github.com/JorgeCostaMacia/gitflow-vscode) extension. When something is not clear, its source is the reference. Follow the skill from the start of any branch or release work. Never merge `develop` into `main` outside a release finish, and never add a tag later.
+
+> [!IMPORTANT]
+> The agent prepares, and the person finishes. `agent-guards` blocks the agent from merging into `develop` or `main`, from pushing them and from deleting a tag. So the agent starts the branch, commits on it, pushes it and runs the checks before a finish. For every finish step (the merges into `develop` and `main`, the tag, the pushes, the branch deletion, and a rollback with `git tag -d` and `git reset`), it gives the person the exact commands in one block, with every value filled in, and stops.
 
 ## Before following it
 
@@ -44,7 +47,7 @@ Reject a value that is not valid. Do not correct it.
 ## Merges
 
 - Use `git merge --no-ff --no-edit`, so git keeps its default merge message (`Merge branch '<x>'`). Never pass `-m`: the default message keeps the titles of the GitHub Actions runs the same.
-- If a merge conflicts, abort it (`git merge --abort`), so the repository stays as it was.
+- If a merge conflicts, `git merge --abort` leaves the repository as it was.
 
 ## Feature or bugfix start
 
@@ -55,12 +58,19 @@ Reject a value that is not valid. Do not correct it.
 
 ## Feature or bugfix finish
 
-1. Check that the working tree is clean and that the branch exists.
-2. Before the merge, tell the person what the finish does: it merges `<branch>` into `develop`, pushes `develop`, and deletes the branch. Show the commands (`git push origin develop`, `git push origin --delete <branch>`, `git branch -d <branch>`). Wait for a yes.
-3. Run `git checkout develop && git pull`.
-4. Run `git merge --no-ff --no-edit <branch>`.
-5. Push `develop`.
-6. Delete the branch on the remote first (`git push origin --delete <branch>`), then locally (`git branch -d <branch>`). The remote delete removes the upstream tracking ref, so `-d` does not refuse the branch as "not merged to its upstream".
+1. Check that the working tree is clean, that the branch exists and that it is pushed.
+2. Tell the person what the finish does: it merges `<branch>` into `develop`, pushes `develop`, and deletes the branch. Give them the commands to run, in this order:
+
+   ```bash
+   git checkout develop && git pull
+   git merge --no-ff --no-edit <branch>
+   git push origin develop
+   git push origin --delete <branch>
+   git branch -d <branch>
+   ```
+
+   The branch is deleted on the remote first: that removes the upstream tracking ref, so `-d` does not refuse the branch as "not merged to its upstream". If the merge conflicts, `git merge --abort` leaves `develop` as it was.
+3. Stop. When the person says that it is done, check that `develop` on origin holds the merge.
 
 ## Release or hotfix start
 
@@ -71,29 +81,40 @@ Reject a value that is not valid. Do not correct it.
 
 ## Release or hotfix finish
 
-The finish merges into `develop` first, then into `main`. If any step fails, undo all of them.
+The finish merges into `develop` first, then into `main`. If any step fails, the person undoes all of them.
 
-1. Before you merge anything, check that the working tree is clean and that `v<version>` exists neither locally (`git tag -l v<version>`) nor on origin (`git ls-remote --tags origin v<version>`). Run `git pull` on `main` and on `develop`, then record their commits for the rollback.
-2. Before the first merge, tell the person what the finish does. It merges `<branch>` into `develop` and `main`, tags `v<version>`, pushes `main`, `develop` and the tag, and deletes the branch. Show the commands (`git push --atomic origin main develop --tags`, `git push origin --delete <branch>`, `git branch -d <branch>`). Wait for a yes.
-3. Run `git checkout develop && git merge --no-ff --no-edit <branch>`.
-4. Run `git checkout main && git merge --no-ff --no-edit <branch>`.
-5. Run `git tag -a v<version> main --cleanup=verbatim -m "Release v<version>"`. For a hotfix, the message is `Hotfix v<version>`. Longer notes are possible.
-6. Push all the refs at once, so the remote gets all of them or none: `git push --atomic origin main develop --tags`.
-7. Delete the branch on the remote first, then locally, as in the feature finish.
-8. Leave the repository on `develop`.
-9. On any failure (a conflict, a rejected push): abort the merge, delete the tag if you created it, and reset `main` and `develop` to the commits from step 1. Never leave `main` half merged.
+1. Check that the working tree is clean, that the branch is pushed, and that `v<version>` exists neither locally (`git tag -l v<version>`) nor on origin (`git ls-remote --tags origin v<version>`). Run `git pull` on `main` and on `develop`, then record their commits (`git rev-parse main develop`) for the rollback.
+2. Tell the person what the finish does: it merges `<branch>` into `develop` and `main`, tags `v<version>`, pushes `main`, `develop` and the tag at once, and deletes the branch. Give them the commands to run, in this order. For a hotfix, the tag message is `Hotfix v<version>`; longer notes are possible.
+
+   ```bash
+   git checkout develop && git merge --no-ff --no-edit <branch>
+   git checkout main && git merge --no-ff --no-edit <branch>
+   git tag -a v<version> main --cleanup=verbatim -m "Release v<version>"
+   git push --atomic origin main develop --tags
+   git push origin --delete <branch>
+   git branch -d <branch>
+   git checkout develop
+   ```
+
+   The atomic push gives the remote all the refs or none.
+3. Give them the rollback too, with the commits of step 1 filled in, for any failure (a conflict, a rejected push). They run only the lines that apply: `git merge --abort` while a merge is in progress, `git tag -d` once the tag exists. Never leave `main` half merged.
+
+   ```bash
+   git merge --abort
+   git tag -d v<version>
+   git checkout main && git reset --hard <main commit>
+   git checkout develop && git reset --hard <develop commit>
+   ```
+
+4. Stop. When the person says that it is done, check that the tag and both branches are on origin.
 
 ## Pushing
 
-The `gitflow-vscode` extension does the pushes itself. When the agent cannot push, or a guard stops it from merging into `develop` or `main`:
-
-1. Do every local step that it can do.
-2. Stop before the blocked step.
-3. Give the person the exact commands to run, for example `git push -u origin <branch>` or `git push --atomic origin main develop --tags`.
+The `gitflow-vscode` extension does the pushes itself. The agent pushes only the branch that it started (`git push -u origin <branch>`). When it cannot push even that, it does every local step, stops, and gives the person the exact command.
 
 ## Commit identity
 
-Commit with the identity that git already has. Do not set one in the command. If you must give one explicitly, use the identity of the repository (`git config user.name` and `git config user.email`, run inside it). A repository can set its own identity (`git config --local`) over the global identity.
+Commit as the `git-commit` skill says, which covers the identity.
 
 ## Releases that publish in tiers
 
