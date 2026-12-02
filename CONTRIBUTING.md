@@ -23,11 +23,10 @@ node --test "hooks/*/hooks/*.test.mjs"
 ## Check the marketplace
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm run validate
+claude plugin validate .
 ```
 
-`pnpm run validate` runs `claude plugin validate .` with the Claude Code CLI that `pnpm-lock.yaml` pins. The package's postinstall stays denied (`allowBuilds` in `pnpm-workspace.yaml`), so the script runs the CLI through its `cli-wrapper.cjs`. A new CLI version is a dependency update: pick one at least 3 days old. Dependabot (`.github/dependabot.yml`) proposes the updates of the lockfile and of the workflows, with the same 3-day wait.
+Locally, run it with the Claude Code that you have installed. CI runs it with the Claude Code CLI that [github-workflows](https://github.com/JorgeCostaMacia/github-workflows) pins in its lockfile (`claude-plugin-validate`), so this repository has no `package.json`. Dependabot (`.github/dependabot.yml`) proposes the updates of the workflows, with a 3-day wait.
 
 ## Formatting
 

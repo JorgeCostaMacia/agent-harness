@@ -1,6 +1,6 @@
-# Dependabot: proposes updates as pull requests to develop, one grouped pull request per ecosystem and week. The
-# cooldown keeps the 3-day wait of pnpm's minimumReleaseAge. The prefix makes each title a Conventional Commit,
-# `ci(deps): …` for the workflows and `build(deps): …` for the pnpm lockfile.
+# Dependabot: proposes the updates of the workflows as pull requests to develop, one grouped pull request a week. The
+# cooldown keeps a 3-day wait, as in the other repositories. The prefix makes each title a Conventional Commit,
+# `ci(deps): …`.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -15,18 +15,4 @@ updates:
       include: scope
     groups:
       actions:
-        patterns: ["*"]
-
-  - package-ecosystem: npm
-    directory: /
-    target-branch: develop
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 3
-    commit-message:
-      prefix: build
-      include: scope
-    groups:
-      tools:
         patterns: ["*"]
