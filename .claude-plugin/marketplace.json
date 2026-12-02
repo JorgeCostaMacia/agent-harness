@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "git",
-      "source": "./",
+      "source": "./.agents",
       "description": "Branches, commits, pull requests and releases: a pull-request workflow on main and develop (git-workflow), GitFlow, Conventional Commits with the agent co-author, pull request bodies built from a template, and the changelog of what a consumer has to act on.",
       "version": "3.2.1",
       "author": {
@@ -16,16 +16,16 @@
       },
       "license": "MIT",
       "skills": [
-        "./.agents/skills/git-workflow",
-        "./.agents/skills/gitflow",
-        "./.agents/skills/git-commit",
-        "./.agents/skills/create-pull-request",
-        "./.agents/skills/changelog"
+        "./skills/git-workflow",
+        "./skills/gitflow",
+        "./skills/git-commit",
+        "./skills/create-pull-request",
+        "./skills/changelog"
       ]
     },
     {
       "name": "planning",
-      "source": "./",
+      "source": "./.agents",
       "description": "From idea to code: a user-story backlog in GitHub issues, plans and phase-by-phase implementation with or without OpenSpec, OpenSpec setup and specs from existing code, and turning corrections into rules that fail fast.",
       "version": "3.2.1",
       "author": {
@@ -34,12 +34,12 @@
       },
       "license": "MIT",
       "skills": [
-        "./.agents/skills/create-backlog",
-        "./.agents/skills/create-plan",
-        "./.agents/skills/implement-plan-phase",
-        "./.agents/skills/openspec-setup",
-        "./.agents/skills/openspec-create-spec-from-code",
-        "./.agents/skills/create-rule"
+        "./skills/create-backlog",
+        "./skills/create-plan",
+        "./skills/implement-plan-phase",
+        "./skills/openspec-setup",
+        "./skills/openspec-create-spec-from-code",
+        "./skills/create-rule"
       ],
       "dependencies": [
         "git"
@@ -47,7 +47,7 @@
     },
     {
       "name": "writing",
-      "source": "./",
+      "source": "./.agents",
       "description": "How every text in a repository is written: simplified technical English for the prose, and how Markdown is formatted.",
       "version": "3.2.1",
       "author": {
@@ -56,8 +56,8 @@
       },
       "license": "MIT",
       "skills": [
-        "./.agents/skills/simplified-technical-english",
-        "./.agents/skills/markdown"
+        "./skills/simplified-technical-english",
+        "./skills/markdown"
       ]
     },
     {
