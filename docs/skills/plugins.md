@@ -22,9 +22,9 @@ Several agents read `.agents/skills/` directly (Cursor among them), so the same 
 
 Each plugin is an entry in `.claude-plugin/marketplace.json` with the shared `version`, `author` and `license`:
 
-- **A skills plugin** has `"source": "./.agents"` and a `skills` list of skill folders relative to it (`./skills/git-commit`). It can add `dependencies` on other plugins, such as `planning` on `git`. Claude Code copies the plugin's `source` folder when it installs the plugin, so `.agents` keeps the copy to the skills: never the repository root, where `node_modules` (from `pnpm install`) holds links that Windows does not let Claude Code copy, and where the docs, the hooks and the tests do not belong in the plugin.
+- **A skills plugin** has `"source": "./.agents/skills"` and a `skills` list of skill folders relative to it (`./git-commit`). It can add `dependencies` on other plugins, such as `planning` on `git`. Claude Code copies the plugin's `source` folder when it installs the plugin: never the repository root, where `node_modules` (from `pnpm install`) holds links that Windows does not let Claude Code copy, and where the docs, the hooks and the tests do not belong in the plugin. Never `./.agents` either: Claude Code also loads every skill in a `skills/` folder at the plugin's root, so each plugin would load every skill of the repository.
 - **A hooks or output-style plugin** has its own folder as `source` (`./hooks/agent-guards`). Claude Code finds `hooks/hooks.json` and `output-styles/` inside it. Claude Code does not load hooks and styles listed from a shared root, so they always get their own folder.
-- **Never put a `hooks/hooks.json` in `.agents/`:** every skills plugin would load it.
+- **Never put a `hooks/hooks.json` in `.agents/skills/`:** every skills plugin would load it.
 - **A skill reads only files inside its own folder** (`references/`): the plugin copy holds nothing else of the repository.
 
 The plugins are `git`, `planning`, `writing`, `agent-guards` and `simplified-technical-spanish`.
