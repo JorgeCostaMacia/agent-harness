@@ -1,5 +1,5 @@
 schema: spec-plan
-skillsScope: project
+skillsScope: global
 
 context: |
   <What the repository is, in one or two sentences.>
