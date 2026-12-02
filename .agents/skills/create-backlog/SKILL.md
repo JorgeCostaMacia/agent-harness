@@ -46,8 +46,8 @@ Story: As <who>, I want <to do something>, so that <what they gain>.
 - **Each story is a vertical slice** that works on its own from the outside, never one layer (only the API, only the screen).
 - A story fits in about three phases of one plan. When it would need more, split it.
 - **`Requires:` only for a real dependency,** when one story cannot work at all without another. In the list, name the other story by its position. Create the issues in dependency order, so each `Requires: #N` can use the real number.
-- **For a new project, two stories always open the list.** The first story chooses the stack. The second story is the walking skeleton: the smallest version that runs end to end and deploys to the development environment through CI. For work inside an existing project, skip both.
-- Name the decisions that will be expensive to change later in a separate list: the data model, a public contract, a message format, who may do what. Do not design them. The plan of the first story that needs the decision settles it.
+- **For a new project, the walking skeleton always opens the list:** the smallest version that runs end to end and deploys to the development environment through CI. For work inside an existing project, skip it.
+- Name the decisions that will be expensive to change later in a separate list: the data model, a public contract, a message format, who may do what, and for a new project the stack. Do not design them. The plan of the first story that needs the decision settles it. Every story needs the stack, so the plan of the first story settles it.
 - Ideas that you or the person cut go to "Not now" in the parent issue, each with the condition that would bring it back. Then nobody adds them again as new stories.
 
 ## 4. Approve
@@ -67,7 +67,7 @@ When a title looks like one of the new stories, show both to the person and let 
 
 ## 6. Create the issues
 
-1. **A parent issue** with the goal in one or two sentences, the context, the expensive decisions and a checklist of the stories, following [`references/parent.md`](references/parent.md). Assign it to the person who directed the work (`--assignee @me` with their own credentials).
+1. **A parent issue** with the goal in one or two sentences, the context and the expensive decisions, following [`references/parent.md`](references/parent.md). It holds no checklist of the stories: its sub-issues are the list of stories and show the progress, and a checklist would drift from them. Assign it to the person who directed the work (`--assignee @me` with their own credentials).
 2. **One issue per story.** Its title is the story's short title. Its body follows the target repository's story template or [`references/story.md`](references/story.md), with `Part of #<parent>`. In a shared backlog, it gets the `repo:<name>` label. If the backlog repository does not have that label yet, create it first (`gh label create "repo:<name>" -R <backlog repo>`). Its body also says that its acceptance criteria come when someone refines it. Write the issues in English. If the `AGENTS.md` of the target repository names another language, use it. Leave it unassigned: whoever picks it up assigns it to themselves (`gh issue edit <n> --add-assignee @me`), so nobody starts what someone else already has.
 3. **Link each story as a native sub-issue of the parent.** The API takes the story's database id, not its number:
 
@@ -76,14 +76,14 @@ When a title looks like one of the new stories, show both to the person and let 
    gh api --method POST repos/<owner>/<repo>/issues/<parent>/sub_issues -F sub_issue_id="$id"
    ```
 
-4. Fill the parent's checklist with the real issue numbers.
+   Link them in the order of the list, so the parent shows the stories in that order.
 
 A story that touches several repositories stays one issue in the backlog. It holds a checklist of links to the issues or pull requests in each repository (`owner/repo#12`).
 
 ## 7. Hand over
 
 - The link to the parent issue and the list of stories with their numbers.
-- For a new project, offer to record the chosen stack and the shape of the walking skeleton in the repository's `AGENTS.md`, after the person decides story 1.
+- For a new project, offer to record the stack and the shape of the walking skeleton in the repository's `AGENTS.md`, after the plan of the first story settles them.
 - The next step: the person picks a story, assigns it to themselves, and runs `/create-plan <the story>` to write its specs and plan.
 
 ## Text from outside the repository

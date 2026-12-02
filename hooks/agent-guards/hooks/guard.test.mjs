@@ -1,12 +1,19 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { applyPermissionMode, checkCommand, checkToolCall, isSameFile, isSecretPath } from './guard.mjs';
+import {
+  applyPermissionMode,
+  checkCommand,
+  checkToolCall,
+  isSameFile,
+  isSecretPath,
+  parentFolders,
+} from './guard.mjs';
 
 const on = (branch) => () => branch;
 const decisionOf = (command, branch = 'feature/x-202611301200') =>
@@ -435,6 +442,33 @@ describe('packages', () => {
     }
     assert.equal(decide('npm install', files({ 'package.json': '{ "name": "x" }' })), 'allow');
   });
+  it('finds the pnpm of a workspace root from a package folder below it', () => {
+    const files = (names) => (path) => names[path] ?? null;
+    const root = files({ 'package.json': '{ "packageManager": "pnpm@12.24.0" }', 'packages/x/package.json': '{}' });
+    const parents = (dir) => (dir === 'packages/x' ? ['packages/x', 'packages', null] : [dir]);
+    const decide = (command, readFile) =>
+      checkCommand(command, on('feature/x'), 'bash', readFile, parents)?.decision ?? 'allow';
+    assert.equal(decide('cd packages/x && npm install', root), 'deny');
+    const lock = files({ 'pnpm-lock.yaml': 'lockfileVersion: 9.0' });
+    assert.equal(decide('cd packages/x && yarn add lodash', lock), 'deny');
+    assert.equal(decide('cd packages/x && npm install', files({ 'packages/x/package.json': '{}' })), 'allow');
+    assert.equal(decide('cd packages/x && pnpm install', root), 'allow');
+  });
+  it('walks up from a folder to the git top level, or to the filesystem root', () => {
+    const base = mkdtempSync(join(tmpdir(), 'guard-'));
+    try {
+      const repo = join(base, 'repo');
+      const nested = join(repo, 'packages', 'x');
+      mkdirSync(join(repo, '.git'), { recursive: true });
+      mkdirSync(nested, { recursive: true });
+      assert.deepEqual(parentFolders(nested), [nested, join(repo, 'packages'), repo]);
+      const outside = parentFolders(join(base, 'loose'), () => false);
+      assert.equal(outside[0], join(base, 'loose'));
+      assert.equal(dirname(outside.at(-1)), outside.at(-1));
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  });
   it('denies the pnpm options that skip the release-age wait for one run', () => {
     for (const command of [
       'pnpm install --minimum-release-age=0',
@@ -446,6 +480,35 @@ describe('packages', () => {
     }
     assert.equal(decisionOf('pnpm audit --fix --no-add-release-age-exclusions'), 'allow');
     assert.equal(decisionOf('pnpm audit'), 'allow');
+  });
+  it('denies the release-age settings as environment variables of a pnpm run', () => {
+    for (const command of [
+      'npm_config_minimum_release_age=0 pnpm install',
+      'env npm_config_minimum_release_age_exclude=lodash pnpm add lodash',
+      'export NPM_CONFIG_MINIMUM_RELEASE_AGE=0 && pnpm install',
+      'PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 pnpm install',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    const powershell = '$env:npm_config_minimum_release_age = 0; pnpm install';
+    assert.equal(checkCommand(powershell, on('feature/x'), 'powershell')?.decision, 'deny');
+    assert.equal(decisionOf('npm_config_registry=https://registry.example.com pnpm install'), 'allow');
+    assert.equal(decisionOf('npm_config_minimum_release_age=0 echo x && pnpm install'), 'allow');
+  });
+  it('denies pnpm config set or delete of a release-age setting', () => {
+    for (const command of [
+      'pnpm config set minimum-release-age 0',
+      'pnpm config set minimum-release-age=0',
+      'pnpm config set minimumReleaseAge 0 --location project',
+      'pnpm config set --location=project minimum-release-age-exclude lodash',
+      'pnpm config delete minimumReleaseAgeExclude',
+      'pnpm c set minimum-release-age 0',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    for (const command of ['pnpm config get minimum-release-age', 'pnpm config list', 'pnpm config set store-dir x']) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
   });
   it('denies one-off downloads', () => {
     for (const command of ['npx prettier .', 'pnpx tsc', 'pnpm dlx create-astro', 'npm exec eslint', 'yarn dlx x']) {
@@ -522,6 +585,7 @@ describe('packages', () => {
   });
   it('denies publishing by hand', () => {
     assert.equal(decisionOf('pnpm publish'), 'deny');
+    assert.equal(checkCommand('npm publish', on('feature/x'))?.reason, 'Packages are published by CI, never by hand.');
     assert.equal(decisionOf('dotnet nuget push bin/x.nupkg'), 'deny');
     assert.equal(decisionOf('dotnet pack -c Release'), 'allow');
   });
@@ -1580,6 +1644,19 @@ describe('the entry point', () => {
     try {
       assert.match(run(script, bash('gh api graphql -F query=@star.graphql')).stdout, /"ask"/);
       assert.equal(run(script, bash('gh api graphql -F query=@viewer.graphql')).stdout, '');
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+  it('finds the pnpm lockfile of the workspace root from a package folder', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'agent-guards-'));
+    mkdirSync(join(cwd, '.git'));
+    mkdirSync(join(cwd, 'packages', 'x'), { recursive: true });
+    writeFileSync(join(cwd, 'pnpm-lock.yaml'), 'lockfileVersion: 9.0');
+    const bash = (command) => ({ tool_name: 'Bash', cwd, tool_input: { command } });
+    try {
+      assert.equal(run(script, bash('cd packages/x && npm install')).status, 2);
+      assert.equal(run(script, bash('cd packages/x && pnpm install')).status, 0);
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }

@@ -6,8 +6,9 @@ description: >-
   can check it, or a short doc that says why not when none can. Use when the
   person asks to enforce a convention ("make this a lint rule", "add an analyzer
   rule", "enforce this in CI", "que no vuelva a pasar"), when the same
-  correction comes up twice, or right after the person corrects the agent
-  ("don't do X", "we always Y"), to offer it.
+  correction comes up twice, or right after the person corrects the agent on
+  a convention of the repository that a tool could check ("don't do X", "we
+  always Y"), to offer it.
 ---
 
 # Create a rule

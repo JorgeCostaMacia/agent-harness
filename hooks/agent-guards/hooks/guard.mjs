@@ -3,9 +3,9 @@
 // blocks it (exit 2, the reason on stderr) or asks the person (a permissionDecision of "ask" on stdout).
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { posix, resolve } from 'node:path';
+import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1400,30 +1400,49 @@ function subcommands(command, args) {
 const NPM_INSTALLS = new Set(['install', 'i', 'in', 'add', 'ci', 'clean-install', 'ic', 'update', 'up', 'upgrade']);
 const YARN_INSTALLS = new Set([undefined, 'install', 'add', 'up', 'upgrade']);
 
-// A repository pins pnpm when it has pnpm-lock.yaml, or packageManager pnpm in package.json.
+// A repository pins pnpm when the folder of the command, or a folder above it up to the git top level, has
+// pnpm-lock.yaml or a package.json with packageManager pnpm. In a workspace, both are only at its root.
 function pinsPnpm(state) {
-  const read = (path) => state.readFile(joinPath(state.cwd, path) ?? path);
-  if (read('pnpm-lock.yaml') !== null) return true;
-  const manifest = read('package.json');
-  return manifest !== null && /"packageManager"\s*:\s*"pnpm@/.test(manifest);
+  return state.parents(state.cwd).some((folder) => {
+    const read = (name) => state.readFile(joinPath(folder, name) ?? name);
+    if (read('pnpm-lock.yaml') !== null) return true;
+    return /"packageManager"\s*:\s*"pnpm@/.test(read('package.json') ?? '');
+  });
 }
 
-// pnpm changes that skip the release-age wait for one run: the --minimum-release-age options of an install, and
-// pnpm audit --fix, which since pnpm 12.23 adds each fixed version to minimumReleaseAgeExclude.
-function skipsReleaseAge(command, sub, texts) {
+// The pnpm settings of the release-age wait: as a config key (minimum-release-age, minimumReleaseAgeExclude) and as
+// an environment variable (npm_config_minimum_release_age, and the pnpm_config_ form of the same name).
+const RELEASE_AGE_KEY = /^minimum-?release-?age(-?exclude)?(=|$)/i;
+const RELEASE_AGE_VARIABLE = /^p?npm_config_minimum_release_age(_exclude)?$/i;
+
+// pnpm changes that skip the release-age wait for one run: the --minimum-release-age options of an install, the
+// same settings as environment variables, and pnpm audit --fix, which since pnpm 12.23 adds each fixed version to
+// minimumReleaseAgeExclude.
+function skipsReleaseAge(command, sub, texts, env) {
   if (command !== 'pnpm') return false;
   if (texts.some((t) => /^--minimum-release-age(-exclude)?(=|$)/.test(t))) return true;
+  if (Object.keys(env).some((key) => RELEASE_AGE_VARIABLE.test(key))) return true;
   const fixes = texts.some((t) => t === '--fix' || t.startsWith('--fix='));
   return sub === 'audit' && fixes && !texts.includes('--no-add-release-age-exclusions');
 }
 
-function checkPackages({ command, texts, state }) {
-  const [sub, second] = subcommands(command, texts.slice(1));
-  if (skipsReleaseAge(command, sub, texts)) {
+// pnpm config set or delete of a release-age setting changes the wait for every run after it.
+function changesReleaseAge(command, [sub, action, ...rest]) {
+  if (command !== 'pnpm' || !['config', 'c'].includes(sub) || !['set', 'delete'].includes(action)) return false;
+  return rest.some((word) => RELEASE_AGE_KEY.test(word));
+}
+
+function checkPackages({ command, texts, env, state }) {
+  const subs = subcommands(command, texts.slice(1));
+  const [sub, second] = subs;
+  if (skipsReleaseAge(command, sub, texts, { ...state.env, ...env })) {
     return deny(
       'This skips the release-age wait for one run. An exception to the wait is the person\'s decision, written in ' +
         'pnpm-workspace.yaml. For pnpm audit --fix, add --no-add-release-age-exclusions.',
     );
+  }
+  if (changesReleaseAge(command, subs)) {
+    return deny('The release-age wait and its exceptions are the person\'s decision, written in pnpm-workspace.yaml.');
   }
   const asksOnly = texts.some((t) => ['--version', '-v', '--help', '-h'].includes(t));
   const installs =
@@ -1463,7 +1482,7 @@ function checkPackages({ command, texts, state }) {
     (command === 'nuget' && sub === 'push');
   // A dry run only shows what would be published.
   const dryRun = texts.some((t) => t === '--dry-run' || t === '--dry-run=true');
-  if (publish && !dryRun) return deny('Packages are published by CI from a release tag, never by hand.');
+  if (publish && !dryRun) return deny('Packages are published by CI, never by hand.');
   return null;
 }
 
@@ -1811,11 +1830,13 @@ function checkDeletes({ command, texts }) {
 
 // What the guard knows while it reads a command: the folder that cd, pushd and Set-Location moved to, the git
 // variables that export set, and the branch switches made earlier in it. currentBranch asks git for a branch, and
-// readFile reads a local file the command sends (null when it cannot).
+// readFile reads a local file the command sends (null when it cannot), and parents gives a folder and the folders
+// above it up to the git top level.
 class State {
-  constructor(currentBranch, readFile = () => null) {
+  constructor(currentBranch, readFile = () => null, parents = (dir) => [dir]) {
     this.currentBranch = currentBranch;
     this.readFile = readFile;
+    this.parents = parents;
     this.cwd = null;
     this.previous = null;
     this.unknownFolder = null;
@@ -1993,9 +2014,9 @@ function onePerQuestion(lookup) {
   };
 }
 
-export function checkCommand(command, currentBranch, dialect = 'bash', readFile = undefined) {
+export function checkCommand(command, currentBranch, dialect = 'bash', readFile = undefined, parents = undefined) {
   try {
-    return evaluate(parse(command, dialect), new State(onePerQuestion(currentBranch), readFile));
+    return evaluate(parse(command, dialect), new State(onePerQuestion(currentBranch), readFile, parents));
   } catch (error) {
     // Too deep to read, by the count or for the stack: deny rather than fail open.
     if (error instanceof TooDeep || error instanceof RangeError) return deny(TOO_DEEP);
@@ -2016,13 +2037,13 @@ export function applyPermissionMode(verdict, mode) {
   );
 }
 
-export function checkToolCall(input, currentBranch, readFile = undefined) {
+export function checkToolCall(input, currentBranch, readFile = undefined, parents = undefined) {
   const tool = input.tool_name;
   const toolInput = input.tool_input ?? {};
   let verdict = null;
   if ((tool === 'Bash' || tool === 'PowerShell') && typeof toolInput.command === 'string') {
     const dialect = tool === 'PowerShell' ? 'powershell' : 'bash';
-    verdict = checkCommand(toolInput.command, currentBranch, dialect, readFile);
+    verdict = checkCommand(toolInput.command, currentBranch, dialect, readFile, parents);
   } else if (tool === 'Read' && isSecretPath(toolInput.file_path ?? '')) {
     verdict = deny(READS_SECRET);
   } else if (tool === 'Grep' && [toolInput.path, toolInput.glob].some((p) => p && mentionsSecret(p))) {
@@ -2053,6 +2074,15 @@ function readText(cwd, path) {
   }
 }
 
+// A folder and the folders above it, up to the one that holds .git (the git top level) or the filesystem root.
+export function parentFolders(start, isTop = (folder) => existsSync(join(folder, '.git'))) {
+  const folders = [];
+  for (let folder = start; ; folder = dirname(folder)) {
+    folders.push(folder);
+    if (isTop(folder) || dirname(folder) === folder) return folders;
+  }
+}
+
 // The branch checked out in a folder, or in the repository that --git-dir names; with rev, the branch that rev
 // names (@{-1} is the one checked out before).
 function gitBranch(cwd, dir, { gitDir, workTree, rev } = {}) {
@@ -2078,6 +2108,7 @@ async function main() {
     input,
     (dir, options) => gitBranch(cwd, dir, options),
     (path) => readText(cwd, path),
+    (dir) => parentFolders(resolve(cwd, local(dir ?? '.'))),
   );
   if (verdict?.decision === 'deny') {
     // exitCode, not exit(): Node then ends after stderr is flushed, so the reason reaches Claude Code on a pipe.
