@@ -8,7 +8,7 @@ A Claude Code plugin marketplace: skills, hooks and an output style for how work
 - **Push:** this repository's settings deny `git push` to agents or make it ask first. If the push is denied, do every local step, then give the person the exact `git push` command.
 - **Commits:** with the identity that git already has for this repository, in the format of [`git-commit`](.agents/skills/git-commit/SKILL.md).
 - **Markdown:** every doc and every `SKILL.md` body follows [`markdown`](.agents/skills/markdown/SKILL.md), one paragraph per line. A `SKILL.md` frontmatter is YAML, and its folded `description` is wrapped as YAML.
-- **Checks before a pull request:** `node --test "hooks/*/hooks/*.test.mjs"` and `claude plugin validate .`.
+- **Checks before a pull request:** `node --test "hooks/*/hooks/*.test.mjs"`, then `pnpm install --frozen-lockfile` and `pnpm run validate` (`claude plugin validate .` with the CLI that `pnpm-lock.yaml` pins).
 - **The guard is live:** when agent-guards is installed from this folder, it runs the code of the checked-out branch. A change to `hooks/agent-guards/` acts on your own commands at once.
 
 ## Docs
