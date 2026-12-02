@@ -6,7 +6,7 @@
     "validate": "node node_modules/@anthropic-ai/claude-code/cli-wrapper.cjs plugin validate ."
   },
   "devDependencies": {
-    "@anthropic-ai/claude-code": "2.1.331"
+    "@anthropic-ai/claude-code": "2.1.332"
   },
   "packageManager": "pnpm@12.24.0",
   "engines": {
