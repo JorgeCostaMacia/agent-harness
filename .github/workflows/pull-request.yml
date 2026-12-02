@@ -20,4 +20,4 @@ jobs:
     uses: JorgeCostaMacia/github-workflows/.github/workflows/github-pull-request.yml@develop
 
   claude-plugin:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@feature/pin-actions-by-sha-202612020845
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@feature/harden-jobs-202612020909
