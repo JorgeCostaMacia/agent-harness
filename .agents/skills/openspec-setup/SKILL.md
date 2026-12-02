@@ -2,11 +2,11 @@
 name: openspec-setup
 description: >-
   Set up OpenSpec in a repository, or update it: check the CLI, run openspec
-  init for Claude Code with project scope, install the spec-plan schema (lean
-  specs, then one plan.md implemented one phase per pull request), and write
-  openspec/config.yaml with the repository context. Use when the person asks to
-  add, install, set up or update OpenSpec, or spec-driven development, in a
-  repository.
+  init for Claude Code with its skills on the machine, install the spec-plan
+  schema (lean specs, then one plan.md implemented one phase per pull
+  request), and write openspec/config.yaml with the repository context. Use
+  when the person asks to add, install, set up or update OpenSpec, or
+  spec-driven development, in a repository.
 disable-model-invocation: true
 ---
 
@@ -40,14 +40,13 @@ Run `openspec --version`.
 
 ## 3. Initialize or update
 
-- **No `openspec/` folder yet:** `openspec init --tools claude --scope project --profile core --no-animation`. Add the other agents that the team uses to `--tools` (`claude,cursor`; `agents` for any tool that reads `AGENTS.md`). When the repository's docs are not in English, add `--language <language>`. It writes language lines into the config's `context`; keep them in step 4.
-- **`openspec/` already there:** first set `skillsScope: project` in `openspec/config.yaml`. Then run `openspec update --dry-run`, show the person the result, and wait for a yes. Then run `openspec update`. It refreshes the generated skills. It does not touch the specs or the changes.
+- **No `openspec/` folder yet:** `openspec init --tools claude --scope global --profile core --no-animation`. Add the other agents that the team uses to `--tools` (`claude,cursor`; `agents` for any tool that reads `AGENTS.md`). When the repository's docs are not in English, add `--language <language>`. It writes language lines into the config's `context`; keep them in step 4.
+- **`openspec/` already there:** first set `skillsScope: global` in `openspec/config.yaml`. Then run `openspec update --dry-run`, show the person the result, and wait for a yes. Then run `openspec update`. It refreshes the skills on the machine. It does not touch the specs or the changes.
+- **The repository carries generated skills** (`.agents/skills/openspec*`, `.agents/skills/.openspec-target`, `.claude/skills/openspec*`, from an older setup with project scope): remove them with `git rm -r`. The CLI does not remove them by itself. Check that `openspec update --dry-run` then changes no file in the repository.
 
-**Always project scope.** Without it, the CLI installs its skills for the whole machine, not in the repository. `init` takes `--scope project`. `update` has no scope flag: it reads `skillsScope: project` from the config, and without that key it asks, and the answer "global" deletes the repository's copies. So the config of step 4 always carries `skillsScope: project`.
+**Global scope: the skills live on the machine, not in the repository.** The skills must match the CLI that runs them. In the repository, every CLI update would mean regenerating them in every repository, or they drift. On the machine, one `openspec update` refreshes them for every repository, and the repository keeps only `openspec/`. `update` has no scope flag: it reads `skillsScope` from the config, so the config of step 4 always carries `skillsScope: global`. The only reason for `--scope project` is an agent that cannot read a home folder that someone prepares, such as GitHub's hosted Copilot agent; ask the person before you use it.
 
-Check whether an earlier run installed global copies: look for `openspec` and `openspec-*` folders in `~/.agents/skills/` and `~/.claude/skills/`. When they are there, tell the person that those copies load in every session, of every repository, and can shadow the repository's own. Removing them is their choice.
-
-The repository gets `openspec/specs/`, `openspec/changes/` and seven generated skills: `openspec` (the entry point), `openspec-propose`, `openspec-explore`, `openspec-apply-change`, `openspec-update-change`, `openspec-sync-specs` and `openspec-archive-change`. The CLI writes them to `.agents/skills/`, with links to them in `.claude/skills/` (copies on Windows). Commit every folder that it writes, as it is. `openspec update` regenerates them, so a folder removed by hand comes back.
+The repository gets `openspec/specs/` and `openspec/changes/`. The machine gets seven skills in `~/.agents/skills/` and `~/.claude/skills/`: `openspec` (the entry point), `openspec-propose`, `openspec-explore`, `openspec-apply-change`, `openspec-update-change`, `openspec-sync-specs` and `openspec-archive-change`. They load in every session, of every repository. Add `.agents/skills/` and `.claude/skills/` to the repository's `.gitignore` when the repository has no skills of its own there, so that a project-scope install never gets committed.
 
 If the CLI says that it collects usage data, tell the person how to turn it off, as its message says.
 
@@ -55,19 +54,19 @@ If the CLI says that it collects usage data, tell the person how to turn it off,
 
 - **The schema:** copy [`references/schema/spec-plan/`](references/schema/spec-plan) to `openspec/schemas/spec-plan/` in the repository, as it is. When the repository already has it, replace it with this version and show the person the difference. Never edit the rules inside the repository's copy: a repository rule goes in the config (below).
 - **New config:** replace the one that `init` wrote with [`references/config.yaml`](references/config.yaml). Fill `context` from the repository's `AGENTS.md`: what the repository is, what counts as observable behavior there, its stack, the exact build and test commands, the workflow and the base branch of its pull requests. Keep the language lines that `--language` wrote. Summarize; never paste `AGENTS.md` whole. OpenSpec puts the context in the prompt of every artifact and of `apply`.
-- **Existing config:** make it match the template. Set `schema: spec-plan` and `skillsScope: project`. Remove the rules and the operations guidance that an older setup wrote, because the schema now holds them. Keep the rules that the repository added itself, under `rules:` with the artifact ids `specs` and `plan`. Read the `context` against the repository's `AGENTS.md` and correct what is no longer true. Show the person the difference and wait for a yes before you write it.
+- **Existing config:** make it match the template. Set `schema: spec-plan` and `skillsScope: global`. Remove the rules and the operations guidance that an older setup wrote, because the schema now holds them. Keep the rules that the repository added itself, under `rules:` with the artifact ids `specs` and `plan`. Read the `context` against the repository's `AGENTS.md` and correct what is no longer true. Show the person the difference and wait for a yes before you write it.
 - **Changes in progress:** a change keeps the schema that it was created with. Let the person finish the changes listed by `openspec list` on their old schema, or ask before you move one.
 
 ## 5. Tell the repository how to use it
 
 Add this rule to the repository's `AGENTS.md`. If the file has a section of rules that always apply, put it there. If not, add it as a short section near the top.
 
-> **Features start with a plan.** Every `feat` and every breaking change starts with an OpenSpec change (`/create-plan` or `/openspec-propose`): specs and a `plan.md`, which a person approves before any code. Each run of `/implement-plan-phase` or `/openspec-apply-change` implements one phase in its own pull request, and the last phase archives the change. Fixes, chores and dependency updates do not need a plan.
+> **Features start with a plan.** Every `feat` and every breaking change starts with an OpenSpec change (`/create-plan` or `/openspec-propose`): specs and a `plan.md`, which a person approves before any code. Each run of `/implement-plan-phase` or `/openspec-apply-change` implements one phase in its own pull request, and the last phase archives the change. Fixes, chores and dependency updates do not need a plan. OpenSpec's skills are installed on each machine: `openspec init --tools claude --scope global` once, and `openspec update` after a CLI update.
 
 ## 6. Check and commit
 
 - Run `openspec schema validate spec-plan` and `openspec list`, and check that they show no errors.
-- Commit `openspec/`, the generated skills and `AGENTS.md` together, as the repository's commit conventions say, and open the pull request.
+- Commit `openspec/`, `AGENTS.md` and the `.gitignore` together, as the repository's commit conventions say, and open the pull request.
 - Tell the person that the first change waits for this pull request. A change starts from the base branch, and the base branch has no `openspec/` until the setup merges.
 - Tell the person what stays outside this skill. A CI check that runs `openspec validate --all --strict`, or that fails a `feat` pull request without an OpenSpec change, belongs in the repository's workflows.
 
