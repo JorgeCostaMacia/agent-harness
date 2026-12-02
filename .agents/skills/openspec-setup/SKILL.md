@@ -42,7 +42,12 @@ Run `openspec --version`.
 
 - **No `openspec/` folder yet:** `openspec init --tools claude --scope global --profile core --no-animation`. Add the other agents that the team uses to `--tools` (`claude,cursor`; `agents` for any tool that reads `AGENTS.md`). When the repository's docs are not in English, add `--language <language>`. It writes language lines into the config's `context`; keep them in step 4.
 - **`openspec/` already there:** first set `skillsScope: global` in `openspec/config.yaml`. Then run `openspec update --dry-run`, show the person the result, and wait for a yes. Then run `openspec update`. It refreshes the skills on the machine. It does not touch the specs or the changes.
-- **The repository carries generated skills** (`.agents/skills/openspec*`, `.agents/skills/.openspec-target`, `.claude/skills/openspec*`, from an older setup with project scope): remove them with `git rm -r`. The CLI does not remove them by itself. Check that `openspec update --dry-run` then changes no file in the repository.
+- **The repository carries generated skills** from an older setup with project scope: remove them with `git rm -r --ignore-unmatch`, which skips a path that does not exist. The CLI does not remove them by itself. Name each generated path exactly, never a glob such as `openspec*`: it would also remove the repository's own skills whose names start with `openspec`. The paths are:
+  - `.agents/skills/<skill>` and `.claude/skills/<skill>` for each of `openspec`, `openspec-propose`, `openspec-explore`, `openspec-apply-change`, `openspec-update-change`, `openspec-sync-specs` and `openspec-archive-change`.
+  - `.agents/skills/.openspec-target`.
+
+  Then check that `openspec update --dry-run` changes no file in the repository.
+- **A new machine, in a repository that is already set up:** the person runs `openspec init --tools claude --scope global` once on that machine, and `openspec update` after each CLI update. It installs the skills on the machine; `git status` then shows no change in the repository.
 
 **Global scope: the skills live on the machine, not in the repository.** The skills must match the CLI that runs them. In the repository, every CLI update would mean regenerating them in every repository, or they drift. On the machine, one `openspec update` refreshes them for every repository, and the repository keeps only `openspec/`. `update` has no scope flag: it reads `skillsScope` from the config, so the config of step 4 always carries `skillsScope: global`. The only reason for `--scope project` is an agent that cannot read a home folder that someone prepares, such as GitHub's hosted Copilot agent; ask the person before you use it.
 
@@ -61,7 +66,7 @@ If the CLI says that it collects usage data, tell the person how to turn it off,
 
 Add this rule to the repository's `AGENTS.md`. If the file has a section of rules that always apply, put it there. If not, add it as a short section near the top.
 
-> **Features start with a plan.** Every `feat` and every breaking change starts with an OpenSpec change (`/create-plan` or `/openspec-propose`): specs and a `plan.md`, which a person approves before any code. Each run of `/implement-plan-phase` or `/openspec-apply-change` implements one phase in its own pull request, and the last phase archives the change. Fixes, chores and dependency updates do not need a plan. OpenSpec's skills are installed on each machine: `openspec init --tools claude --scope global` once, and `openspec update` after a CLI update.
+> **Features start with a plan.** Every `feat` and every breaking change starts with an OpenSpec change (`/create-plan` or `/openspec-propose`): specs and a `plan.md`, which a person approves before any code. Each run of `/implement-plan-phase` or `/openspec-apply-change` implements one phase in its own pull request, and the last phase archives the change. Fixes, chores and dependency updates do not need a plan. OpenSpec's skills live on each machine, not in the repository: on a new machine, run `openspec init --tools claude --scope global` once, and `openspec update` after each CLI update.
 
 ## 6. Check and commit
 

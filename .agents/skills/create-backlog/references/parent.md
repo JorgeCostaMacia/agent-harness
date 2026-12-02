@@ -8,7 +8,7 @@
 
 ## Decisions to settle
 
-<!-- The decisions that will be expensive to change later. The plan of the first story that needs the decision settles it. -->
+<!-- The decisions that will be expensive to change later, and for a new project the stack. The plan of the first story that needs the decision settles it. -->
 
 -
 
@@ -18,8 +18,4 @@
 
 - <!-- idea -->: comes back when <!-- condition -->
 
-## Stories
-
-<!-- One checkbox per story issue, in order. The sub-issues of this issue show the progress. -->
-
-- [ ] #
+<!-- The stories are the sub-issues of this issue, in order. They show the progress, so this body holds no checklist of them. -->

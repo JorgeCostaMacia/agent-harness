@@ -19,13 +19,13 @@ One run implements one phase. Start the next phase only when the person asks for
 
 ## 1. Find the plan and the phase
 
-- **OpenSpec change:** `openspec list` shows the active changes. Read `openspec instructions apply --change <change-id>`. It gives the context files, the tasks and the schema's rules for `apply`. With the `spec-plan` schema, those rules are the steps of this skill. With another schema, such as `spec-driven`, follow this skill.
+- **OpenSpec change:** `openspec list` shows the active changes. Read `openspec instructions apply --change <change-id>`. It gives the context files, the tasks and the schema's rules for `apply`. With the `spec-plan` schema, those rules are the steps of this skill. With another schema, such as `spec-driven`, follow this skill: there a phase is one `##` group of tasks in `tasks.md`.
 - **Plan file:** the newest `.agents/plans/*/plan.md` whose `status` is not `done`, or the one that the person names.
 - Take the first phase with unchecked tasks. When more than one plan is open and the person named none, ask which one.
 
 ## 2. The branch
 
-- **Phase 1:** continue on the branch where `create-plan` wrote the plan. The plan goes in the commit of this phase.
+- **Phase 1:** continue on the branch where `create-plan` wrote the plan. The plan goes in the last commit of this phase.
 - **Later phases:** if the pull request of the previous phase is not merged yet, stop and tell the person. Otherwise, create a new branch from the base branch, as the workflow in the repository's `AGENTS.md` says (a `feature/…` branch from `develop` in `git-workflow`).
 - **Plan file:** in phase 1, set its `status` to `in-progress`.
 
@@ -53,7 +53,7 @@ Stop and ask the person when one of these happens:
 ## 6. End of the phase
 
 1. Run the repository's build, format check and tests, and fix what fails.
-2. Tick the checkboxes of the phase's tasks in the plan. Add or update `implemented_by` (the same shape as `created_by`: the tool, the model, its version and the reasoning effort) and `last_implementation_at` in its frontmatter, and rewrite its Next step.
+2. Tick the checkboxes of the phase's tasks in the plan. Add or update `implemented_by` (the same shape as `created_by`: the tool, the model, its version and the reasoning effort) and `last_implementation_at` in its frontmatter, and rewrite its Next step. `spec-driven` has no place for the frontmatter and the Next step: there, only tick the checkboxes.
 3. **Last phase only:** close the plan before the commit, so the archive goes in the same pull request.
    - If some phases live in other repositories, check that their pull requests are merged before you archive.
    - **OpenSpec change:** run `openspec validate <change-id> --strict`, then archive the change in the repository that holds it (`openspec archive <change-id> --yes`, or `/openspec-archive-change`).

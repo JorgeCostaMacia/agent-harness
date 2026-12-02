@@ -7,7 +7,7 @@ artifacts:
     description: Lean behavior specs, one per capability
     template: spec.md
     instruction: |
-      Before you write any artifact of a new change, create the branch of phase 1, as the workflow in the repository's AGENTS.md says. The first commit of phase 1 holds the change. Unless the person already agreed the contracts and the phases (create-plan asks first), show them in a few lines the contracts that the change creates, changes or removes and the phases that you propose. Wait for their answer and adjust. Write only after they agree.
+      Before you write any artifact of a new change, create the branch of phase 1, as the workflow in the repository's AGENTS.md says. The last commit of phase 1 holds the change. Unless the person already agreed the contracts and the phases (create-plan asks first), show them in a few lines the contracts that the change creates, changes or removes and the phases that you propose. Wait for their answer and adjust. Write only after they agree.
 
       Observable behavior only, as the `context` of `openspec/config.yaml` defines it: the HTTP API and the messages of a service, the screens of an app, the public API of a library. Do not name internal classes, libraries or implementation steps. In a library, the public types and members are its behavior.
 

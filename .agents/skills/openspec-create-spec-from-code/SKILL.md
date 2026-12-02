@@ -35,6 +35,7 @@ Read what the person asked:
 - Name each capability after a lasting business concept in kebab-case (`order-refunds`), never after a class, a table or a folder. When the scope holds unrelated concepts, propose splitting it.
 - `openspec list`. If an active change already has a delta for the capability, warn the person: an extension of the main spec now can conflict with the archive of that change. Ask before you continue.
 - Confirm the scope and the capability names with the person.
+- Check that the working tree is clean, then create the branch, as the repository's workflow says (a `feature/…` branch from `develop` in `git-workflow`), as `openspec-setup` does. When the scope comes from a planned change, this is the branch of that change: the specs go in its pull request, and `/create-plan` continues on the branch. Never write the specs on `main` or `develop`.
 
 ## 3. Collect the evidence
 
@@ -100,9 +101,9 @@ In the person's language, in this order:
 3. The behaviors left out, each with its case and evidence. For each likely bug, a ready line to start fixing it: `/create-plan <what the behavior should be>, which fails when <case> (<file:line>)`.
 4. The drift between existing specs and the code, and the behaviors confirmed without a test.
 
-Leave the specs uncommitted and tell the person to review them first: from now on agents read them as the truth. When the scope came from a planned change, end with the line to continue it: `/create-plan <the change>`.
+Leave the specs uncommitted on the branch and tell the person to review them first: from now on agents read them as the truth. When the scope came from a planned change, end with the line to continue it on this branch: `/create-plan <the change>`. The specs then go in the last commit of phase 1, with the plan. Otherwise, after the person's review, commit the specs and open their pull request, as the repository's conventions say.
 
 ## Limits
 
 - Writes only under `openspec/specs/`. The code, the config and the active changes stay as they are.
-- Never commits; the person reviews first.
+- Never commits before the person has reviewed the specs.
