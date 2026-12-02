@@ -1,6 +1,6 @@
 # Pull request: the checks of every pull request to develop and main, from the shared workflows of github-workflows.
 # git-workflow: the title is a Conventional Commit, and a pull request to main comes only from develop or a hotfix.
-# claude-plugin: the marketplace and every plugin pass `claude plugin validate .`, with the CLI pinned in pnpm-lock.yaml.
+# claude-plugin: the marketplace and every plugin pass `claude plugin validate .`, with the CLI that github-workflows pins.
 name: Pull request
 
 on:
