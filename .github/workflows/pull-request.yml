@@ -1,11 +1,12 @@
-# Pull request: the checks of every pull request to main, from the shared workflows of github-workflows.
+# Pull request: the checks of every pull request to main or to a release/<major>.x branch, from the shared workflows
+# of github-workflows.
 # git-workflow: the title is a Conventional Commit.
 # claude-plugin: the marketplace and every plugin pass `claude plugin validate .`, with the CLI that github-workflows pins.
 name: Pull request
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'release/*.x']
     types: [opened, edited, reopened, synchronize]
 
 permissions:
