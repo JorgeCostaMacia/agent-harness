@@ -21,4 +21,4 @@ jobs:
     uses: JorgeCostaMacia/github-workflows/.github/workflows/github-pull-request.yml@v3
 
   claude-plugin:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@v3
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@main
