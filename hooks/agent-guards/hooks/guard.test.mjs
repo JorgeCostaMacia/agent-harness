@@ -39,11 +39,16 @@ describe('git push', () => {
       'git push --follow-tags',
       'git push origin feature/x --follow-tags',
       "git push origin 'refs/tags/*:refs/tags/*'",
+      'git push origin 1.4.0',
+      'git push origin tag stable',
     ]) {
       assert.equal(decisionOf(command), 'ask', command);
     }
     assert.equal(decisionOf('git push --follow-tags', 'main'), 'deny');
     assert.equal(decisionOf('git push origin --delete v4.0.0'), 'deny');
+    assert.equal(decisionOf('git push origin --delete tag stable'), 'deny');
+    assert.equal(decisionOf('git push origin :1.4.0'), 'deny');
+    assert.equal(decisionOf("git push --prune origin 'refs/tags/*:refs/tags/*'"), 'deny');
   });
   it('denies pushing to main or develop', () => {
     assert.equal(decisionOf('git push origin develop'), 'deny');
@@ -58,6 +63,12 @@ describe('git push', () => {
     assert.equal(decisionOf('git push origin --delete release/3.x'), 'deny');
     assert.equal(decisionOf('git push -u origin release/3.1.0'), 'allow');
     assert.equal(decisionOf('git push -u origin release/3.1.0', 'release/3.1.0'), 'allow');
+    assert.equal(decisionOf("git push origin 'refs/heads/release/*:refs/heads/release/*'"), 'deny');
+    assert.equal(decisionOf("git push origin 'release/3.*:release/3.*'"), 'deny');
+    assert.equal(decisionOf('git checkout release/3.x && git commit -m x'), 'deny');
+    assert.equal(decisionOf('git checkout release/3.x && git push'), 'deny');
+    assert.equal(decisionOf('git checkout -t origin/release/3.x && git commit -m x'), 'deny');
+    assert.equal(decisionOf('git switch -Crelease/3.x'), 'deny');
   });
   it('denies force pushes in every form', () => {
     assert.equal(decisionOf('git push --force'), 'deny');
@@ -81,6 +92,7 @@ describe('git push', () => {
       "git push origin '*:*'",
       "git push origin 'refs/*:refs/*'",
       "git push origin ':refs/heads/*'",
+      'git push origin :',
       'git push origin --branches',
       'git push origin --al',
     ]) {
@@ -355,6 +367,9 @@ describe('more git rules', () => {
       'git tag -d v2.3.0',
       'git tag --delete 1.4.0',
       'git tag -f v2.3.0',
+      'git tag -d v2',
+      'git update-ref -d refs/tags/v2',
+      'git update-ref refs/tags/v2.3.0 HEAD',
     ]) {
       assert.equal(decisionOf(command), 'deny', command);
     }
@@ -402,7 +417,10 @@ describe('more git rules', () => {
       'git switch -C develop',
       'git checkout -B develop origin/develop',
       'git switch --force-create main origin/main',
+      'git switch --force-create=main origin/main',
       'git checkout -B refs/heads/master',
+      'git switch -Cmain',
+      'git checkout -qBdevelop',
     ]) {
       assert.equal(decisionOf(command), 'deny', command);
     }
@@ -1266,6 +1284,7 @@ describe('data leaving the machine', () => {
       'gh api -XPATCH repos/o/r -f description=x',
       'gh api --method=PUT repos/o/r/topics --input t.json',
       'gh api -X DELETE repos/o/r/git/refs/heads/feature-x',
+      'gh api -X PATCH repos/o/r/git/refs/heads/feature-x -f sha=abc',
       "gh api graphql -f query='mutation { addStar(input: {starrableId: \"x\"}) { clientMutationId } }'",
       'gh release delete v1.0.0 --yes',
     ]) {
@@ -1347,6 +1366,9 @@ describe('data leaving the machine', () => {
       'gh api -X DELETE repos/o/r',
       'gh api --method DELETE /repos/o/r/git/refs/tags/v1.2.3',
       'gh api -X DELETE repos/o/r/git/refs/heads/main',
+      'gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc -F force=true',
+      'gh api -X PATCH repos/o/r/git/refs/heads/release/3.x -f sha=abc',
+      'gh api --method PATCH repos/o/r/git/refs/tags/v2 -f sha=abc',
       'gh release delete v1.2.3 --cleanup-tag --yes',
       'gh release delete v1.2.3 --cleanup-tag=true -y',
     ]) {

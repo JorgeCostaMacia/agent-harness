@@ -8,19 +8,19 @@ Hooks that Claude Code runs before every `Bash`, `PowerShell`, `Read` and `Grep`
 
 - A commit, merge, cherry-pick, revert or `git am` on `main`, `master`, `develop` or a `release/<major>.x` branch (`release/3.x`, the branch that patches an old major), in the repo where the command runs. `git merge --ff-only` and `--abort`, `--continue`, `--quit` or `--skip` stay allowed.
 - A `git pull` of another branch into one of those branches (`git pull origin feature/x`). `git pull`, `git pull --ff-only` and `git pull origin develop` on `develop` stay allowed.
-- A push to one of those branches, a push of `HEAD` or `@` from one of them, and a wildcard refspec that matches one (`'refs/heads/*:refs/heads/*'`).
+- A push to one of those branches, a push of `HEAD` or `@` from one of them, a wildcard refspec that matches one (`'refs/heads/*:refs/heads/*'`), and the refspec `:`, which pushes every branch that the remote also has.
 - A force push in any form (`--force`, `--force-with-lease`, `-f`, `+ref`, `--mirror`), and `git push --all` or `--branches`.
 - `--no-verify` and its prefixes (`--no-veri`), `git commit -n`, `git -c core.hooksPath=…` or the same through `GIT_CONFIG_KEY_<n>` or `GIT_CONFIG_PARAMETERS`, and `git config` that sets or unsets `core.hooksPath`.
 - `git commit --amend`, and a commit message read from a secret file (`git commit -F .env`).
 - Deleting, moving or renaming a protected branch: `git push --delete`, `git push origin :main`, `git branch -d`, `-D`, `-f`, `-m` or `-M` on one, `git branch -c` or `-C` onto one, `git switch -C` or `git checkout -B` on one, and `git update-ref`.
-- Deleting or moving a release tag (`v1.2.3`, `1.2.3`, `refs/tags/…`): `git push --delete`, `git tag -d`, `git tag -f` and `git update-ref -d`.
+- Deleting or moving a release tag (`v1.2.3`, `v2`, `1.2.3`, `refs/tags/…`): `git push --delete`, `git push origin :v1.2.3`, `git push --prune` with a tag refspec, `git tag -d`, `git tag -f`, and `git update-ref` on a tag.
 - `git credential fill`, and `get` of a credential helper (`git credential-manager get`, `git-credential-manager get`).
 
 The guard reads git options as git does: any unique prefix of a long option (`--amen`, `--mirr`), a group of short flags (`git tag -fam msg v1.0.0`), and the value that an option takes, which is not a ref or a flag (`git push -o ci.skip origin`, `git commit -m "-n"`).
 
 ### GitHub CLI
 
-- `gh repo delete`, `gh api -X DELETE` on a repository, a protected branch or a tag, and `gh release delete --cleanup-tag`.
+- `gh repo delete`, `gh api -X DELETE` on a repository, a protected branch or a tag, `gh api -X PATCH` on a protected branch or a tag (it moves the ref), and `gh release delete --cleanup-tag`.
 - `gh pr merge --delete-branch` (`-d`, also in a group such as `-sd`): it deletes the head branch, which is `develop` in a repository that still has one. In `git-workflow` the repository deletes a merged head branch on its own.
 - Printing the GitHub token: `gh auth token`, `--show-token` and `-t`, and `gh config get oauth_token`.
 
@@ -96,7 +96,7 @@ These names are not secrets:
 - `gh api` writes: POST, PUT, PATCH or DELETE, or fields without a method. A GraphQL mutation asks too, also from a file (`-F query=@q.graphql`), and so does a file the guard cannot read. A GraphQL query without a mutation does not ask. A POST to `repos/…/issues/<n>/sub_issues` does not ask: it links a sub-issue, as `create-backlog` does after the person approved the backlog.
 - Discarding work: `git reset --hard`, `git clean -f`, `git checkout -- …`, `git checkout <ref> <paths>`, `git checkout .`, `git checkout src/a.ts` (a name with an extension, `./x` or `x/`), `git checkout -f`, `git switch -f` or `--discard-changes`, `git restore` without `--staged`, `git stash drop` and `git stash clear`.
 - Recursive deletes, with or without force: `rm -r` or `rm -rf`, `Remove-Item -Recurse` in any prefix (`ri x -r`), `rmdir /s`, `del /s`, `find -delete` and `find -exec rm -r`.
-- Pushing a tag, because a `v*` tag is a release that publishes or deploys: `git push origin v4.0.0`, `v2`, `v2026.12.03`, `refs/tags/…`, `--tags` and `--follow-tags`.
+- Pushing a tag, because a `v*` tag is a release that publishes or deploys: `git push origin v4.0.0`, `v2`, `v2026.12.03`, `1.4.0`, `git push origin tag <name>`, `refs/tags/…`, `--tags` and `--follow-tags`.
 - `git config --global` or `--system`, `gh auth switch`, `gh pr merge` and `gh release delete`.
 - `gh` commands that change what other people see:
   - `gh issue close`, `edit`, `comment`, `delete`, `transfer` or `lock`.
