@@ -1,6 +1,6 @@
 # Commit messages
 
-Every commit, and every pull request title that becomes one, follows Conventional Commits:
+Every commit, and every pull request title that becomes one, follows [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
 
 ```text
 type(scope)!: summary
@@ -10,7 +10,7 @@ type(scope)!: summary
 - `scope` names the area touched (`api`, `orders`, `ci`…). When the repository limits the scopes, use one of them.
 - `!` marks a breaking change. The body then ends with a `BREAKING CHANGE:` footer that says what a consumer has to do.
 
-The type also sets how the next version grows: a breaking change is a major, a `feat` a minor, everything else a patch. CI can check the format of pull request titles.
+The type also sets how the next version grows, as in Conventional Commits and the release tools that read it: a breaking change is a major, a `feat` a minor, and a `fix` or a `perf` a patch. The other types alone ask for no release. CI can check the format of pull request titles.
 
 ## Types
 
