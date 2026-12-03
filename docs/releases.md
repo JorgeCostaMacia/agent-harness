@@ -1,6 +1,6 @@
 # Releases and versions
 
-All plugins share one version, the release's. Every plugin entry in `.claude-plugin/marketplace.json` carries it. So a plugin version is a git tag and a GitHub Release, and any installed skill traces back to the exact commit.
+All plugins share one version, the release's. Every plugin entry in `.claude-plugin/marketplace.json` carries it. So a plugin version is a git tag and a GitHub Release: it names the last release. An install made between two releases also has what was merged to `main` since then (see the last rule).
 
 ## Rules
 

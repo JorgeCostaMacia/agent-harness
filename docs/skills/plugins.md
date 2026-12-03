@@ -32,7 +32,7 @@ The plugins are `git`, `planning`, `writing`, `agent-guards` and `simplified-tec
 ## Rules
 
 - **Every skill belongs to exactly one plugin.** A new skill goes into the plugin of its topic, or into a new plugin when no topic fits.
-- **Every skill here serves any repository, whatever its stack.** It never names a stack, a library or a skill of code-harness. A skill about how code is written goes to code-harness. A tool that a skill runs to check or show a change, such as Playwright or ffmpeg in `create-pull-request`, is not a stack: the skill can name it, and says what to do when a repository does not have it.
+- **Every skill here serves any repository, whatever its stack.** It never depends on a stack: it can name one as an example, next to the general rule. It never names a library or a skill of code-harness. A skill about how code is written goes to code-harness. A tool that a skill runs to check or show a change, such as Playwright or ffmpeg in `create-pull-request`, is not a stack: the skill can name it, and says what to do when a repository does not have it.
 - **The folder name and the skill's `name` are the same.**
 - **A file that a skill links to lives inside its own folder**, with a relative link (`references/template.md`). Never link into the folder of another skill: a skill must make sense alone.
 - **Hooks and output styles get a plugin of their own,** because people turn them on and off apart from the skills.
