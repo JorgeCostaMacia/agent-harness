@@ -61,11 +61,12 @@ const PROTECTED_BRANCHES = new Set(['main', 'master', 'develop']);
 const isProtectedName = (name) => PROTECTED_BRANCHES.has(name) || /^release\/\d+\.x$/.test(name ?? '');
 const branchOf = (ref) => ref.replace(/^refs\/heads\//, '');
 const isProtected = (ref) => isProtectedName(branchOf(ref));
-const isReleaseTag = (ref) => /^refs\/tags\//.test(ref) || /^v?\d+\.\d+\.\d+/.test(ref);
-// A ref that a push sends as a tag: anything under refs/tags/, or a v tag such as v4.0.0, v2, v1.5.0-rc.1 or v2026.12.03.
-const isTagRef = (ref) => /^refs\/tags\//.test(ref) || /^v\d[\w.+-]*$/.test(ref);
+// A tag that a release made or will make: anything under refs/tags/, a v tag such as v4.0.0, v2, v1.5.0-rc.1 or
+// v2026.12.03, or a version such as 1.4.0.
+const isTagRef = (ref) => /^refs\/tags\//.test(ref) || /^v\d[\w.+-]*$/.test(ref) || /^v?\d+\.\d+\.\d+/.test(ref);
 const PUSHES_A_TAG =
-  'Pushing a v* tag is a release: it publishes or deploys. Check the tag, its commit and the version with the person first.';
+  'Pushing a v* tag is a release: it publishes or deploys. ' +
+  'Check the tag, its commit and the version with the person first.';
 
 // A folder with $HOME and $PWD written out, or null when it holds a substitution or another variable, whose value
 // the guard cannot know.
@@ -1066,13 +1067,16 @@ function gitOptions(args, { long: valuedLong = [], short: valuedShort = '' } = {
 const hasOption = ({ short, long }, letters, name, min) =>
   [...letters].some((l) => short.has(l)) || long.some((f) => isLong(f, name, min));
 
-// A refspec pattern such as refs/heads/* that matches a protected branch. git allows one * in a pattern.
+// A refspec pattern such as refs/heads/* that matches a protected branch, release/<major>.x included. git allows one
+// * in a pattern.
 function patternHitsProtected(pattern) {
   const parts = pattern.split('*');
   if (parts.length > 2) return true;
   const [before, after] = parts;
   const matches = (ref) => ref.length >= pattern.length - 1 && ref.startsWith(before) && ref.endsWith(after);
-  return [...PROTECTED_BRANCHES].some((name) => matches(name) || matches(`refs/heads/${name}`));
+  const majors = [...(pattern.match(/\d+/g) ?? []), '1'];
+  const names = [...PROTECTED_BRANCHES, ...majors.map((major) => `release/${major}.x`)];
+  return names.some((name) => matches(name) || matches(`refs/heads/${name}`));
 }
 
 const PUSH_OPTIONS = { long: ['--push-option', '--repo', '--receive-pack', '--exec'], short: 'o' };
@@ -1100,11 +1104,18 @@ function checkPush({ rest, branch }) {
     }
     return pushesTags ? ask(PUSHES_A_TAG) : null;
   }
-  for (const spec of refspecs) {
+  const prunes = has('--prune', 5);
+  for (const [index, spec] of refspecs.entries()) {
+    if (spec === 'tag') continue;
+    if (spec === ':') {
+      return deny('The refspec : pushes every branch that the remote also has, like --all. Push only your branch.');
+    }
     const deleting = isDelete || spec.startsWith(':');
     const destination = spec.includes(':') ? spec.slice(spec.indexOf(':') + 1) : spec;
     const target = branchOf(destination === 'HEAD' || destination === '@' ? (current ?? '') : destination);
-    if (deleting && isReleaseTag(target)) {
+    // git push origin tag <name> pushes refs/tags/<name>.
+    const isTag = refspecs[index - 1] === 'tag' || isTagRef(target);
+    if ((deleting || prunes) && isTag) {
       return deny(`Deleting the remote tag ${target} is not allowed: ${NEVER_REUSED}`);
     }
     if (target.includes('*') && patternHitsProtected(target)) {
@@ -1113,7 +1124,7 @@ function checkPush({ rest, branch }) {
     if (isProtectedName(target)) {
       return deny(`Pushing to or deleting ${target} is not allowed. ${THROUGH_PULL_REQUESTS}`);
     }
-    if (!deleting && isTagRef(destination)) pushesTags = true;
+    if (isTag) pushesTags = true;
   }
   return pushesTags ? ask(PUSHES_A_TAG) : null;
 }
@@ -1170,21 +1181,23 @@ function checkPull({ rest, branch }) {
   return deny(`git pull ${other} merges ${other} into ${current}, which changes only through pull requests.`);
 }
 
-const SWITCH_OPTIONS = { long: ['--orphan'], short: 'bBcC' };
+const SWITCH_OPTIONS = { long: ['--orphan', '--create', '--force-create'], short: 'bBcC' };
 
 // An argument of git checkout that is clearly a file, not a branch: ., ./x, ../x, a folder with a trailing /, or
-// a name with an extension (src/a.ts, README.md). A version such as release/1.2 is a branch.
+// a name with an extension (src/a.ts, README.md). A version such as release/1.2, and release/3.x, is a branch.
 const isFilePath = (arg) =>
-  arg === '.' || /^\.{1,2}[\\/]|[\\/]$/.test(arg) || /\.[A-Za-z][A-Za-z0-9]*$/.test(posix.basename(arg));
+  !/(^|\/)release\/\d+\.x$/.test(arg) &&
+  (arg === '.' || /^\.{1,2}[\\/]|[\\/]$/.test(arg) || /\.[A-Za-z][A-Za-z0-9]*$/.test(posix.basename(arg)));
 const CREATES_BRANCH = ['-b', '-B', '-c', '-C', '--create', '--force-create', '--orphan'];
 
 // git switch and git checkout: asks before they discard changes, and records the branch they move to.
 function checkSwitch({ sub, rest, state, where }) {
-  const { long, short } = gitOptions(rest, SWITCH_OPTIONS);
+  const { long, short, values } = gitOptions(rest, SWITCH_OPTIONS);
   if (short.has('f') || long.includes('--force') || long.includes('--discard-changes')) return ask(DISCARDS_CHANGES);
-  const create = rest.findIndex((a) => CREATES_BRANCH.includes(a));
-  if (create >= 0) {
-    const [flag, name] = rest.slice(create, create + 2);
+  const created = values.find(([o]) => CREATES_BRANCH.includes(o.length === 1 ? '-' + o : o));
+  if (created) {
+    const flag = created[0].length === 1 ? '-' + created[0] : created[0];
+    const name = created[1];
     // -C and -B reset a branch that exists, like git branch -f.
     if (['-C', '-B', '--force-create'].includes(flag) && name && isProtected(name)) {
       return deny(`git ${sub} ${flag} ${branchOf(name)} moves ${branchOf(name)}. ${THROUGH_PULL_REQUESTS}`);
@@ -1231,8 +1244,8 @@ function checkUpdateRef({ rest }) {
   if (ref && isProtected(ref)) {
     return deny(`Changing ${branchOf(ref)} by hand is not allowed. ${THROUGH_PULL_REQUESTS}`);
   }
-  if (ref && short.has('d') && isReleaseTag(ref)) {
-    return deny(`Deleting the tag ${ref} is not allowed: ${NEVER_REUSED}`);
+  if (ref && (short.has('d') || positionals.length > 1) && isTagRef(ref)) {
+    return deny(`Deleting or moving the tag ${ref} by hand is not allowed: ${NEVER_REUSED} Create a tag with git tag.`);
   }
   return null;
 }
@@ -1247,8 +1260,8 @@ function checkTag({ rest }) {
   const options = gitOptions(rest, TAG_OPTIONS);
   const { positionals } = options;
   const deleting = hasOption(options, 'd', '--delete', 4);
-  const hit = deleting ? positionals.find(isReleaseTag) : hasOption(options, 'f', '--force', 6) && positionals[0];
-  if (hit && isReleaseTag(hit)) {
+  const hit = deleting ? positionals.find(isTagRef) : hasOption(options, 'f', '--force', 6) && positionals[0];
+  if (hit && isTagRef(hit)) {
     return deny(`Deleting or moving the release tag ${hit} is not allowed: ${NEVER_REUSED}`);
   }
   return null;
@@ -1714,13 +1727,16 @@ function checkGhApi(args, readFile) {
   }
   method ??= fields.length > 0 || input ? 'POST' : 'GET';
   const path = (endpoint ?? '').replace(/^\//, '').split('?')[0];
-  if (method === 'DELETE') {
-    if (/^repos\/[^/]+\/[^/]+\/?$/.test(path)) return deny('Deleting a repository is not allowed.');
+  const isRepository = /^repos\/[^/]+\/[^/]+\/?$/.test(path);
+  if (method === 'DELETE' && isRepository) return deny('Deleting a repository is not allowed.');
+  if (method === 'DELETE' || method === 'PATCH') {
+    // PATCH on a ref moves it, DELETE removes it.
+    const verb = method === 'DELETE' ? 'Deleting' : 'Moving';
     const ref = /^repos\/[^/]+\/[^/]+\/git\/(refs\/.+)$/.exec(path)?.[1];
     if (ref?.startsWith('refs/heads/') && isProtected(ref)) {
-      return deny(`Deleting ${branchOf(ref)} is not allowed. ${THROUGH_PULL_REQUESTS}`);
+      return deny(`${verb} ${branchOf(ref)} is not allowed. ${THROUGH_PULL_REQUESTS}`);
     }
-    if (ref?.startsWith('refs/tags/')) return deny(`Deleting the tag ${ref.slice(10)} is not allowed: ${NEVER_REUSED}`);
+    if (ref?.startsWith('refs/tags/')) return deny(`${verb} the tag ${ref.slice(10)} is not allowed: ${NEVER_REUSED}`);
   } else if (method === 'GET' || method === 'HEAD') {
     return null;
   } else if (method === 'POST' && /^repos\/[^/]+\/[^/]+\/issues\/\d+\/sub_issues$/.test(path)) {

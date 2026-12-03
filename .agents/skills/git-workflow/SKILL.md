@@ -10,11 +10,10 @@ description: >-
   the version; tagging; patching an old major; or moving a repository over
   from develop and main or from gitflow. Use it even when the person does not
   name it ("push this", "ship it", "merge the PR", "cut a release", "saca una
-  versión", "tag it"). It
-  encodes the branch model, how the agent proposes the version from the
-  commits, the release and hotfix procedures, tag validation, what an agent
-  may and may not do, and the one-time repository settings. A repository that
-  follows gitflow keeps gitflow.
+  versión", "tag it"). It encodes the branch model, how the agent proposes the
+  version from the commits, the release and hotfix procedures, tag validation,
+  what an agent may and may not do, and the one-time repository settings. A
+  repository that follows gitflow keeps gitflow.
 ---
 
 # Git workflow
@@ -102,7 +101,7 @@ A fix for the current major is a normal bugfix to `main`, then a patch release.
 
 To patch an old major that `main` has left behind:
 
-1. The person creates `release/<major>.x` from the last tag of that major, once, and protects it like `main`.
+1. The person creates `release/<major>.x` from the last tag of that major, once, and adds it to the ruleset of `main` (see "Repository settings").
 2. `git switch release/<major>.x && git pull --ff-only && git switch -c bugfix/<name>-<ts>`. The fix, then a pull request to `release/<major>.x`, squash.
 3. The version pull request and the tag as in the release, with `release/<major>.x` in place of `main`. On npm, publish the old major under its own dist-tag (`v<major>`), so that `latest` stays on the current major.
 4. Open a separate pull request to `main` with the changelog entry of the patch, and with the fix when it applies to `main` too. The two branches never merge.
@@ -122,7 +121,7 @@ When packages depend on each other through a package registry, a dependent can t
 ## Repository settings (once per repository)
 
 - `main` is the default branch.
-- A ruleset on `main`: pull request required, the required checks passing, review from code owners (a `CODEOWNERS` file that names the owner), no force push, no deletion. The owner is in the bypass list for pull requests only.
+- A ruleset on `main`, and on the `release/<major>.x` branches when they exist: pull request required, the required checks passing, review from code owners (a `CODEOWNERS` file that names the owner), no force push, no deletion. The owner is in the bypass list for pull requests only.
 - A ruleset on the tags `v*`: restrict creations, updates and deletions, with only the repository admins in the bypass list.
 - The environments that publish or deploy to production accept only the tags `v*`.
 - Squash is the only merge method. The squash commit takes the pull request's title (`squash_merge_commit_title` set to `PR_TITLE`), so a pull request with one commit still lands with its title. Automatic deletion of head branches is on.
@@ -133,5 +132,5 @@ When packages depend on each other through a package registry, a dependent can t
 1. In gitflow, finish or close every open `release/*` and `hotfix/*` branch with `gitflow` first.
 2. Release what `develop` holds, so that `git rev-list --count origin/main..origin/develop` is `0`.
 3. Change the base of the open pull requests to `main` (`gh pr edit <number> --base main`), and merge `main` into their branches.
-4. In one pull request: CI runs on `main` and on the tags `v*` and no longer on `develop`, Dependabot has no `target-branch`, and `AGENTS.md` and `CONTRIBUTING.md` say the repository follows `git-workflow`.
+4. In one pull request: CI runs on `main`, on `release/<major>.x` and on the tags `v*`, and no longer on `develop`, Dependabot has no `target-branch`, and `AGENTS.md` and `CONTRIBUTING.md` say the repository follows `git-workflow`.
 5. The person applies the repository settings above, removes the protection of `develop` and deletes it.
