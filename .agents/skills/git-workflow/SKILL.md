@@ -65,7 +65,7 @@ If something is missing, tell the person what and how to change it (see "Reposit
 
 ## Versions
 
-The version grows from the Conventional Commits: a breaking change (`feat!`, `fix!` or a `BREAKING CHANGE` footer) is a major, a `feat` a minor, and any other type a patch (`fix`, `perf`, `revert`, `docs`, `ci`, `chore`, `build`, `test`, `refactor`, `style`). Every type has a group in the changelog, so release-please proposes a release for a merge of any type. release-please applies this rule; nobody picks the version by hand. A change that fails or behaves differently for someone who does nothing (a changed default, a new requirement on the environment, a check that now blocks) is a breaking change, because the `BREAKING CHANGE:` paragraph is the only place where the changelog says what to do (see `changelog`).
+The version grows from the Conventional Commits: a breaking change (`feat!`, `fix!` or a `BREAKING CHANGE` footer) is a major, a `feat` a minor, and a `fix`, `perf` or `revert` a patch. The other types (`docs`, `ci`, `chore`, `build`, `test`, `refactor`, `style`) change nothing for whoever consumes the repository: release-please hides them, so they make no release and no changelog line. A change to a text that an agent reads or runs (a skill, a rule, a hook, a prompt) changes behavior, so it is a `feat` or a `fix`, never `docs`. A dependency update that reaches consumers is a `fix(deps)`. release-please applies this rule; nobody picks the version by hand. A change that fails or behaves differently for someone who does nothing (a changed default, a new requirement on the environment, a check that now blocks) is a breaking change, because the `BREAKING CHANGE:` paragraph is the only place where the changelog says what to do (see `changelog`).
 
 - `.release-please-manifest.json` holds the last released version of every repository. A package also keeps it in its own files, which release-please bumps in the release pull request: `version` in `package.json` (release type `node`), `<VersionPrefix>` in the root `Directory.Build.props` (an `extra-files` entry of type `xml`), or the files that `release-please-config.json` lists.
 - On each merge to `main`, CI publishes the prerelease `X.Y.Z-dev.<run>`, where `<run>` is the number of the CI run. When the tag `v<file version>` already exists, CI bumps the patch (`1.4.0` gives `1.4.1-dev.<run>`), so a `-dev` version always sorts above the last stable one. On npm it goes under the dist-tag `dev`, so that `latest` stays the stable version; on NuGet the suffix makes it a prerelease. CI changes no file and makes no commit. The agent never chooses or publishes these versions.
@@ -74,7 +74,7 @@ The version grows from the Conventional Commits: a breaking change (`feat!`, `fi
 
 ## Release
 
-release-please runs on every push to `main`. It reads the Conventional Commits since the last release and keeps one pull request open, `chore(main): release X.Y.Z`, with the version bump and the `CHANGELOG.md` entry. More merges to `main` update it. A release pull request that holds only maintenance (`docs`, `ci`, `chore`…) stays open until the person wants a release. When it is merged, the same run creates the tag `vX.Y.Z` and its GitHub Release, then publishes the stable package or deploys to production.
+release-please runs on every push to `main`. It reads the Conventional Commits since the last release and keeps one pull request open, `chore(main): release X.Y.Z`, with the version bump and the `CHANGELOG.md` entry. More merges to `main` update it, and it stays open until the person wants a release. When it is merged, the same run creates the tag `vX.Y.Z` and its GitHub Release, then publishes the stable package or deploys to production.
 
 The person decides when to release, by merging that pull request. When the person asks for a release:
 
@@ -82,7 +82,7 @@ The person decides when to release, by merging that pull request. When the perso
 2. Show the person its version, the reason for it (the commits that set it) and its entry. Check that it changes only the version files, the manifest and `CHANGELOG.md`.
 3. Check the package references (see "Versions").
 4. Wait for the person's yes. A major always needs their explicit confirmation.
-5. The person merges it: `gh pr merge <number> --squash --admin`. Its checks do not run, because GitHub starts no workflow from a pull request that the run's own token opens; the Release workflow builds and tests again before it publishes or deploys.
+5. The person merges it: `gh pr merge <number> --squash --admin`. Its checks do not run, because GitHub runs no workflow job for a pull request that the run's own token opens: it shows a failed or waiting run with no jobs, which does not matter. The Release workflow builds and tests again before it publishes or deploys.
 6. Follow the Release run (`gh run list --workflow Release --branch main`) and tell the person the tag, the Release and what was published or deployed.
 
 To release another version than the computed one, a pull request carries a `Release-As: X.Y.Z` line in its description, which becomes the footer of its squash commit. To fix the entry of a merged pull request, the person edits its description with a `BEGIN_COMMIT_OVERRIDE` … `END_COMMIT_OVERRIDE` block; the next run rewrites the release pull request.
@@ -118,7 +118,7 @@ When packages depend on each other through a package registry, a dependent can t
 - A ruleset on `main`, and on the `release/<major>.x` branches when they exist: pull request required, the required checks passing, review from code owners (a `CODEOWNERS` file that names the owner), no force push, no deletion. The owner is in the bypass list for pull requests only.
 - A ruleset on the tags `v*`: block updates and deletions, with only the repository admins in the bypass list. Creations stay allowed, because the run's token creates the tag.
 - Actions may create pull requests ("Allow GitHub Actions to create and approve pull requests"), and `googleapis/release-please-action@*` is among the allowed actions.
-- `release-please-config.json` lists every commit type in the changelog groups of the `changelog` skill, in the order of the groups, and `.release-please-manifest.json` holds the last released version. The header of `github-release-please` shows both.
+- `release-please-config.json` lists every commit type in the changelog groups of the `changelog` skill, in the order of the groups, with `"hidden": true` on the types that make no release, and `.release-please-manifest.json` holds the last released version. The header of `github-release-please` shows both.
 - The environments that publish or deploy to production accept only `main`.
 - Squash is the only merge method. The squash commit takes the pull request's title and description (`squash_merge_commit_title` set to `PR_TITLE`, `squash_merge_commit_message` set to `PR_BODY`): a pull request with one commit still lands with its title, and the body does not list the branch's commits, which release-please would count as more changes. Automatic deletion of head branches is on.
 - CI checks that pull request titles use Conventional Commits.
