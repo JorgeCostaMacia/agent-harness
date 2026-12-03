@@ -29,7 +29,7 @@ Read each one from its file in this repository, `.agents/skills/<name>/SKILL.md`
 
 - `git-workflow`: branches, pull requests, releases and tags.
 - `git-commit` and `create-pull-request`: commit messages and pull request bodies.
-- `changelog`: when a version needs a `CHANGELOG.md` entry.
+- `changelog`: the `CHANGELOG.md` entry of every version.
 - `simplified-technical-english`: every English text in the repository.
 - `markdown`: the docs and every `SKILL.md` body.
 - `create-rule`: when a convention of this repository should become a check, and the shape of the docs in `docs/`.

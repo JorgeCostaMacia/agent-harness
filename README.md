@@ -14,7 +14,7 @@ The skills for how code is written (the plugins `principles`, `dotnet`, `bus` an
 
 | Plugin | What it holds |
 | --- | --- |
-| `git` | Branches, commits, pull requests and releases: a pull-request workflow on main with release tags (git-workflow), GitFlow, Conventional Commits with the agent co-author, pull request bodies built from a template, and the changelog of what a consumer has to act on. |
+| `git` | Branches, commits, pull requests and releases: a pull-request workflow on main with release tags (git-workflow), GitFlow, Conventional Commits with the agent co-author, pull request bodies built from a template, and the changelog of every version, with what a consumer has to do first. |
 | `planning` | From idea to code: a user-story backlog in GitHub issues, plans and phase-by-phase implementation with or without OpenSpec, OpenSpec setup and specs from existing code, and turning corrections into rules that fail fast. |
 | `writing` | How every text in a repository is written: simplified technical English for the prose, and how Markdown is formatted. |
 | `agent-guards` | PreToolUse hooks on Bash, PowerShell, Read and Grep that stop an agent before it breaks the repo rules or leaks data. They block commits, merges, pulls and pushes that change main or develop, force pushes, --no-verify and amends. They block one-off package downloads, publishing by hand, reading secrets, printing tokens and running a download. Uploads, GitHub writes, discarding work and recursive deletes ask first. In modes that never ask, those are blocked too. |

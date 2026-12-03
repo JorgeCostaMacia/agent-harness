@@ -82,7 +82,7 @@ The person asks for the release. The agent proposes the version, the person deci
    - `git fetch origin --tags`. Find the last stable tag (`git describe --tags --abbrev=0 --exclude '*-*' origin/main`) and the changes since it (`git log --oneline <tag>..origin/main`). When nothing is new, there is no release: tell the person.
    - Propose the version from those commits: a breaking change (`feat!`, `fix!` or a `BREAKING CHANGE` footer) makes a major, a `feat` makes a minor, and anything else makes a patch.
    - The version is strict SemVer with three parts, greater than the last stable tag. `v<version>` exists neither locally (`git tag -l v<version>`) nor on origin (`git ls-remote --tags origin v<version>`). If the tag exists, someone already used that version: never use a version again.
-   - Collect the pull requests since the tag and their Changelog sections, as the `changelog` skill says, and draft the entry when the version needs one.
+   - Collect the pull requests since the tag and their Changelog sections, as the `changelog` skill says, and draft the entry.
    - Show the person the version, the reason for the bump and the draft entry. Wait for their yes or for another version. A major always needs their explicit confirmation.
 2. **The version pull request.** In a repository that keeps no version and no changelog, skip this step.
    - `git switch main && git pull --ff-only && git switch -c release/<version>`
