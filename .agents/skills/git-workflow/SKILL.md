@@ -29,7 +29,7 @@ Check that the repository really is set up for this workflow:
 - Its `AGENTS.md` names `git-workflow`. When it names another workflow, follow that one and say so. When it names none, ask the person which workflow the repository follows.
 - `git ls-remote --heads origin develop` shows nothing. When `develop` still exists, the repository has not moved yet: tell the person, and follow the last section if they want to move it now.
 - `gh repo view --json defaultBranchRef,mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed` shows `main` as the default branch, squash allowed, and merge commit and rebase off.
-- `gh api repos/<owner>/<repo> --jq '{squash_merge_commit_title, delete_branch_on_merge}'` shows `PR_TITLE` and `true`.
+- `gh api repos/<owner>/<repo> --jq '{squash_merge_commit_title, squash_merge_commit_message, delete_branch_on_merge}'` shows `PR_TITLE`, `PR_BODY` and `true`.
 
 If a setting is missing, tell the person which setting and how to change it (see "Repository settings"). Go on only when they say so. A change to a repository setting is their decision.
 
@@ -79,7 +79,7 @@ The person asks for the release. The agent proposes the version, the person deci
 
 1. **Propose the version.**
    - `git fetch origin --tags`. Find the last stable tag (`git describe --tags --abbrev=0 --exclude '*-*' origin/main`) and the changes since it (`git log --oneline <tag>..origin/main`). When nothing is new, there is no release: tell the person. The person sees the same list on GitHub, in the comparison `<tag>...main` or in "Generate release notes".
-   - Propose the version from those commits: a breaking change (`feat!`, `fix!` or a `BREAKING CHANGE` footer) makes a major, a `feat` makes a minor, and anything else makes a patch.
+   - Propose the version from those commits, as Conventional Commits says: a breaking change (`feat!`, `fix!` or a `BREAKING CHANGE` footer) makes a major, a `feat` makes a minor, and a `fix` or a `perf` makes a patch. When the other types are the only new commits (`docs`, `ci`, `chore`, `build`, `test`, `refactor`, `style`), propose no release; the person can still ask for a patch, for example for a dependency update that consumers need.
    - The version is strict SemVer with three parts, unless the repository's `AGENTS.md` gives another scheme, and greater than the last stable tag. `v<version>` exists neither locally (`git tag -l v<version>`) nor on origin (`git ls-remote --tags origin v<version>`). If the tag exists, someone already used that version: never use a version again.
    - Collect the pull requests since the tag and their Changelog sections, as the `changelog` skill says, and draft the entry.
    - Show the person the version, the reason for the bump and the draft entry. Wait for their yes or for another version. A major always needs their explicit confirmation.
@@ -124,7 +124,7 @@ When packages depend on each other through a package registry, a dependent can t
 - A ruleset on `main`, and on the `release/<major>.x` branches when they exist: pull request required, the required checks passing, review from code owners (a `CODEOWNERS` file that names the owner), no force push, no deletion. The owner is in the bypass list for pull requests only.
 - A ruleset on the tags `v*`: restrict creations, updates and deletions, with only the repository admins in the bypass list.
 - The environments that publish or deploy to production accept only the tags `v*`.
-- Squash is the only merge method. The squash commit takes the pull request's title (`squash_merge_commit_title` set to `PR_TITLE`), so a pull request with one commit still lands with its title. Automatic deletion of head branches is on.
+- Squash is the only merge method. The squash commit takes the pull request's title and description (`squash_merge_commit_title` set to `PR_TITLE`, `squash_merge_commit_message` set to `PR_BODY`): a pull request with one commit still lands with its title, and the body does not list the branch's commits, which a tool that reads the history would count as more changes. Automatic deletion of head branches is on.
 - CI checks that pull request titles use Conventional Commits.
 
 ## Moving a repository from develop and main, or from gitflow
