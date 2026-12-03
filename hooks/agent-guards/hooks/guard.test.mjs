@@ -30,6 +30,8 @@ describe('git push', () => {
       'git push origin v4.0.0',
       'git push origin v2',
       'git push origin v1.5.0-rc.1',
+      'git push origin v2026.12.03',
+      'git push origin v1.2.3.4',
       'git push origin refs/tags/v4.0.0',
       'git push origin v4.0.0:refs/tags/v4.0.0',
       'git push --tags',
@@ -49,6 +51,13 @@ describe('git push', () => {
     assert.equal(decisionOf('git push', 'develop'), 'deny');
     assert.equal(decisionOf('git push origin HEAD', 'main'), 'deny');
     assert.equal(decisionOf('git -C repo push origin refs/heads/main'), 'deny');
+  });
+  it('protects release/<major>.x like main, and only that shape of release branch', () => {
+    assert.equal(decisionOf('git push origin release/3.x'), 'deny');
+    assert.equal(decisionOf('git push origin HEAD', 'release/3.x'), 'deny');
+    assert.equal(decisionOf('git push origin --delete release/3.x'), 'deny');
+    assert.equal(decisionOf('git push -u origin release/3.1.0'), 'allow');
+    assert.equal(decisionOf('git push -u origin release/3.1.0', 'release/3.1.0'), 'allow');
   });
   it('denies force pushes in every form', () => {
     assert.equal(decisionOf('git push --force'), 'deny');

@@ -6,9 +6,9 @@ Hooks that Claude Code runs before every `Bash`, `PowerShell`, `Read` and `Grep`
 
 ### Git
 
-- A commit, merge, cherry-pick, revert or `git am` on `main`, `master` or `develop`, in the repo where the command runs. `git merge --ff-only` and `--abort`, `--continue`, `--quit` or `--skip` stay allowed.
-- A `git pull` of another branch into `main`, `master` or `develop` (`git pull origin feature/x`). `git pull`, `git pull --ff-only` and `git pull origin develop` on `develop` stay allowed.
-- A push to `main`, `master` or `develop`, a push of `HEAD` or `@` from one of them, and a wildcard refspec that matches one (`'refs/heads/*:refs/heads/*'`).
+- A commit, merge, cherry-pick, revert or `git am` on `main`, `master`, `develop` or a `release/<major>.x` branch (`release/3.x`, the branch that patches an old major), in the repo where the command runs. `git merge --ff-only` and `--abort`, `--continue`, `--quit` or `--skip` stay allowed.
+- A `git pull` of another branch into one of those branches (`git pull origin feature/x`). `git pull`, `git pull --ff-only` and `git pull origin develop` on `develop` stay allowed.
+- A push to one of those branches, a push of `HEAD` or `@` from one of them, and a wildcard refspec that matches one (`'refs/heads/*:refs/heads/*'`).
 - A force push in any form (`--force`, `--force-with-lease`, `-f`, `+ref`, `--mirror`), and `git push --all` or `--branches`.
 - `--no-verify` and its prefixes (`--no-veri`), `git commit -n`, `git -c core.hooksPath=…` or the same through `GIT_CONFIG_KEY_<n>` or `GIT_CONFIG_PARAMETERS`, and `git config` that sets or unsets `core.hooksPath`.
 - `git commit --amend`, and a commit message read from a secret file (`git commit -F .env`).
@@ -96,7 +96,7 @@ These names are not secrets:
 - `gh api` writes: POST, PUT, PATCH or DELETE, or fields without a method. A GraphQL mutation asks too, also from a file (`-F query=@q.graphql`), and so does a file the guard cannot read. A GraphQL query without a mutation does not ask. A POST to `repos/…/issues/<n>/sub_issues` does not ask: it links a sub-issue, as `create-backlog` does after the person approved the backlog.
 - Discarding work: `git reset --hard`, `git clean -f`, `git checkout -- …`, `git checkout <ref> <paths>`, `git checkout .`, `git checkout src/a.ts` (a name with an extension, `./x` or `x/`), `git checkout -f`, `git switch -f` or `--discard-changes`, `git restore` without `--staged`, `git stash drop` and `git stash clear`.
 - Recursive deletes, with or without force: `rm -r` or `rm -rf`, `Remove-Item -Recurse` in any prefix (`ri x -r`), `rmdir /s`, `del /s`, `find -delete` and `find -exec rm -r`.
-- Pushing a tag, because a `v*` tag is a release that publishes or deploys: `git push origin v4.0.0`, `v2`, `refs/tags/…`, `--tags` and `--follow-tags`.
+- Pushing a tag, because a `v*` tag is a release that publishes or deploys: `git push origin v4.0.0`, `v2`, `v2026.12.03`, `refs/tags/…`, `--tags` and `--follow-tags`.
 - `git config --global` or `--system`, `gh auth switch`, `gh pr merge` and `gh release delete`.
 - `gh` commands that change what other people see:
   - `gh issue close`, `edit`, `comment`, `delete`, `transfer` or `lock`.
