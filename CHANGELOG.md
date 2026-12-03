@@ -1,6 +1,6 @@
 # Changelog
 
-Every released version, newest first. Each entry starts with what someone who installs these skills has to do, when there is something, then lists every change. Up to 3.3.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
+Every released version, newest first. Each entry starts with what someone who installs these skills has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed. Up to 3.3.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
 ## [5.1.0](https://github.com/JorgeCostaMacia/agent-harness/compare/v5.0.2...v5.1.0) (2026-12-03)
 
