@@ -61,9 +61,18 @@ const PROTECTED_BRANCHES = new Set(['main', 'master', 'develop']);
 const isProtectedName = (name) => PROTECTED_BRANCHES.has(name) || /^release\/\d+\.x$/.test(name ?? '');
 const branchOf = (ref) => ref.replace(/^refs\/heads\//, '');
 const isProtected = (ref) => isProtectedName(branchOf(ref));
-// A tag that a release made or will make: anything under refs/tags/, a v tag such as v4.0.0, v2, v1.5.0-rc.1 or
-// v2026.12.03, or a version such as 1.4.0.
-const isTagRef = (ref) => /^refs\/tags\//.test(ref) || /^v\d[\w.+-]*$/.test(ref) || /^v?\d+\.\d+\.\d+/.test(ref);
+// A tag that a release made or will make: anything under refs/tags/ or tags/ (git reads tags/x as refs/tags/x), a
+// whole v version such as v2, v1.5, v4.0.0, v2026.12.03 or v1.5.0-rc.1+build.7, or a version of three numbers such
+// as 1.4.0. A pre-release or a build part follows three numbers only, so a work branch such as
+// v3-pin-workflows-202612031541 is no tag.
+const VERSION = /^(v\d+(\.\d+)*|v?\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?)$/;
+const isTagRef = (ref) => /^(refs\/)?tags\//.test(ref) || VERSION.test(ref);
+// The name that a push destination or a delete names, and whether it is a tag. git reads heads/x as refs/heads/x and
+// tags/x as refs/tags/x, so git push origin HEAD:heads/main pushes to main.
+const pushTarget = (ref) =>
+  isTagRef(ref)
+    ? { name: ref.replace(/^(refs\/)?tags\//, ''), isTag: true }
+    : { name: ref.replace(/^(refs\/)?heads\//, ''), isTag: false };
 const PUSHES_A_TAG =
   'Pushing a v* tag is a release: it publishes or deploys. ' +
   'Check the tag, its commit and the version with the person first.';
@@ -1012,12 +1021,17 @@ function checkStartProcess({ command, words, state }) {
 // --git-dir and --work-tree name.
 function gitArgs(tokens) {
   let i = 1;
-  const git = { dir: null, configs: [], gitDir: undefined, workTree: undefined };
+  const git = { dir: null, configs: [], gitDir: undefined, workTree: undefined, help: false };
   while (i < tokens.length && tokens[i].startsWith('-')) {
     const token = tokens[i];
     const eq = token.startsWith('--') ? token.indexOf('=') : -1;
     const name = eq > 0 ? token.slice(0, eq) : token;
     const value = () => (eq > 0 ? token.slice(eq + 1) : (tokens[++i] ?? ''));
+    // git --help commit is git help commit: it runs nothing after it.
+    if (token === '--help') {
+      git.help = true;
+      break;
+    }
     if (name === '-C') git.dir = joinPath(git.dir, value());
     else if (name === '-c' || name === '--config-env') git.configs.push(value());
     else if (name === '--git-dir') git.gitDir = value();
@@ -1061,6 +1075,34 @@ function gitOptions(args, { long: valuedLong = [], short: valuedShort = '' } = {
     }
   }
   return options;
+}
+
+// Whether args hold one of the help flags (names) as a flag: before --, and first or after a word that is not an
+// option. After an option, it can be that option's value (git commit -m --help, gh pr comment -b --help), and the
+// command runs.
+function hasHelpFlag(args, names) {
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--') return false;
+    if (!names.includes(args[i])) continue;
+    const before = args[i - 1];
+    if (i === 0 || !before.startsWith('-') || /^--[^=]+=/.test(before) || names.includes(before)) return true;
+  }
+  return false;
+}
+
+// The git commands that read all their arguments with git's option parser, which stops at a --help flag anywhere
+// and only prints the usage. git log, git show and the other readers parse their own way, so for them only a
+// --help right after the command counts, which git itself turns into git help <command>.
+const GIT_HELP_ANYWHERE = new Set([
+  ...['push', 'commit', 'merge', 'cherry-pick', 'revert', 'am', 'pull', 'add', 'switch', 'checkout', 'branch'],
+  ...['update-ref', 'tag', 'restore', 'reset', 'clean'],
+]);
+
+// Whether the git command only shows its help: git --help commit, git commit --help, git branch -h (git prints
+// the usage for a lone -h, also in a command such as git grep, where -h is an option), or a --help flag later.
+function gitShowsHelp(help, sub, rest) {
+  if (help || rest[0] === '--help' || (rest.length === 1 && rest[0] === '-h')) return true;
+  return GIT_HELP_ANYWHERE.has(sub) && hasHelpFlag(rest, ['--help']);
 }
 
 // Whether the options hold one of the letters, or a prefix of the long name at least min characters long.
@@ -1112,16 +1154,17 @@ function checkPush({ rest, branch }) {
     }
     const deleting = isDelete || spec.startsWith(':');
     const destination = spec.includes(':') ? spec.slice(spec.indexOf(':') + 1) : spec;
-    const target = branchOf(destination === 'HEAD' || destination === '@' ? (current ?? '') : destination);
+    const named = pushTarget(destination === 'HEAD' || destination === '@' ? (current ?? '') : destination);
+    const target = named.name;
     // git push origin tag <name> pushes refs/tags/<name>.
-    const isTag = refspecs[index - 1] === 'tag' || isTagRef(target);
+    const isTag = refspecs[index - 1] === 'tag' || named.isTag;
     if ((deleting || prunes) && isTag) {
       return deny(`Deleting the remote tag ${target} is not allowed: ${NEVER_REUSED}`);
     }
-    if (target.includes('*') && patternHitsProtected(target)) {
+    if (!isTag && target.includes('*') && patternHitsProtected(target)) {
       return deny(`The pattern ${spec} pushes the protected branches too, like --all. Push only your branch.`);
     }
-    if (isProtectedName(target)) {
+    if (!isTag && isProtectedName(target)) {
       return deny(`Pushing to or deleting ${target} is not allowed. ${THROUGH_PULL_REQUESTS}`);
     }
     if (isTag) pushesTags = true;
@@ -1357,7 +1400,7 @@ const GIT_RULES = {
 };
 
 function checkGit({ texts, state, env }) {
-  const { args, dir, gitDir, workTree, configs } = gitArgs(texts);
+  const { args, dir, gitDir, workTree, configs, help } = gitArgs(texts);
   const [sub, ...rest] = args;
   const where = state.location(dir, {
     gitDir: gitDir ?? env.GIT_DIR ?? state.env.GIT_DIR,
@@ -1367,6 +1410,7 @@ function checkGit({ texts, state, env }) {
     return deny('Changing core.hooksPath turns the hooks off. Fix what the hook reports.');
   }
   if (rest.some(isNoVerify)) return deny(`git ${sub} --no-verify skips the hooks. Fix what the hook reports.`);
+  if (gitShowsHelp(help, sub, rest)) return null;
   const rule = Object.hasOwn(GIT_RULES, sub) ? GIT_RULES[sub] : /^credential-/.test(sub) && checkCredentialHelper;
   if (!rule) return null;
   let usedBranch = false;
@@ -1652,9 +1696,16 @@ const GH_WRITES = {
   label: ['create', 'edit', 'delete'],
 };
 
+// The gh commands where -h is an option and not the help: --hostname in gh auth, --host in gh config, --homepage
+// in gh repo create and gh repo edit.
+const GH_OWN_H = new Set(['auth', 'config', 'repo create', 'repo edit']);
+
 function checkGh({ command, texts, state }) {
   if (command !== 'gh') return null;
   const [, sub, action] = texts;
+  // gh pr merge --help prints the help and runs nothing.
+  const helpFlags = GH_OWN_H.has(sub) || GH_OWN_H.has(`${sub} ${action}`) ? ['--help'] : ['--help', '-h'];
+  if (hasHelpFlag(texts.slice(1), helpFlags)) return null;
   const showsToken =
     (sub === 'auth' && (action === 'token' || texts.includes('--show-token') || texts.includes('-t'))) ||
     (sub === 'config' && action === 'get' && texts.includes('oauth_token'));

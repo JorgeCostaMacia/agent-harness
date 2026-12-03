@@ -118,6 +118,100 @@ describe('git push', () => {
     // --follow-tags is not a prefix of --force: it asks, as every tag push does, and is not denied.
     assert.equal(decisionOf('git push --follow-tags origin feature/x'), 'ask');
   });
+  it('reads heads/<name> as a branch and tags/<name> as a tag, as git does', () => {
+    for (const command of [
+      'git push origin HEAD:heads/main',
+      'git push origin heads/develop',
+      'git push origin HEAD:heads/release/3.x',
+      'git push origin :heads/main',
+      'git push origin --delete heads/main',
+      'git push origin :tags/v1.0.0',
+      'git push origin --delete tags/v1.0.0',
+      'git push origin --delete tags/stable',
+      'git push origin :refs/tags/stable',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    assert.equal(decisionOf('git push origin tags/v1.0.0'), 'ask');
+    assert.equal(decisionOf('git push origin v1.0.0:tags/v1.0.0'), 'ask');
+    assert.equal(decisionOf("git push origin 'tags/*:tags/*'"), 'ask');
+    assert.equal(decisionOf("git push origin 'heads/*:heads/*'"), 'deny');
+    assert.equal(decisionOf('git push origin HEAD:heads/work-202612031200'), 'allow');
+    assert.equal(decisionOf('git push origin --delete heads/work-202612031200'), 'allow');
+  });
+  it('takes only a whole version for a tag, so a work branch that starts with v and a digit is no tag', () => {
+    for (const command of [
+      'git push -u origin v3-pin-workflows-202612031541',
+      'git push origin v2-cleanup-202612031200',
+      'git push origin --delete v2-cleanup-202612031200',
+      'git push origin :v1.2-notes-202612031200',
+      'git push origin 1.2',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+    for (const command of [
+      'git push origin v1',
+      'git push origin v1.2',
+      'git push origin v1.2.3',
+      'git push origin v1.2.3-rc.1',
+      'git push origin v1.2.3+build.7',
+      'git push origin 1.2.3-rc.1+build.7',
+    ]) {
+      assert.equal(decisionOf(command), 'ask', command);
+    }
+    assert.equal(decisionOf('git push origin --delete v1.2'), 'deny');
+    assert.equal(decisionOf('git push origin :1.2.3-rc.1'), 'deny');
+    assert.equal(decisionOf('git tag -d v3-pin-workflows-202612031541'), 'allow');
+    assert.equal(decisionOf('git tag -d v1.2.3-rc.1'), 'deny');
+  });
+});
+
+describe('help', () => {
+  it('gives no verdict to a git command that only shows its help', () => {
+    for (const command of [
+      'git commit --help',
+      'git --help commit',
+      'git commit -h',
+      'git branch -h',
+      'git merge --help',
+      'git push --help',
+      'git commit -m x --help',
+      'git push origin main --help',
+    ]) {
+      assert.equal(decisionOf(command, 'main'), 'allow', command);
+    }
+  });
+  it('still judges a --help that is the value of an option, or that a reader takes as a path', () => {
+    assert.equal(decisionOf('git commit -m --help', 'main'), 'deny');
+    assert.equal(decisionOf('git merge -m --help feature/x', 'main'), 'deny');
+    assert.equal(decisionOf('git commit -- --help', 'main'), 'deny');
+    assert.equal(decisionOf('git commit', 'main'), 'deny');
+    // In git grep, -h is an option (no file names) when other arguments follow it.
+    assert.equal(decisionOf('git grep -h secret .env'), 'deny');
+    assert.equal(decisionOf('git log .env --help'), 'deny');
+  });
+  it('gives no verdict to a gh command that only shows its help', () => {
+    for (const command of [
+      'gh pr merge --help',
+      'gh pr edit --help',
+      'gh release create --help',
+      'gh pr merge 12 -h',
+      'gh repo delete --help',
+      'gh auth token --help',
+    ]) {
+      assert.equal(decisionOf(command), 'allow', command);
+    }
+  });
+  it('still judges a gh command where -h or --help is the value of an option', () => {
+    assert.equal(decisionOf('gh pr merge 12'), 'ask');
+    assert.equal(decisionOf('gh pr edit 12 --title x'), 'ask');
+    assert.equal(decisionOf('gh release create v1.0.0'), 'ask');
+    assert.equal(decisionOf('gh pr comment 12 -b --help'), 'ask');
+    // -h is --hostname in gh auth and --homepage in gh repo create and gh repo edit.
+    assert.equal(decisionOf('gh auth token -h github.com'), 'deny');
+    assert.equal(decisionOf('gh repo create x -h https://example.com'), 'ask');
+    assert.equal(decisionOf('gh repo edit -h --help'), 'ask');
+  });
 });
 
 describe('git commit', () => {

@@ -8,15 +8,17 @@ Hooks that Claude Code runs before every `Bash`, `PowerShell`, `Read` and `Grep`
 
 - A commit, merge, cherry-pick, revert or `git am` on `main`, `master`, `develop` or a `release/<major>.x` branch (`release/3.x`, the branch that patches an old major), in the repo where the command runs. `git merge --ff-only` and `--abort`, `--continue`, `--quit` or `--skip` stay allowed.
 - A `git pull` of another branch into one of those branches (`git pull origin other-branch`). `git pull`, `git pull --ff-only` and `git pull origin develop` on `develop` stay allowed.
-- A push to one of those branches, a push of `HEAD` or `@` from one of them, a wildcard refspec that matches one (`'refs/heads/*:refs/heads/*'`), and the refspec `:`, which pushes every branch that the remote also has.
+- A push to one of those branches, also written as git reads it (`refs/heads/main`, `heads/main`, `HEAD:heads/main`), a push of `HEAD` or `@` from one of them, a wildcard refspec that matches one (`'refs/heads/*:refs/heads/*'`), and the refspec `:`, which pushes every branch that the remote also has.
 - A force push in any form (`--force`, `--force-with-lease`, `-f`, `+ref`, `--mirror`), and `git push --all` or `--branches`.
 - `--no-verify` and its prefixes (`--no-veri`), `git commit -n`, `git -c core.hooksPath=…` or the same through `GIT_CONFIG_KEY_<n>` or `GIT_CONFIG_PARAMETERS`, and `git config` that sets or unsets `core.hooksPath`.
 - `git commit --amend`, and a commit message read from a secret file (`git commit -F .env`).
 - Deleting, moving or renaming a protected branch: `git push --delete`, `git push origin :main`, `git branch -d`, `-D`, `-f`, `-m` or `-M` on one, `git branch -c` or `-C` onto one, `git switch -C` or `git checkout -B` on one, and `git update-ref`.
-- Deleting or moving a release tag (`v1.2.3`, `v2`, `1.2.3`, `refs/tags/…`): `git push --delete`, `git push origin :v1.2.3`, `git push --prune` with a tag refspec, `git tag -d`, `git tag -f`, and `git update-ref` on a tag.
+- Deleting or moving a release tag: `git push --delete`, `git push origin :v1.2.3`, `git push origin :tags/v1.2.3`, `git push --prune` with a tag refspec, `git tag -d`, `git tag -f`, and `git update-ref` on a tag. A release tag is anything under `refs/tags/` or `tags/`, or a whole version: `v2`, `v1.2`, `v1.2.3`, `v1.2.3-rc.1+build.7`, and `1.2.3` with an optional pre-release and build. A pre-release or a build follows three numbers only, so a work branch such as `v3-pin-workflows-202612031541` is no tag.
 - `git credential fill`, and `get` of a credential helper (`git credential-manager get`, `git-credential-manager get`).
 
 The guard reads git options as git does: any unique prefix of a long option (`--amen`, `--mirr`), a group of short flags (`git tag -fam msg v1.0.0`), and the value that an option takes, which is not a ref or a flag (`git push -o ci.skip origin`, `git commit -m "-n"`).
+
+A command that only shows its help gets no verdict: `git commit --help`, `git --help commit`, `git branch -h` (a lone `-h`), and a `--help` flag later in the commands that git's option parser reads (`git push origin main --help`). The same applies to `gh` with `--help` or `-h` (`gh pr merge --help`). In `gh auth`, `gh config`, `gh repo create` and `gh repo edit`, `-h` is an option, so only `--help` counts. A `--help` counts only as the first argument or after a word that is not an option. After an option, it can be the value of that option, and the command runs (`git commit -m --help`, `gh pr comment 1 -b --help`). In `git log`, `git show`, `git diff` and the other commands that read files, only a `--help` right after the command counts.
 
 ### GitHub CLI
 
@@ -96,7 +98,7 @@ These names are not secrets:
 - `gh api` writes: POST, PUT, PATCH or DELETE, or fields without a method. A GraphQL mutation asks too, also from a file (`-F query=@q.graphql`), and so does a file the guard cannot read. A GraphQL query without a mutation does not ask. A POST to `repos/…/issues/<n>/sub_issues` does not ask: it links a sub-issue, as `create-backlog` does after the person approved the backlog.
 - Discarding work: `git reset --hard`, `git clean -f`, `git checkout -- …`, `git checkout <ref> <paths>`, `git checkout .`, `git checkout src/a.ts` (a name with an extension, `./x` or `x/`), `git checkout -f`, `git switch -f` or `--discard-changes`, `git restore` without `--staged`, `git stash drop` and `git stash clear`.
 - Recursive deletes, with or without force: `rm -r` or `rm -rf`, `Remove-Item -Recurse` in any prefix (`ri x -r`), `rmdir /s`, `del /s`, `find -delete` and `find -exec rm -r`.
-- Pushing a tag, because a `v*` tag is a release that publishes or deploys: `git push origin v4.0.0`, `v2`, `v2026.12.03`, `1.4.0`, `git push origin tag <name>`, `refs/tags/…`, `--tags` and `--follow-tags`.
+- Pushing a tag, because a `v*` tag is a release that publishes or deploys: `git push origin v4.0.0`, `v2`, `v2026.12.03`, `1.4.0`, `git push origin tag <name>`, `refs/tags/…`, `tags/…`, `--tags` and `--follow-tags`.
 - `git config --global` or `--system`, `gh auth switch`, `gh pr merge` and `gh release delete`.
 - `gh` commands that change what other people see:
   - `gh issue close`, `edit`, `comment`, `delete`, `transfer` or `lock`.
