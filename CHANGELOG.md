@@ -2,6 +2,22 @@
 
 Every released version, newest first. Each entry starts with what someone who installs these skills has to do, when there is something, then lists every change. Up to 3.3.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
+## [5.0.0](https://github.com/JorgeCostaMacia/agent-harness/compare/v4.1.0...v5.0.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* **git-workflow:** a repository that follows git-workflow releases with release-please. It adds release-please-config.json and .release-please-manifest.json, calls github-release-please of github-workflows v2.1.0 from its Release workflow on pushes to main, allows Actions to create pull requests, allows googleapis/release-please-action, and lets its tag ruleset allow creations. New work branches have no feature/ or bugfix/ prefix.
+
+### Added
+
+* **git-workflow:** release with release-please, and name work branches without a prefix ([#86](https://github.com/JorgeCostaMacia/agent-harness/issues/86)) ([9e53b21](https://github.com/JorgeCostaMacia/agent-harness/commit/9e53b21bd40a2f47569ba395595bc14b73851a5d))
+
+
+### Maintenance
+
+* follow Conventional Commits for the version bump, and squash with the pull request body ([#84](https://github.com/JorgeCostaMacia/agent-harness/issues/84)) ([f9fc598](https://github.com/JorgeCostaMacia/agent-harness/commit/f9fc598815b4f3b812e051af077e08a85e50c3e9))
+
 ## 4.1.0
 
 `agent-guards` asks before every tag push, because a `v*` tag is a release: in auto mode the push is blocked, and the agent gives you the command. It blocks a commit, a push or a deletion on a `release/<major>.x` branch, like on `main`, and deleting or moving any release tag, `v2` and `1.4.0` included. A repository that follows `git-workflow` adds its `release/<major>.x` branches to the ruleset of `main`.
