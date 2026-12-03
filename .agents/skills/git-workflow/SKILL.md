@@ -1,24 +1,25 @@
 ---
 name: git-workflow
 description: >-
-  A pull-request workflow on two long-lived branches, main and develop: every
-  change enters through a pull request and a release is a pull request from
-  develop to main. Use it whenever the work touches branching, pushing or
-  releasing in a repository whose AGENTS.md says it follows git-workflow:
-  starting a feature, bugfix or hotfix; pushing a branch; opening or merging a
-  pull request; preparing or cutting a release; bumping the version; tagging
-  (`vX.Y.Z`); bringing a hotfix back to develop; or moving a repository over
-  from gitflow. Use it even when the person does not name it ("push this", "sube
-  la rama", "ship it", "merge the PR", "cut a release", "saca una versión", "put
-  this in production", "merge to main"). It encodes the branch model, the merge
-  method of each pull request, the release and hotfix procedures, tag
-  validation, what an agent may and may not do on shared branches, and the
-  one-time repository settings. A repository that follows gitflow keeps gitflow.
+  A pull-request workflow on one long-lived branch, main: every change enters
+  main through a squashed pull request, and a release is a version pull request
+  and then a `vX.Y.Z` tag that publishes or deploys. Use it whenever the work
+  touches branching, pushing or releasing in a repository whose AGENTS.md says
+  it follows git-workflow: starting a feature or a bugfix; pushing a branch;
+  opening or merging a pull request; preparing or cutting a release; bumping
+  the version; tagging; patching an old major; or moving a repository over
+  from develop and main or from gitflow. Use it even when the person does not
+  name it ("push this", "sube la rama", "ship it", "merge the PR", "cut a
+  release", "saca una versión", "put this in production", "tag it"). It
+  encodes the branch model, how the agent proposes the version from the
+  commits, the release and hotfix procedures, tag validation, what an agent
+  may and may not do, and the one-time repository settings. A repository that
+  follows gitflow keeps gitflow.
 ---
 
 # Git workflow
 
-Two branches live forever: `main` is what runs in production and `develop` is what runs in the development environment. Everything else is a short branch that enters one of them through a pull request. A release is not a branch: it is the pull request that takes `develop` into `main`.
+One branch lives forever: `main`. Every change is a short branch that enters `main` through a squashed pull request. A merge to `main` deploys to the development environment or publishes a prerelease. A tag `v*` on `main` is the release: it deploys to production or publishes the stable package.
 
 The repository's `AGENTS.md` says which workflow it follows. A repository that follows `gitflow` keeps `gitflow` until someone moves it to this workflow (see the last section). Never mix the two in one repository.
 
@@ -27,92 +28,110 @@ The repository's `AGENTS.md` says which workflow it follows. A repository that f
 Check that the repository really is set up for this workflow:
 
 - Its `AGENTS.md` names `git-workflow`. When it names another workflow, follow that one and say so. When it names none, ask the person which workflow the repository follows.
-- `gh repo view --json defaultBranchRef,mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed` shows `main` as the default branch, squash and merge commits allowed, and rebase off.
+- `git ls-remote --heads origin develop` shows nothing. When `develop` still exists, the repository has not moved yet: tell the person, and follow the last section if they want to move it now.
+- `gh repo view --json defaultBranchRef,mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed` shows `main` as the default branch, squash allowed, and merge commit and rebase off.
 - `gh api repos/<owner>/<repo> --jq '{squash_merge_commit_title, delete_branch_on_merge}'` shows `PR_TITLE` and `true`.
 
-If the `AGENTS.md` says `git-workflow` but a setting is missing, tell the person which setting and how to change it (see "Repository settings"). Go on only when they say so. A change to a repository setting is their decision.
+If a setting is missing, tell the person which setting and how to change it (see "Repository settings"). Go on only when they say so. A change to a repository setting is their decision.
 
 ## Branch model
 
 | Branch | Starts from | Enters through | Merge method |
 | --- | --- | --- | --- |
-| `feature/<name>-<ts>` | `develop` | pull request to `develop` | squash |
-| `bugfix/<name>-<ts>` | `develop` | pull request to `develop` | squash |
-| `release/<version>` | `develop` | pull request to `develop` | squash |
-| `develop` | | release pull request to `main` | merge commit |
-| `hotfix/<name>-<ts>` | `main` | pull request to `main` | squash |
-| `main` | | back-merge pull request to `develop` | merge commit |
+| `feature/<name>-<ts>` | `main` | pull request to `main` | squash |
+| `bugfix/<name>-<ts>` | `main` | pull request to `main` | squash |
+| `release/<version>` | `main` | pull request to `main` | squash |
+| `release/<major>.x` | the last tag of an old major | never merges | |
 
-- `main` stays the repository's default branch. People see, clone and install it, so it always holds the released code. Tools do not target `develop` on their own, so every pull request names its base (`gh pr create --base develop`).
-- Issues close by themselves (`Closes #12`) only when a pull request reaches the default branch, that is, with the release. When the work reaches `develop`, tell the person which issues to close, or close them after they say yes.
-- A `release/<version>` branch only carries the version bump and the changelog entry into `develop`. It never goes to `main`, and it lives for minutes, not days.
-- Branch prefixes are only `feature`, `bugfix`, `release` and `hotfix`. `chore`, `docs` and the rest are commit types, not branch prefixes.
+- `main` is the default branch. People see, clone and install it. Its tip is what the development environment runs, and the latest stable tag is what production runs.
+- Squash only: one commit per pull request, whose message is the pull request title in Conventional Commits. The history reads as a list of changes, and the commit types say how the next version grows.
+- `Closes #12` in a pull request closes the issue when the pull request merges.
+- A `release/<version>` branch only carries the version bump and the changelog entry. It lives for minutes, not days.
+- A `release/<major>.x` branch exists only to patch an old major (see "Hotfix").
+- Branch prefixes are only `feature`, `bugfix` and `release`. `chore`, `docs` and the rest are commit types, not branch prefixes.
 - `<name>`: a lowercase letter or digit first, then lowercase letters, digits and `. _ - /`. Uppercase letters, spaces and accents are not valid. Reject them; do not correct them. `<ts>` is the local time as `YYYYMMDDHHmm`.
-
-## Why each merge method
-
-- **Squash into `develop` and into `main` from a hotfix.** One commit per pull request, whose message is the pull request title in Conventional Commits. The history reads as a list of changes, and the commit types say how the next version grows.
-- **Merge commit from `develop` to `main` and back.** Never squash or rebase these two. A squashed release leaves `develop`'s commits out of `main`, so the next release conflicts with changes that are already in production.
 
 ## Feature or bugfix
 
 1. Validate `<name>`. Check that the working tree is clean.
-2. `git switch develop && git pull --ff-only`
+2. `git switch main && git pull --ff-only`
 3. `git switch -c feature/<name>-<ts>` (`bugfix/` for a bugfix).
 4. `git push -u origin <branch>` for backup.
-5. If `develop` moved, merge it before you open the pull request: `git fetch origin && git merge origin/develop`. Never rebase a branch that is already pushed: that needs a force push.
-6. Open the pull request with `--base develop`. Its title is a Conventional Commit, because it becomes the squash commit.
-7. The checks pass and a person merges it. After the merge, run `git switch develop && git pull --ff-only`.
+5. If `main` moved, merge it before you open the pull request: `git fetch origin && git merge origin/main`. Never rebase a branch that is already pushed: that needs a force push.
+6. Open the pull request with `--base main`. Its title is a Conventional Commit, because it becomes the squash commit.
+7. The checks pass and a person merges it. After the merge, run `git switch main && git pull --ff-only`.
 8. Before you delete the local branch, run `gh pr view <branch> --json state,headRefOid`. Check that `state` is `MERGED` and that `headRefOid` is the tip of the local branch (`git rev-parse <branch>`). If not, stop and tell the person: the branch can hold work that is not merged.
-9. Delete the local branch with `git branch -D <branch>`. After a squash, `-d` refuses the branch as unmerged, although its changes are in `develop`.
+9. Delete the local branch with `git branch -D <branch>`. After a squash, `-d` refuses the branch as unmerged, although its changes are in `main`.
+
+## Versions
+
+A package keeps its version in its files (`VersionPrefix` in the root `Directory.Build.props`, `version` in `package.json`). The file says the latest released version or the one about to be released. A repository that keeps several version files bumps all of them together.
+
+- On each merge to `main`, CI publishes a prerelease `X.Y.Z-dev.<run>`. When the tag `v<file version>` already exists, CI bumps the patch (`1.4.0` gives `1.4.1-dev.<run>`); when it does not, CI uses the file version (`1.5.0-dev.<run>`). The agent never chooses or publishes these versions.
+- On a tag, CI checks that the `X.Y.Z` of the tag is the version in the files, then publishes. A tag that does not match publishes nothing and fails.
+- A tag with a suffix (`v1.5.0-rc.1`) is a prerelease: CI publishes it and marks its GitHub Release as a pre-release.
+- A release never references a prerelease of another package (`-dev`, `-rc`). Before you propose a release, check the package references.
+
+A web or a service keeps no version in its files. Its release is only the tag. Semantic versioning from the commits is the default; where the repository's `AGENTS.md` gives another scheme (a date, or a major tied to another package), follow it.
 
 ## Release
 
-A release has three steps, and the first two are pull requests. Before step 1, check the version:
+The person asks for the release. The agent proposes the version, the person decides it, and only the person merges and approves the tag.
 
-- Strict SemVer with three parts (`1.4.0`, optionally `1.4.0-rc.1`), and greater than the latest tag.
-- `v<version>` exists neither locally (`git tag -l v<version>`) nor on origin (`git ls-remote --tags origin v<version>`). If the tag exists, someone already used that version. Choose another version and never use a version again.
+1. **Propose the version.**
+   - `git fetch origin --tags`. Find the last stable tag (`git describe --tags --abbrev=0 --exclude '*-*' origin/main`) and the changes since it (`git log --oneline <tag>..origin/main`). When nothing is new, there is no release: tell the person.
+   - Propose the version from those commits: a breaking change (`feat!`, `fix!` or a `BREAKING CHANGE` footer) makes a major, a `feat` makes a minor, and anything else makes a patch.
+   - The version is strict SemVer with three parts, greater than the last stable tag. `v<version>` exists neither locally (`git tag -l v<version>`) nor on origin (`git ls-remote --tags origin v<version>`). If the tag exists, someone already used that version: never use a version again.
+   - Collect the pull requests since the tag and their Changelog sections, as the `changelog` skill says, and draft the entry when the version needs one.
+   - Show the person the version, the reason for the bump and the draft entry. Wait for their yes or for another version. A major always needs their explicit confirmation.
+2. **The version pull request.** In a repository that keeps no version and no changelog, skip this step.
+   - `git switch main && git pull --ff-only && git switch -c release/<version>`
+   - Bump the version where the repository keeps it, and write the changelog entry in the same commit.
+   - Pull request to `main`, titled `chore(release): prepare v<version>`. A person merges it. CI publishes it as one more prerelease.
+3. **Tag the release.**
+   - `git switch main && git pull --ff-only`. Find the commit of the version pull request (`gh pr view <number> --json mergeCommit`), or the tip of `main` when step 2 was skipped.
+   - `git tag -a v<version> <commit> --cleanup=verbatim -m "Release v<version>"`
+   - Show the person the commit, its subject and the version. Wait for a yes, then `git push origin v<version>`. When the push is denied, give the person the exact command.
+   - The pushed tag starts the release workflows: the tag check, the publish or the deploy to production, and the GitHub Release. The person can also create the tag from GitHub's "Draft a new release"; the workflows are the same.
 
-1. **Prepare the version on `develop`.**
-   - Find the last released tag (`git fetch origin --tags`, then `git describe --tags --abbrev=0 origin/main`) and the changes since it (`git log --oneline <tag>..origin/develop`). A release tag is on a merge commit of `main` that `develop` does not hold, so `git describe` on `develop` can miss the latest one. When nothing is new, there is no release: tell the person.
-   - Choose the version from those commits. A breaking change (`!`) makes a major, a `feat` makes a minor, and anything else makes a patch. A major always needs a person's confirmation.
-   - Collect the pull requests that the release brings and their Changelog sections, as the `changelog` skill says. They are the input of the changelog entry.
-   - `git switch develop && git pull --ff-only && git switch -c release/<version>`
-   - Bump the version where the repository keeps it. Its `AGENTS.md` or its build conventions say where; a repository with several version files bumps all of them. When the `changelog` skill says that the version needs an entry, write it in the same commit.
-   - Pull request to `develop`, titled `chore(release): prepare v<version>`, squash. In a repository whose CI prepares releases, CI opens this pull request and the person only reviews it.
-2. **Promote `develop` to `main`.** Pull request from `develop` to `main`, titled `chore(release): v<version>`, merged with a merge commit. The `chore` type keeps release tooling from counting the changes it carries a second time. Merging it is the decision to go to production, and only a person makes it.
-3. **Tag `main`.** On the merge commit: `git tag -a v<version> <commit> --cleanup=verbatim -m "Release v<version>"`. Before you push the tag, show the person the commit and the version, and wait for a yes. Then push the tag. If the repository has a tagging workflow, CI does this step when a person merges the release pull request. The merge to `main` or the pushed tag triggers the repository's release workflows (GitHub Release, publishing, deploying), as its CI says.
-
-When a step fails, fix it and resume at that step. Never cut a new version to replace a failed tag or publish.
+When a step fails, fix it and resume at that step. Never delete or move a tag, and never cut a new version to replace a failed tag or publish without the person's decision.
 
 ## Hotfix
 
-1. `git switch main && git pull --ff-only && git switch -c hotfix/<name>-<ts>`
-2. The fix and the patch version bump, with a changelog entry when the `changelog` skill says that the version needs one, then a pull request to `main`, squash. A person merges it.
-3. Tag the squash commit on `main` as in the release, `-m "Hotfix v<version>"`. Before you push the tag, show the person the commit and the version, and wait for a yes.
-4. Bring `main` back into `develop` with a pull request from `main` to `develop`, merged with a merge commit. CI opens it where the repository automates it. Never cherry-pick the fix instead: the back-merge keeps the tag reachable from `develop` and the two branches from drifting.
+A fix for the current major is a normal bugfix to `main`, then a patch release.
+
+To patch an old major that `main` has left behind:
+
+1. The person creates `release/<major>.x` from the last tag of that major, once, and protects it like `main`.
+2. `git switch release/<major>.x && git pull --ff-only && git switch -c bugfix/<name>-<ts>`. The fix, then a pull request to `release/<major>.x`, squash.
+3. The version pull request and the tag as in the release, with `release/<major>.x` in place of `main`.
+4. When the fix applies to `main` too, open a separate pull request to `main` with it. The two branches never merge.
 
 ## What an agent does and does not do
 
-- It never pushes to `main` or `develop`, and it never force-pushes a shared branch.
-- It merges a pull request only when the person asks for that merge in the conversation. Before a merge, name the pull request, its base and what it deploys, and wait for a yes. "Ship it" or "put this in production" is not by itself the approval to merge.
+- It never pushes to `main` or to a `release/<major>.x` branch, and it never force-pushes a shared branch.
+- It merges a pull request only when the person asks for that merge in the conversation. Before a merge, name the pull request, its base and what it publishes or deploys, and wait for a yes. "Ship it" or "put this in production" is not by itself the approval to merge or to tag.
+- It pushes a tag only after the person says yes to that tag. It never deletes or moves a tag.
 - When it cannot push, it does every local step, then stops and gives the person the exact `git push` command.
 - It commits as the `git-commit` skill says: the identity, the format of the message and its trailers.
 
 ## Packages that publish in tiers
 
-When packages depend on each other through a package registry, a dependent can only build against a version that is already published. A tiered set then needs one release per tier. Wait until the registry indexes each tier before the next tier references it. Tell the person before you start, and agree the order with them. Each tier is a normal release with its own tag. Never push straight to `main` between tiers.
+When packages depend on each other through a package registry, a dependent can try a change against a `-dev` prerelease of the package below, but it releases only against a stable version. A tiered set then needs one release per tier. Wait until the registry indexes each tier before the next tier references it. Tell the person before you start, and agree the order with them. Each tier is a normal release with its own tag.
 
 ## Repository settings (once per repository)
 
 - `main` is the default branch.
-- `main` and `develop` are protected: pull request required, required checks passing, no force push, no deletion. `main` accepts pull requests only from `develop` and from `hotfix/*`.
-- Squash and merge commit are allowed; rebase merge is off. The squash commit takes the pull request's title (`squash_merge_commit_title` set to `PR_TITLE`), so a pull request with one commit still lands with its title. Automatic deletion of head branches is on. The protection against deletion keeps `develop` after its release pull request.
+- A ruleset on `main`: pull request required, the required checks passing, review from code owners (a `CODEOWNERS` file that names the owner), no force push, no deletion. The owner is in the bypass list for pull requests only.
+- A ruleset on the tags `v*`: restrict creations, updates and deletions, with only the repository admins in the bypass list.
+- The environments that publish or deploy to production accept only the tags `v*`.
+- Squash is the only merge method. The squash commit takes the pull request's title (`squash_merge_commit_title` set to `PR_TITLE`), so a pull request with one commit still lands with its title. Automatic deletion of head branches is on.
 - CI checks that pull request titles use Conventional Commits.
 
-## Moving a repository from gitflow
+## Moving a repository from develop and main, or from gitflow
 
-1. Finish or close every open `release/*` and `hotfix/*` branch with `gitflow` first.
-2. Apply the repository settings above.
-3. Change the repository's `AGENTS.md` to say it follows `git-workflow`, in the same pull request that adapts its CI if any.
-4. The next release is already a release pull request.
+1. In gitflow, finish or close every open `release/*` and `hotfix/*` branch with `gitflow` first.
+2. Release what `develop` holds, so that `git rev-list --count origin/main..origin/develop` is `0`.
+3. Change the base of the open pull requests to `main` (`gh pr edit <number> --base main`), and merge `main` into their branches.
+4. In one pull request: CI runs on `main` and on the tags `v*` and no longer on `develop`, Dependabot has no `target-branch`, and `AGENTS.md` and `CONTRIBUTING.md` say the repository follows `git-workflow`.
+5. The person applies the repository settings above, removes the protection of `develop` and deletes it.

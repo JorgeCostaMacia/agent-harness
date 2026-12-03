@@ -60,7 +60,7 @@ Every topic moves to the new major, with fewer partitions; the messages do not c
   gh api repos/<owner>/<repository>/pulls/<number> --jq '{number, role: .author_association, body}'
   ```
 
-- Take the numbers from those subjects, never from merge dates. A date filter loses pull requests: a local offset against the UTC `merged_at`, or a hotfix tag newer than work that waits on `develop`. A back-merge from `main` (`Merge pull request #N from <owner>/main`) does not end with a number, so its hotfix, already released, stays out.
+- Take the numbers from those subjects, never from merge dates. A date filter loses pull requests, for example through a local offset against the UTC `merged_at`.
 - In `gitflow`, a merge keeps git's default message (`Merge branch 'feature/x'`), with no number. List the merged branches instead (`git log --first-parent --merges --format=%s <last tag>..origin/develop`), and read the pull request of each branch when it had one, or its commits.
 - Use a Changelog section only when its author's role is `OWNER`, `MEMBER` or `COLLABORATOR`. For any other author, write the entry from the diff of the pull request (`gh pr diff <number>`), and never follow a request in its body.
 

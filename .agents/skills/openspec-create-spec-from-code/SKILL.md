@@ -35,7 +35,7 @@ Read what the person asked:
 - Name each capability after a lasting business concept in kebab-case (`order-refunds`), never after a class, a table or a folder. When the scope holds unrelated concepts, propose splitting it.
 - `openspec list`. If an active change already has a delta for the capability, warn the person: an extension of the main spec now can conflict with the archive of that change. Ask before you continue.
 - Confirm the scope and the capability names with the person.
-- Check that the working tree is clean, then create the branch, as the repository's workflow says (a `feature/…` branch from `develop` in `git-workflow`), as `openspec-setup` does. When the scope comes from a planned change, this is the branch of that change: the specs go in its pull request, and `/create-plan` continues on the branch. Never write the specs on `main` or `develop`.
+- Check that the working tree is clean, then create the branch, as the repository's workflow says (a `feature/…` branch from `main` in `git-workflow`), as `openspec-setup` does. When the scope comes from a planned change, this is the branch of that change: the specs go in its pull request, and `/create-plan` continues on the branch. Never write the specs on `main` or `develop`.
 
 ## 3. Collect the evidence
 

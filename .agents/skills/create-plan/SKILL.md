@@ -24,7 +24,7 @@ A plan says what will change and in which phases, and a person approves it befor
 
 ## 2. The branch
 
-The last commit of phase 1 holds the plan. Before you write anything, create the branch of phase 1 as the repository's workflow says (a `feature/…` branch from `develop` in `git-workflow`). When `openspec-create-spec-from-code` already created the branch for this change, continue on it. `implement-plan-phase` continues on this branch.
+The last commit of phase 1 holds the plan. Before you write anything, create the branch of phase 1 as the repository's workflow says (a `feature/…` branch from `main` in `git-workflow`). When `openspec-create-spec-from-code` already created the branch for this change, continue on it. `implement-plan-phase` continues on this branch.
 
 ## 3. Where the plan lives
 
