@@ -2,6 +2,19 @@
 
 Every released version, newest first. Each entry starts with what someone who installs these skills has to do, when there is something, then lists every change. Up to 3.3.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
+## [5.0.2](https://github.com/JorgeCostaMacia/agent-harness/compare/v5.0.1...v5.0.2) (2026-12-03)
+
+
+### Fixed
+
+* **agent-guards:** read heads/ and tags/ refs, take only whole versions as tags, and let help through ([#91](https://github.com/JorgeCostaMacia/agent-harness/issues/91)) ([2a6b7a1](https://github.com/JorgeCostaMacia/agent-harness/commit/2a6b7a1347c846b4d91d97bf0599d263e3772aa6))
+* **git-workflow:** propose a release for every commit type, and align the changelog, the hotfix and the docs ([#92](https://github.com/JorgeCostaMacia/agent-harness/issues/92)) ([3340790](https://github.com/JorgeCostaMacia/agent-harness/commit/3340790c66e5fd73a6c4156fad6e390d52357b0a))
+
+
+### Maintenance
+
+* pin github-workflows to v3 ([9e698f8](https://github.com/JorgeCostaMacia/agent-harness/commit/9e698f8a3e23bc50aef45ca8c02a85cdc5bb4bb6))
+
 ## [5.0.1](https://github.com/JorgeCostaMacia/agent-harness/compare/v5.0.0...v5.0.1) (2026-12-03)
 
 
