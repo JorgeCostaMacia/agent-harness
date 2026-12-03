@@ -19,4 +19,4 @@ concurrency:
 
 jobs:
   release-please:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release-please.yml@v2
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release-please.yml@v3
