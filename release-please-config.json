@@ -29,31 +29,38 @@
         },
         {
           "type": "build",
-          "section": "Maintenance"
+          "section": "Maintenance",
+          "hidden": true
         },
         {
           "type": "ci",
-          "section": "Maintenance"
+          "section": "Maintenance",
+          "hidden": true
         },
         {
           "type": "docs",
-          "section": "Maintenance"
+          "section": "Maintenance",
+          "hidden": true
         },
         {
           "type": "test",
-          "section": "Maintenance"
+          "section": "Maintenance",
+          "hidden": true
         },
         {
           "type": "refactor",
-          "section": "Maintenance"
+          "section": "Maintenance",
+          "hidden": true
         },
         {
           "type": "style",
-          "section": "Maintenance"
+          "section": "Maintenance",
+          "hidden": true
         },
         {
           "type": "chore",
-          "section": "Maintenance"
+          "section": "Maintenance",
+          "hidden": true
         }
       ]
     }

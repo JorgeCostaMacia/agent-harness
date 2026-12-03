@@ -10,7 +10,7 @@ type(scope)!: summary
 - `scope` names the area touched (`api`, `orders`, `ci`…). When the repository limits the scopes, use one of them.
 - `!` marks a breaking change. The body then ends with a `BREAKING CHANGE:` footer that says what a consumer has to do.
 
-The type also sets how the next version grows, as release-please reads it: a breaking change is a major, a `feat` a minor, and any other type a patch. Every type has a group in the changelog, so a merge of any type asks for a release. CI can check the format of pull request titles.
+The type also sets how the next version grows, as release-please reads it: a breaking change is a major, a `feat` a minor, and a `fix`, `perf` or `revert` a patch. The other types make no release and no changelog line. CI can check the format of pull request titles.
 
 ## Types
 
@@ -23,9 +23,9 @@ Choose the most precise type. Use `perf` and not `refactor` for speed, `ci` and 
 | `perf` | Faster or lighter, same behavior. |
 | `refactor` | Code reorganized, same behavior. |
 | `test` | Tests added or corrected, no production change. |
-| `docs` | Documentation only. |
+| `docs` | Documentation that people read. A text that an agent reads or runs (a skill, a rule, a hook, a prompt) is a `feat` or a `fix`. |
 | `style` | Formatting only (whitespace, ordering); not visual design. |
-| `build` | Build system, packaging or dependencies. |
+| `build` | Build system, packaging or build tools. A dependency update that reaches consumers is a `fix(deps)`. |
 | `ci` | Pipeline configuration and scripts. |
 | `chore` | Anything else that touches neither production code nor tests. |
 | `revert` | Undoes an earlier commit. |
@@ -47,7 +47,7 @@ feat(orders): accept partial refunds
 fix(bus): skip a message whose version is not newer than the stored one
 perf(reports): stream the export instead of loading it in memory
 ci: run the tests on pull requests to main
-build: bump the HTTP client to 9.0.4
+fix(deps): bump the HTTP client to 9.0.4
 feat(api)!: remove the v1 orders endpoint
 ```
 
