@@ -2,6 +2,13 @@
 
 Every released version, newest first. Each entry starts with what someone who installs these skills has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed. Up to 3.3.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
+## [5.1.1](https://github.com/JorgeCostaMacia/agent-harness/compare/v5.1.0...v5.1.1) (2026-12-03)
+
+
+### Fixed
+
+* **agent-guards:** catch secret reads through a redirect, ANSI-C quoting, one-line functions, brace refs and more wrappers ([#97](https://github.com/JorgeCostaMacia/agent-harness/issues/97)) ([ebf2ceb](https://github.com/JorgeCostaMacia/agent-harness/commit/ebf2ceb67b9b96e319c3ef27e6d6ec91f04d83dc))
+
 ## [5.1.0](https://github.com/JorgeCostaMacia/agent-harness/compare/v5.0.2...v5.1.0) (2026-12-03)
 
 
