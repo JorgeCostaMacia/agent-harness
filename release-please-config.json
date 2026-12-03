@@ -59,8 +59,7 @@
           "type": "chore",
           "section": "Maintenance"
         }
-      ],
-      "release-as": "4.2.0"
+      ]
     }
   }
 }

@@ -7,7 +7,7 @@ name: Release
 
 on:
   push:
-    branches: [main, 'release/*.x', release-please-202612031420]
+    branches: [main, 'release/*.x']
 
 permissions:
   contents: write
@@ -19,4 +19,4 @@ concurrency:
 
 jobs:
   release-please:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release-please.yml@github-release-please-202612031413
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release-please.yml@v2
