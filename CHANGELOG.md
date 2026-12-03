@@ -2,6 +2,32 @@
 
 Every released version, newest first. Each entry starts with what someone who installs these skills has to do, when there is something, then lists every change. Up to 3.3.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
+## 4.1.0
+
+`agent-guards` asks before every tag push, because a `v*` tag is a release: in auto mode the push is blocked, and the agent gives you the command. It blocks a commit, a push or a deletion on a `release/<major>.x` branch, like on `main`, and deleting or moving any release tag, `v2` and `1.4.0` included. A repository that follows `git-workflow` adds its `release/<major>.x` branches to the ruleset of `main`.
+
+### Added
+
+- `agent-guards` protects `release/<major>.x` like `main`: no commit, push, pull of another branch, reset or deletion. (#81)
+
+### Changed
+
+- `agent-guards` asks before `git push` of a tag: a `v` tag, a version, `refs/tags/…`, `git push origin tag <name>`, `--tags` and `--follow-tags`. (#80, #81, #82)
+- `git-workflow`: `-dev` prereleases go to npm under the dist-tag `dev`; the person decides each merge; a web or a service opens the version pull request with only its changelog entry; an old major's patch goes to npm under its own dist-tag, and its entry also reaches `main`; `release/<major>.x` is in the ruleset of `main` and in CI. (#80, #81, #82)
+- `implement-plan-phase` and the spec-plan schema: the pull request of the last phase says `Closes #<story>`. (#81)
+- `changelog` groups cover `perf`, `style`, `chore` and `revert`. `gitflow` writes an entry for every version. (#81)
+
+### Fixed
+
+- `agent-guards`: `git checkout release/3.x` was read as a file checkout; a wildcard refspec did not protect `release/<major>.x`; the refspec `:`, `--prune` with a tag refspec, `git update-ref` on a tag, `-Cmain` and `gh api -X PATCH` on a protected branch or a tag got through. (#82)
+- `agent-guards`: the `--delete-branch` and `--all` messages no longer say that every repository has `develop`. (#80)
+
+### Maintenance
+
+- The Release workflow fails when the tag is not the `version` of every plugin. (#81)
+- CI runs on `release/<major>.x` too. `CODEOWNERS` names the owner. (#80, #82)
+- Docs: `docs/releases.md`, `CONTRIBUTING.md`, the README, `plugins.md` and `openspec-create-spec-from-code` follow the main-only model. (#81, #82)
+
 ## 4.0.0
 
 `git-workflow` now works on one long-lived branch, `main`, with release tags. A repository that follows it removes `develop` first, as the last section of the skill says: release what `develop` holds, move CI and Dependabot to `main`, pin github-workflows `@v2`, apply the rulesets, and delete `develop`. While `develop` exists, the skill stops and says so. `changelog` now gives every version an entry: from the next release, write one even when there is nothing to act on.
