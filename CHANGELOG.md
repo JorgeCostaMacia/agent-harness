@@ -2,6 +2,14 @@
 
 Every released version, newest first. Each entry starts with what someone who installs these skills has to do, when there is something, then lists every change. Up to 3.3.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
+## [4.2.0](https://github.com/JorgeCostaMacia/agent-harness/compare/v4.1.0...v4.2.0) (2026-12-03)
+
+
+### Maintenance
+
+* follow Conventional Commits for the version bump, and squash with the pull request body ([#84](https://github.com/JorgeCostaMacia/agent-harness/issues/84)) ([f9fc598](https://github.com/JorgeCostaMacia/agent-harness/commit/f9fc598815b4f3b812e051af077e08a85e50c3e9))
+* release with release-please instead of a hand-pushed tag ([f9c3329](https://github.com/JorgeCostaMacia/agent-harness/commit/f9c33296fc5d207844e7917b72f48d457fd3fd34))
+
 ## 4.1.0
 
 `agent-guards` asks before every tag push, because a `v*` tag is a release: in auto mode the push is blocked, and the agent gives you the command. It blocks a commit, a push or a deletion on a `release/<major>.x` branch, like on `main`, and deleting or moving any release tag, `v2` and `1.4.0` included. A repository that follows `git-workflow` adds its `release/<major>.x` branches to the ruleset of `main`.
