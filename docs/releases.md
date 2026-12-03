@@ -5,7 +5,7 @@ All plugins share one version, the release's. Every plugin entry in `.claude-plu
 ## Rules
 
 - A release sets the `version` of **every** plugin in `.claude-plugin/marketplace.json` to the release version, changed or not. Never bump one plugin on its own.
-- The bump happens on the `release/<version>` branch, in one commit:
+- The bump happens on the `release/<version>` branch from `main`, in one commit:
 
   ```bash
   node -e "const f='.claude-plugin/marketplace.json';const d=JSON.parse(require('fs').readFileSync(f,'utf8'));d.plugins.forEach(p=>p.version='<version>');require('fs').writeFileSync(f,JSON.stringify(d,null,2)+'\n')"
@@ -13,7 +13,7 @@ All plugins share one version, the release's. Every plugin entry in `.claude-plu
 
 - A new plugin added between releases carries the current version until the next release bumps it with the rest.
 - `CHANGELOG.md` has an entry for every version: what someone who installs the plugins has to do, then every change (see the `changelog` skill). The pushed tag `v<version>` creates the GitHub Release with that entry as its notes.
-- Claude Code installs the marketplace from `main`. Nothing merged into `develop` reaches anyone before the release.
+- Claude Code installs the marketplace from `main`, and updates an installed plugin only when its `version` changes. So a merge to `main` reaches a new install at once, under the current version, and an existing install only with the next release.
 
 ## Why
 

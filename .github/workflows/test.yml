@@ -1,16 +1,15 @@
-# Test: run the tests of the code that the plugins ship (the hook scripts) on every pull request to develop and main,
-# and on every push to develop, on Linux and Windows with the Node versions people use. macOS is left out: its hosted
+# Test: run the tests of the code that the plugins ship (the hook scripts) on every pull request to main,
+# and on every push to main, on Linux and Windows with the Node versions people use. macOS is left out: its hosted
 # runners are scarce, and a queued job blocked releases.
 name: Test
 
 on:
   pull_request:
     branches:
-      - develop
       - main
   push:
     branches:
-      - develop
+      - main
 
 permissions:
   contents: read

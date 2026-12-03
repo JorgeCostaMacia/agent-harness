@@ -143,4 +143,4 @@ Node.js on the `PATH`. The script has no dependencies.
 node --test "hooks/*/hooks/*.test.mjs"
 ```
 
-A new rule comes with the cases that prove it blocks what it should and lets through what it should not touch. The `Test` workflow runs them on each pull request to `develop` and `main` and on each push to `develop`.
+A new rule comes with the cases that prove it blocks what it should and lets through what it should not touch. The `Test` workflow runs them on each pull request to `main` and on each push to `main`.
