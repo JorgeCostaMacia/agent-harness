@@ -2,6 +2,14 @@
 
 Every released version, newest first. Each entry starts with what someone who installs these skills has to do, when there is something, then lists every change. Up to 3.3.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
+## 4.0.0
+
+`git-workflow` now works on one long-lived branch, `main`, with release tags. A repository that follows it removes `develop` first, as the last section of the skill says: release what `develop` holds, move CI and Dependabot to `main`, pin github-workflows `@v2`, apply the rulesets, and delete `develop`. While `develop` exists, the skill stops and says so. `changelog` now gives every version an entry: from the next release, write one even when there is nothing to act on.
+
+### Changed
+
+- `git-workflow` moves to one branch, `main`: feature and bugfix branches from `main`, squashed; `-dev` prereleases from CI; the agent proposes the version from the commits and the person confirms it; a hotfix is a bugfix to `main`, and `release/<major>.x` patches an old major. `changelog` gives every version an entry that starts with what to do and lists every pull request. (#78)
+
 ## 3.3.1
 
 `agent-guards` blocks `npm` and `yarn` installs also in a package folder below a pnpm workspace root. It also blocks the release-age settings as `npm_config_` or `pnpm_config_` environment variables of a `pnpm` run, and `pnpm config set` or `delete` of `minimum-release-age` and `minimum-release-age-exclude`: change the wait only in `pnpm-workspace.yaml`.
