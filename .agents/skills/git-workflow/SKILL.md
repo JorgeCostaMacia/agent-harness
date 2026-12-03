@@ -67,7 +67,7 @@ If a setting is missing, tell the person which setting and how to change it (see
 
 A package keeps its version in its files (`VersionPrefix` in the root `Directory.Build.props`, `version` in `package.json`). The file says the latest released version or the one about to be released. A repository that keeps several version files bumps all of them together.
 
-- On each merge to `main`, CI publishes a prerelease `X.Y.Z-dev.<run>`. When the tag `v<file version>` already exists, CI bumps the patch (`1.4.0` gives `1.4.1-dev.<run>`); when it does not, CI uses the file version (`1.5.0-dev.<run>`). The agent never chooses or publishes these versions.
+- On each merge to `main`, CI publishes a prerelease `X.Y.Z-dev.<run>`, on npm with the dist-tag `dev` so that `latest` stays the stable version. When the tag `v<file version>` already exists, CI bumps the patch (`1.4.0` gives `1.4.1-dev.<run>`); when it does not, CI uses the file version (`1.5.0-dev.<run>`). The agent never chooses or publishes these versions.
 - On a tag, CI checks that the `X.Y.Z` of the tag is the version in the files, then publishes. A tag that does not match publishes nothing and fails.
 - A tag with a suffix (`v1.5.0-rc.1`) is a prerelease: CI publishes it and marks its GitHub Release as a pre-release.
 - A release never references a prerelease of another package (`-dev`, `-rc`). Before you propose a release, check the package references.
@@ -79,7 +79,7 @@ A web or a service keeps no version in its files. Its release is only the tag. S
 The person asks for the release. The agent proposes the version, the person decides it, and only the person merges and approves the tag.
 
 1. **Propose the version.**
-   - `git fetch origin --tags`. Find the last stable tag (`git describe --tags --abbrev=0 --exclude '*-*' origin/main`) and the changes since it (`git log --oneline <tag>..origin/main`). When nothing is new, there is no release: tell the person.
+   - `git fetch origin --tags`. Find the last stable tag (`git describe --tags --abbrev=0 --exclude '*-*' origin/main`) and the changes since it (`git log --oneline <tag>..origin/main`). When nothing is new, there is no release: tell the person. The person sees the same list on GitHub, in the comparison `<tag>...main` or in "Generate release notes".
    - Propose the version from those commits: a breaking change (`feat!`, `fix!` or a `BREAKING CHANGE` footer) makes a major, a `feat` makes a minor, and anything else makes a patch.
    - The version is strict SemVer with three parts, greater than the last stable tag. `v<version>` exists neither locally (`git tag -l v<version>`) nor on origin (`git ls-remote --tags origin v<version>`). If the tag exists, someone already used that version: never use a version again.
    - Collect the pull requests since the tag and their Changelog sections, as the `changelog` skill says, and draft the entry.
@@ -91,7 +91,7 @@ The person asks for the release. The agent proposes the version, the person deci
 3. **Tag the release.**
    - `git switch main && git pull --ff-only`. Find the commit of the version pull request (`gh pr view <number> --json mergeCommit`), or the tip of `main` when step 2 was skipped.
    - `git tag -a v<version> <commit> --cleanup=verbatim -m "Release v<version>"`
-   - Show the person the commit, its subject and the version. Wait for a yes, then `git push origin v<version>`. When the push is denied, give the person the exact command.
+   - Show the person the commit, its subject and the version. Wait for a yes, then `git push origin v<version>`. agent-guards asks before every tag push. When the push is denied, give the person the exact command.
    - The pushed tag starts the release workflows: the tag check, the publish or the deploy to production, and the GitHub Release. The person can also create the tag from GitHub's "Draft a new release"; the workflows are the same.
 
 When a step fails, fix it and resume at that step. Never delete or move a tag, and never cut a new version to replace a failed tag or publish without the person's decision.
