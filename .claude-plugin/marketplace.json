@@ -8,7 +8,7 @@
     {
       "name": "git",
       "source": "./.agents/skills",
-      "description": "Branches, commits, pull requests and releases: a pull-request workflow on main with release tags (git-workflow), GitFlow, Conventional Commits with the agent co-author, pull request bodies built from a template, and the changelog of every version, with what a consumer has to do first.",
+      "description": "Branches, commits, pull requests and releases: a pull-request workflow on main released with release-please (git-workflow), GitFlow, Conventional Commits with the agent co-author, pull request bodies built from a template, and the changelog of every version, with what a consumer has to do first.",
       "version": "4.1.0",
       "author": {
         "name": "Jorge Costa Maciá",

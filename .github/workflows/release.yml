@@ -1,39 +1,22 @@
-# Release: when a vX.Y.Z tag is pushed after a release, check that it is the version of every plugin, then create the
-# matching GitHub Release through the shared github-release, its notes the tag's section of CHANGELOG.md. Nothing is attached: the marketplace
-# installs the skills from the repository itself, by git.
+# Release: on each push to main, release-please keeps the release pull request up to date: the version of every plugin
+# in marketplace.json and the CHANGELOG.md entry, from the Conventional Commits since the last release. When the owner
+# merges it, the run creates the tag vX.Y.Z and its GitHub Release. Nothing is published: the marketplace installs
+# the skills from the repository itself, by git. release-please-config.json and .release-please-manifest.json are
+# its configuration.
 name: Release
 
 on:
   push:
-    tags:
-      - 'v*.*.*'
+    branches: [main, 'release/*.x']
 
 permissions:
-  contents: write # required to create the GitHub Release
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: release-${{ github.ref }}
 
 jobs:
-  version:
-    name: Version
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Check that the tag is the version of every plugin
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          versions=$(jq -r '.plugins[].version' .claude-plugin/marketplace.json | sort -u)
-          if [[ "$versions" == "${TAG#v}" ]]; then
-            echo "Every plugin is at ${TAG#v}."
-          else
-            echo "::error::The tag $TAG is not the version of every plugin in marketplace.json: $(echo $versions)"
-            exit 1
-          fi
-
-  release:
-    needs: version
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release.yml@v2
+  release-please:
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release-please.yml@v2

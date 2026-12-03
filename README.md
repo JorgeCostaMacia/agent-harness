@@ -14,7 +14,7 @@ The skills for how code is written (the plugins `principles`, `dotnet`, `bus` an
 
 | Plugin | What it holds |
 | --- | --- |
-| `git` | Branches, commits, pull requests and releases: a pull-request workflow on main with release tags (git-workflow), GitFlow, Conventional Commits with the agent co-author, pull request bodies built from a template, and the changelog of every version, with what a consumer has to do first. |
+| `git` | Branches, commits, pull requests and releases: a pull-request workflow on main released with release-please (git-workflow), GitFlow, Conventional Commits with the agent co-author, pull request bodies built from a template, and the changelog of every version, with what a consumer has to do first. |
 | `planning` | From idea to code: a user-story backlog in GitHub issues, plans and phase-by-phase implementation with or without OpenSpec, OpenSpec setup and specs from existing code, and turning corrections into rules that fail fast. |
 | `writing` | How every text in a repository is written: simplified technical English for the prose, and how Markdown is formatted. |
 | `agent-guards` | PreToolUse hooks on Bash, PowerShell, Read and Grep that stop an agent before it breaks the repo rules or leaks data. They block commits, merges, pulls and pushes that change main, develop or a release/<major>.x branch, force pushes, --no-verify, amends, and deleting or moving a release tag. They block one-off package downloads, publishing by hand, reading secrets, printing tokens and running a download. Tag pushes, merges, uploads, GitHub writes, discarding work and recursive deletes ask first. In modes that never ask, those are blocked too. |
@@ -24,11 +24,11 @@ The skills for how code is written (the plugins `principles`, `dotnet`, `bus` an
 
 | Skill | Use it when |
 | --- | --- |
-| [git-workflow](.agents/skills/git-workflow/SKILL.md) | You work in a repository on main with pull requests and release tags, and you branch, merge, release or tag. |
+| [git-workflow](.agents/skills/git-workflow/SKILL.md) | You work in a repository on main with pull requests and release-please, and you branch, merge or release. |
 | [gitflow](.agents/skills/gitflow/SKILL.md) | You work in a repository that follows GitFlow, and you start or finish a feature, a release or a hotfix. |
 | [git-commit](.agents/skills/git-commit/SKILL.md) | You want to commit your changes with a Conventional Commit message. |
 | [create-pull-request](.agents/skills/create-pull-request/SKILL.md) | You open or update a pull request, and want a body with the why, the changes, the evidence and the rollback. |
-| [changelog](.agents/skills/changelog/SKILL.md) | You prepare a release and write its changelog entry, or review one. |
+| [changelog](.agents/skills/changelog/SKILL.md) | You review the changelog entry of a release, or write one by hand. |
 
 ### Skills in `planning`
 

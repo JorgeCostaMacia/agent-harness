@@ -26,7 +26,7 @@ One run implements one phase. Start the next phase only when the person asks for
 ## 2. The branch
 
 - **Phase 1:** continue on the branch where `create-plan` wrote the plan. The plan goes in the last commit of this phase.
-- **Later phases:** if the pull request of the previous phase is not merged yet, stop and tell the person. Otherwise, create a new branch from the base branch, as the workflow in the repository's `AGENTS.md` says (a `feature/…` branch from `main` in `git-workflow`).
+- **Later phases:** if the pull request of the previous phase is not merged yet, stop and tell the person. Otherwise, create a new branch from the base branch, as the workflow in the repository's `AGENTS.md` says (a branch from `main` in `git-workflow`).
 - **Plan file:** in phase 1, set its `status` to `in-progress`.
 
 ## 3. The test list

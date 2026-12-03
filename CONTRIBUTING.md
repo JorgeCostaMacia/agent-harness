@@ -6,7 +6,7 @@ A skill about how code is written (a principle, a stack, a library) goes to [cod
 
 ## Branches and pull requests
 
-This repository follows [`git-workflow`](.agents/skills/git-workflow/SKILL.md): a `feature/` or `bugfix/` branch from `main`, a pull request to `main` whose title is a Conventional Commit, merged with squash. A release is a `chore(release): prepare v<version>` pull request and then the tag `v<version>`: [docs/releases.md](docs/releases.md).
+This repository follows [`git-workflow`](.agents/skills/git-workflow/SKILL.md): a branch from `main` with a flat name (`agent-guards-tag-push-202612031230`), a pull request to `main` whose title is a Conventional Commit, merged with squash. release-please keeps the release pull request; its merge tags the release: [docs/releases.md](docs/releases.md).
 
 ## Add a skill
 

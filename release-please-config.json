@@ -1,0 +1,65 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": ".claude-plugin/marketplace.json",
+          "jsonpath": "$.plugins[*].version"
+        }
+      ],
+      "changelog-sections": [
+        {
+          "type": "feat",
+          "section": "Added"
+        },
+        {
+          "type": "fix",
+          "section": "Fixed"
+        },
+        {
+          "type": "perf",
+          "section": "Changed"
+        },
+        {
+          "type": "revert",
+          "section": "Changed"
+        },
+        {
+          "type": "deps",
+          "section": "Maintenance"
+        },
+        {
+          "type": "build",
+          "section": "Maintenance"
+        },
+        {
+          "type": "ci",
+          "section": "Maintenance"
+        },
+        {
+          "type": "docs",
+          "section": "Maintenance"
+        },
+        {
+          "type": "test",
+          "section": "Maintenance"
+        },
+        {
+          "type": "refactor",
+          "section": "Maintenance"
+        },
+        {
+          "type": "style",
+          "section": "Maintenance"
+        },
+        {
+          "type": "chore",
+          "section": "Maintenance"
+        }
+      ]
+    }
+  }
+}
