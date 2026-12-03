@@ -2,6 +2,13 @@
 
 Every released version, newest first. Each entry starts with what someone who installs these skills has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed. Up to 3.3.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
+## [5.1.2](https://github.com/JorgeCostaMacia/agent-harness/compare/v5.1.1...v5.1.2) (2026-12-03)
+
+
+### Fixed
+
+* **git-workflow:** name the changelog groups in place of the changelog skill ([#99](https://github.com/JorgeCostaMacia/agent-harness/issues/99)) ([0d047c3](https://github.com/JorgeCostaMacia/agent-harness/commit/0d047c31c811672663260f527c5b16b55c1fd2d6))
+
 ## [5.1.1](https://github.com/JorgeCostaMacia/agent-harness/compare/v5.1.0...v5.1.1) (2026-12-03)
 
 
