@@ -1,6 +1,6 @@
 # Changelog
 
-What someone who installs these skills has to act on, newest first. Versions that only refined what a skill says, or touched the docs, the build or the internals, are not listed.
+Every released version, newest first. Each entry starts with what someone who installs these skills has to do, when there is something, then lists every change. Up to 3.3.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
 ## 3.3.1
 

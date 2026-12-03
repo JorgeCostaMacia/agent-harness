@@ -1,11 +1,11 @@
-# Pull request: the checks of every pull request to develop and main, from the shared workflows of github-workflows.
-# git-workflow: the title is a Conventional Commit, and a pull request to main comes only from develop or a hotfix.
+# Pull request: the checks of every pull request to main, from the shared workflows of github-workflows.
+# git-workflow: the title is a Conventional Commit.
 # claude-plugin: the marketplace and every plugin pass `claude plugin validate .`, with the CLI that github-workflows pins.
 name: Pull request
 
 on:
   pull_request:
-    branches: [develop, main]
+    branches: [main]
     types: [opened, edited, reopened, synchronize]
 
 permissions:
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   git-workflow:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-pull-request.yml@v1
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-pull-request.yml@v2
 
   claude-plugin:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@v1
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@v2

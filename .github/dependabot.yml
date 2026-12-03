@@ -1,11 +1,10 @@
-# Dependabot: proposes the updates of the workflows as pull requests to develop, one grouped pull request a week. The
+# Dependabot: proposes the updates of the workflows as pull requests to main, one grouped pull request a week. The
 # cooldown keeps a 3-day wait, as in the other repositories. The prefix makes each title a Conventional Commit,
 # `ci(deps): …`.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
-    target-branch: develop
     schedule:
       interval: weekly
     cooldown:
