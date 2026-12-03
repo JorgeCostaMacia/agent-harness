@@ -119,7 +119,7 @@ When packages depend on each other through a package registry, a dependent can t
 - A ruleset on the tags `v*`: block updates and deletions, with only the repository admins in the bypass list. Creations stay allowed, because the run's token creates the tag.
 - Actions may create pull requests ("Allow GitHub Actions to create and approve pull requests"), and `googleapis/release-please-action@*` is among the allowed actions.
 - `release-please-config.json` lists every commit type in a changelog group, in this order: `feat` in Added, `perf` and `revert` in Changed, `fix` in Fixed, and the other types in Maintenance with `"hidden": true`, because they make no release; and `.release-please-manifest.json` holds the last released version. The header of `github-release-please` shows both.
-- The environments that publish or deploy to production accept only `main`.
+- The environments that publish or deploy to production accept only `main` and the `release/<major>.x` branches, which publish the patches of an old major.
 - Squash is the only merge method. The squash commit takes the pull request's title and description (`squash_merge_commit_title` set to `PR_TITLE`, `squash_merge_commit_message` set to `PR_BODY`): a pull request with one commit still lands with its title, and the body does not list the branch's commits, which release-please would count as more changes. Automatic deletion of head branches is on.
 - CI checks that pull request titles use Conventional Commits.
 
