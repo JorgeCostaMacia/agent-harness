@@ -60,6 +60,10 @@ const PROTECTED_BRANCHES = new Set(['main', 'master', 'develop']);
 const branchOf = (ref) => ref.replace(/^refs\/heads\//, '');
 const isProtected = (ref) => PROTECTED_BRANCHES.has(branchOf(ref));
 const isReleaseTag = (ref) => /^refs\/tags\//.test(ref) || /^v?\d+\.\d+\.\d+/.test(ref);
+// A ref that a push sends as a tag: anything under refs/tags/, or a version tag such as v4.0.0, v2 or v1.5.0-rc.1.
+const isTagRef = (ref) => /^refs\/tags\//.test(ref) || /^v\d+(\.\d+){0,2}(-[0-9A-Za-z.-]+)?$/.test(ref);
+const PUSHES_A_TAG =
+  'Pushing a v* tag is a release: it publishes or deploys. Check the tag, its commit and the version with the person first.';
 
 // A folder with $HOME and $PWD written out, or null when it holds a substitution or another variable, whose value
 // the guard cannot know.
@@ -1083,15 +1087,16 @@ function checkPush({ rest, branch }) {
     refspecs.some((p) => p.startsWith('+'));
   if (isForce) return deny('Force pushes rewrite shared history and are not allowed. Push a new commit instead.');
   const isDelete = hasOption(options, 'd', '--delete', 4);
+  let pushesTags = has('--tags', 4) || has('--follow-tags', 4);
   if (refspecs.length === 0) {
     if (has('--all', 4) || has('--branches', 4)) {
-      return deny('git push --all would push main and develop. Push only your branch.');
+      return deny('git push --all would push the protected branches too. Push only your branch.');
     }
-    if (has('--tags', 4)) return null;
+    if (has('--tags', 4)) return ask(PUSHES_A_TAG);
     if (current && PROTECTED_BRANCHES.has(current)) {
       return deny(`The current branch is ${current}. Changes reach it only through a pull request.`);
     }
-    return null;
+    return pushesTags ? ask(PUSHES_A_TAG) : null;
   }
   for (const spec of refspecs) {
     const deleting = isDelete || spec.startsWith(':');
@@ -1101,13 +1106,14 @@ function checkPush({ rest, branch }) {
       return deny(`Deleting the remote tag ${target} is not allowed: ${NEVER_REUSED}`);
     }
     if (target.includes('*') && patternHitsProtected(target)) {
-      return deny(`The pattern ${spec} pushes main and develop too, like --all. Push only your branch.`);
+      return deny(`The pattern ${spec} pushes the protected branches too, like --all. Push only your branch.`);
     }
     if (PROTECTED_BRANCHES.has(target)) {
       return deny(`Pushing to or deleting ${target} is not allowed. ${THROUGH_PULL_REQUESTS}`);
     }
+    if (!deleting && isTagRef(destination)) pushesTags = true;
   }
-  return null;
+  return pushesTags ? ask(PUSHES_A_TAG) : null;
 }
 
 const COMMIT_OPTIONS = {
@@ -1644,13 +1650,14 @@ function checkGh({ command, texts, state }) {
     return ask('This changes the active GitHub account for every session and terminal on this machine.');
   }
   if (sub === 'pr' && action === 'merge') {
-    // --delete-branch deletes the head branch, and the head of a release pull request is develop. -d also joins the
-    // other boolean flags of gh pr merge (-m, -s, -r) in one group, such as -sd.
+    // --delete-branch deletes the head branch, which is develop in a repository that still has one. In git-workflow the
+    // repository deletes a merged head branch on its own. -d also joins the other boolean flags of gh pr merge (-m, -s,
+    // -r) in one group, such as -sd.
     const deletesBranch = texts.some((t) => /^--delete-branch(=true)?$/.test(t) || /^-[msr]*d[msrd]*$/.test(t));
     if (deletesBranch) {
       return deny(
-        'gh pr merge --delete-branch deletes the head branch, and the head of a release pull request is develop. ' +
-          'Merge without it, then delete a feature branch on its own.',
+        'gh pr merge --delete-branch deletes the head branch, which can be develop. ' +
+          'Merge without it: the repository deletes a merged head branch on its own.',
       );
     }
     return ask('Merging a pull request is a decision for the person.');

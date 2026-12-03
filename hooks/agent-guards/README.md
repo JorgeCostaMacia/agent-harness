@@ -21,7 +21,7 @@ The guard reads git options as git does: any unique prefix of a long option (`--
 ### GitHub CLI
 
 - `gh repo delete`, `gh api -X DELETE` on a repository, a protected branch or a tag, and `gh release delete --cleanup-tag`.
-- `gh pr merge --delete-branch` (`-d`, also in a group such as `-sd`): it deletes the head branch, and the head of a release pull request is `develop`. A repository whose rulesets cannot protect `develop` loses it.
+- `gh pr merge --delete-branch` (`-d`, also in a group such as `-sd`): it deletes the head branch, which is `develop` in a repository that still has one. In `git-workflow` the repository deletes a merged head branch on its own.
 - Printing the GitHub token: `gh auth token`, `--show-token` and `-t`, and `gh config get oauth_token`.
 
 ### Packages
@@ -96,6 +96,7 @@ These names are not secrets:
 - `gh api` writes: POST, PUT, PATCH or DELETE, or fields without a method. A GraphQL mutation asks too, also from a file (`-F query=@q.graphql`), and so does a file the guard cannot read. A GraphQL query without a mutation does not ask. A POST to `repos/…/issues/<n>/sub_issues` does not ask: it links a sub-issue, as `create-backlog` does after the person approved the backlog.
 - Discarding work: `git reset --hard`, `git clean -f`, `git checkout -- …`, `git checkout <ref> <paths>`, `git checkout .`, `git checkout src/a.ts` (a name with an extension, `./x` or `x/`), `git checkout -f`, `git switch -f` or `--discard-changes`, `git restore` without `--staged`, `git stash drop` and `git stash clear`.
 - Recursive deletes, with or without force: `rm -r` or `rm -rf`, `Remove-Item -Recurse` in any prefix (`ri x -r`), `rmdir /s`, `del /s`, `find -delete` and `find -exec rm -r`.
+- Pushing a tag, because a `v*` tag is a release that publishes or deploys: `git push origin v4.0.0`, `v2`, `refs/tags/…`, `--tags` and `--follow-tags`.
 - `git config --global` or `--system`, `gh auth switch`, `gh pr merge` and `gh release delete`.
 - `gh` commands that change what other people see:
   - `gh issue close`, `edit`, `comment`, `delete`, `transfer` or `lock`.
