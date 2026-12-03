@@ -2,6 +2,13 @@
 
 Every released version, newest first. Each entry starts with what someone who installs these skills has to do, when there is something, then lists every change. Up to 3.3.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
+## [5.1.0](https://github.com/JorgeCostaMacia/agent-harness/compare/v5.0.2...v5.1.0) (2026-12-03)
+
+
+### Added
+
+* **git-workflow:** release only for changes that reach consumers ([#95](https://github.com/JorgeCostaMacia/agent-harness/issues/95)) ([d4113db](https://github.com/JorgeCostaMacia/agent-harness/commit/d4113db4920405d841e2e2cac3d11a7fd4febe45))
+
 ## [5.0.2](https://github.com/JorgeCostaMacia/agent-harness/compare/v5.0.1...v5.0.2) (2026-12-03)
 
 
