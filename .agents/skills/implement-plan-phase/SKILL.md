@@ -26,7 +26,7 @@ One run implements one phase. Start the next phase only when the person asks for
 ## 2. The branch
 
 - **Phase 1:** continue on the branch where `create-plan` wrote the plan. The plan goes in the last commit of this phase.
-- **Later phases:** if the pull request of the previous phase is not merged yet, stop and tell the person. Otherwise, create a new branch from the base branch, as the workflow in the repository's `AGENTS.md` says (a `feature/…` branch from `develop` in `git-workflow`).
+- **Later phases:** if the pull request of the previous phase is not merged yet, stop and tell the person. Otherwise, create a new branch from the base branch, as the workflow in the repository's `AGENTS.md` says (a `feature/…` branch from `main` in `git-workflow`).
 - **Plan file:** in phase 1, set its `status` to `in-progress`.
 
 ## 3. The test list
@@ -59,5 +59,5 @@ Stop and ask the person when one of these happens:
    - **OpenSpec change:** run `openspec validate <change-id> --strict`, then archive the change in the repository that holds it (`openspec archive <change-id> --yes`, or `/openspec-archive-change`).
    - **Plan file:** set its `status` to `done`.
 4. Commit as the repository's commit conventions say, with the plan in the commit.
-5. Propose the title of the pull request, with up to two alternatives, and let the person choose. Then open the pull request for the phase as the repository's pull request conventions say, with a link to the story of the plan. After the last phase, tell the person to close the story when that pull request merges: a link in a pull request to `develop` does not close an issue.
+5. Propose the title of the pull request, with up to two alternatives, and let the person choose. Then open the pull request for the phase as the repository's pull request conventions say, with a link to the story of the plan. The pull request of the last phase says `Closes #<story>`, and earlier phases only link it, so the story closes when the last one merges. Where the base is not the default branch (`develop` in `gitflow`, a `release/<major>.x`), a closing keyword does nothing: tell the person to close the story after the merge.
 6. Stop. Tell the person what the phase delivered, what you checked, and anything that you decided alone.

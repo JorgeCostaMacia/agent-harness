@@ -77,7 +77,7 @@ Reject a value that is not valid. Do not correct it.
 1. Validate the version.
 2. Check that the working tree is clean. For a release, run `git checkout develop && git pull && git checkout -b release/<version>`. For a hotfix, do the same from `main`.
 3. Run `git push -u origin <branch>`.
-4. Bump the version of every package or project on this branch, and commit. The extension does not bump the version, so this step is yours. When the version has something that a consumer must act on, its `CHANGELOG.md` entry goes in the same commit (see the `changelog` skill).
+4. Bump the version of every package or project on this branch, and commit. The extension does not bump the version, so this step is yours. Its `CHANGELOG.md` entry goes in the same commit: every version gets one (see the `changelog` skill).
 
 ## Release or hotfix finish
 
