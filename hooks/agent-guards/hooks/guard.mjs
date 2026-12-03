@@ -196,7 +196,8 @@ function expandBraces(glob) {
     if (close < 0) done.push(text);
     else {
       const [before, after] = [text.slice(0, open), text.slice(close + 1)];
-      for (const choice of text.slice(open + 1, close).split(',')) pending.push(before + choice + after);
+      // In reverse, so they come off the stack in the order the shell writes them: {origin,main} is origin main.
+      for (const choice of text.slice(open + 1, close).split(',').reverse()) pending.push(before + choice + after);
     }
     if (done.length + pending.length > MAX_BRACE_EXPANSIONS) return null;
   }
@@ -341,6 +342,11 @@ function withoutTextValues(args, short = []) {
 // ---------------------------------------------------------------------------------------------------------------
 
 const ESCAPES = { bash: '\\', powershell: '`', cmd: '^' };
+// The one-letter escapes of bash's $'…'. \nnn (octal), \xHH, \uHHHH, \UHHHHHHHH and \cX are decoded apart.
+const ANSI_C_ESCAPES = {
+  ...{ a: '\x07', b: '\b', e: '\x1b', E: '\x1b', f: '\f', n: '\n', r: '\r', t: '\t', v: '\v' },
+  ...{ '\\': '\\', "'": "'", '"': '"', '?': '?' },
+};
 
 const newSegment = (piped) => ({ words: [], redirects: [], heredocs: [], piped });
 
@@ -441,6 +447,15 @@ class Lexer {
     } else if (c === '#' && !s.word && this.dialect !== 'cmd') {
       const end = src.indexOf('\n', this.i);
       this.i = end < 0 ? src.length : end;
+    } else if (this.bash && c === '$' && next === "'") {
+      this.startWord(s).quoted = true;
+      this.i += 2;
+      this.readAnsiC(s.word);
+    } else if (this.bash && c === '$' && next === '"') {
+      // $"…" is a double-quoted string that bash may translate: the $ is not part of the text.
+      this.startWord(s).quoted = true;
+      this.i += 2;
+      this.readDouble(s.word, '"');
     } else if (c === "'" && this.dialect !== 'cmd') {
       this.startWord(s).quoted = true;
       this.i++;
@@ -574,6 +589,37 @@ class Lexer {
     }
   }
 
+  // Bash's $'…': the text up to the closing quote, with its escapes decoded, so $'ma\x69n' reads as main.
+  readAnsiC(word) {
+    const { src } = this;
+    const digits = (pattern, max) => {
+      let text = '';
+      while (text.length < max && pattern.test(src[this.i] ?? '')) text += src[this.i++];
+      return text;
+    };
+    while (this.i < src.length) {
+      const c = src[this.i++];
+      if (c === "'") return;
+      if (c !== '\\' || this.i >= src.length) {
+        word.text += c;
+        continue;
+      }
+      const e = src[this.i++];
+      if (Object.hasOwn(ANSI_C_ESCAPES, e)) {
+        word.text += ANSI_C_ESCAPES[e];
+      } else if (/[0-7]/.test(e)) {
+        word.text += String.fromCharCode(parseInt(e + digits(/[0-7]/, 2), 8) & 0xff);
+      } else if (e === 'x' || e === 'u' || e === 'U') {
+        const hex = digits(/[0-9A-Fa-f]/, { x: 2, u: 4, U: 8 }[e]);
+        word.text += hex ? String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff)) : `\\${e}`;
+      } else if (e === 'c' && this.i < src.length) {
+        word.text += String.fromCharCode(src.charCodeAt(this.i++) & 0x1f);
+      } else {
+        word.text += `\\${e}`;
+      }
+    }
+  }
+
   // Reads a double-quoted string up to its terminator, or to the end when there is none (a heredoc body).
   readDouble(word, terminator) {
     const { src } = this;
@@ -704,8 +750,31 @@ const WRAPPER_VALUES = {
   xargs: /^-[IdELnPsa]$/,
   exec: /^-a$/,
   time: /^-[fo]$/,
+  stdbuf: /^(-[ioe]|--input|--output|--error)$/,
+  ionice: /^(-[cnpPu]|--class|--classdata|--pid|--pgid|--uid)$/,
   command: null,
 };
+
+// The empty ( ) of f () { …; }, which the lexer reads as an empty group.
+const isEmptyGroup = (word) =>
+  word?.text === SUBST && word.subs.length === 1 && word.subs[0].kind === 'group' && word.subs[0].segments.length === 0;
+
+// The number of words that open a function defined on one line, or 0: f() {, f () {, function f { and
+// function f() {. The body runs when the function is called, so the guard checks it where it is written.
+function functionHead(words) {
+  const keyword = words[0]?.text === 'function';
+  let i = keyword ? 1 : 0;
+  const name = words[i]?.text ?? '';
+  if (!/^[A-Za-z_][\w.:-]*(\(\))?$/.test(name)) return 0;
+  i++;
+  let parens = name.endsWith('()');
+  if (!parens && isEmptyGroup(words[i])) {
+    parens = true;
+    i++;
+  }
+  if (!keyword && !parens) return 0;
+  return words[i]?.text === '{' ? i + 1 : i;
+}
 
 function unwrap(words) {
   const env = {};
@@ -727,6 +796,11 @@ function unwrap(words) {
     const glued = /^\$[\w:]+[-+*/]?=(.*)$/s.exec(text);
     if (glued) {
       rest = glued[1] ? [{ ...rest[0], text: glued[1] }, ...rest.slice(1)] : rest.slice(1);
+      continue;
+    }
+    const head = functionHead(rest);
+    if (head > 0) {
+      rest = rest.slice(head);
       continue;
     }
     const name = commandName(text);
@@ -794,6 +868,8 @@ const SHELLS = {
 };
 
 const code = (dialect, words) => ({ dialect, words, code: words.map((w) => w.text).join(' ') });
+// The options of watch that take a value.
+const WATCH_VALUED = /^(-[nq]|--interval|--equexit|--shotsdir)$/;
 
 // The parameters of pwsh and powershell: the name, its shortest accepted prefix, and whether it takes a value.
 const PWSH_PARAMETERS = [
@@ -871,6 +947,13 @@ function shellProgram(command, words) {
   const args = words.slice(1);
   const texts = args.map((w) => w.text);
   if (command === 'eval') return code('bash', args);
+  // watch runs its arguments with sh -c, so watch 'git push' runs git push as eval would.
+  if (command === 'watch') {
+    let i = 0;
+    while (i < texts.length && /^-./.test(texts[i]) && texts[i] !== '--') i += WATCH_VALUED.test(texts[i]) ? 2 : 1;
+    if (texts[i] === '--') i++;
+    return code('bash', args.slice(i));
+  }
   if (command === 'iex' || command === 'invoke-expression') {
     const rest = args.filter((w) => !isParam(w.text, '-command'));
     const fromPipe = rest.every((w) => PIPELINE_ITEM.test(w.text));
@@ -1121,13 +1204,16 @@ function patternHitsProtected(pattern) {
   return names.some((name) => matches(name) || matches(`refs/heads/${name}`));
 }
 
+// The words that the shell makes of an argument with braces: {main,feat} is main and feat. Empty words drop out.
+const braceWords = (arg) => (expandBraces(arg) ?? [arg]).filter((word) => word !== '');
+
 const PUSH_OPTIONS = { long: ['--push-option', '--repo', '--receive-pack', '--exec'], short: 'o' };
 
 function checkPush({ rest, branch }) {
   const options = gitOptions(rest, PUSH_OPTIONS);
   const has = (name, min) => hasOption(options, '', name, min);
   const current = branch();
-  const refspecs = options.positionals.slice(1);
+  const refspecs = options.positionals.flatMap(braceWords).slice(1);
   const isForce =
     options.short.has('f') ||
     options.long.some((f) => isLong(f, '--force', 6) || f.startsWith('--force-')) ||
@@ -1270,7 +1356,7 @@ const BRANCH_OPTIONS = {
 // current branch.
 function checkBranch({ rest, branch }) {
   const options = gitOptions(rest, BRANCH_OPTIONS);
-  const names = options.positionals.map(branchOf);
+  const names = options.positionals.flatMap(braceWords).map(branchOf);
   const renamed = () => (names.length === 1 ? [branch() ?? '', names[0]] : names.slice(0, 2));
   let hits = [];
   if (hasOption(options, 'dD', '--delete', 4)) hits = names;
@@ -1365,6 +1451,15 @@ const checkGitRead = ({ sub, rest }) => (gitReadArguments(sub, rest).some(namesS
 // git credential-manager get and the other helpers print the stored password or token.
 const checkCredentialHelper = ({ rest }) => (rest.includes('get') ? deny(PRINTS_CREDENTIAL) : null);
 
+const RESTORE_OPTIONS = { long: ['--source', '--pathspec-from-file', '--conflict'], short: 's' };
+
+// git restore discards working-tree changes, unless it only unstages: --staged (-S) without --worktree (-W).
+function checkRestore({ rest }) {
+  const options = gitOptions(rest, RESTORE_OPTIONS);
+  const unstagesOnly = hasOption(options, 'S', '--staged', 4) && !hasOption(options, 'W', '--worktree', 3);
+  return unstagesOnly ? null : ask(DISCARDS_CHANGES);
+}
+
 // The rule for each git subcommand. Each takes { sub, rest, state, where, branch }, where branch() asks for the
 // branch of the repository only when the rule needs it.
 const GIT_RULES = {
@@ -1387,7 +1482,7 @@ const GIT_RULES = {
     return rest[0] === 'show' ? checkGitRead({ sub: 'show', rest: rest.slice(1) }) : null;
   },
   credential: ({ rest }) => (rest[0] === 'fill' ? deny(PRINTS_CREDENTIAL) : null),
-  restore: ({ rest }) => (rest.includes('--staged') || rest.includes('-S') ? null : ask(DISCARDS_CHANGES)),
+  restore: checkRestore,
   reset: ({ rest }) => (rest.includes('--hard') ? ask('git reset --hard discards uncommitted changes.') : null),
   clean: ({ rest }) =>
     hasOption(gitOptions(rest, { short: 'e' }), 'f', '--force', 7)
@@ -1628,8 +1723,11 @@ function listsUserSecrets(command, texts) {
   return args.find((a, i) => !a.startsWith('-') && !valued.includes(args[i - 1]))?.toLowerCase() === 'list';
 }
 
+// A < redirect from a secret file: cat < .env, and $(< .env), which bash reads as cat .env.
+const redirectsSecret = (redirects) => redirects.some((r) => r.op === '<' && mentionsSecret(r.word.text));
+
 function checkSecrets({ command, texts, redirects }) {
-  if (redirects.some((r) => r.op === '<' && mentionsSecret(r.word.text))) return deny(READS_SECRET);
+  if (redirectsSecret(redirects)) return deny(READS_SECRET);
   if (listsUserSecrets(command, texts)) return deny(READS_SECRET);
   const call = FILE_READS.exec(texts[0]);
   if (call && call[5].split(',').some((arg) => mentionsSecret(arg.trim()))) return deny(READS_SECRET);
@@ -1807,11 +1905,8 @@ function checkGhApi(args, readFile) {
 const UPLOAD_LETTERS = new Set(['d', 'F', 'T']);
 const CURL_VALUED_LETTERS = new Set('AbcCDeEHKmoPQrtuUwxXyYz'.split(''));
 const WRITE_METHODS = /^(post|put|patch)$/i;
+// Besides these, every --data* flag uploads: --data, --data-ascii, --data-binary, --data-raw, --data-urlencode.
 const UPLOAD_LONG_FLAGS = new Set([
-  '--data',
-  '--data-raw',
-  '--data-binary',
-  '--data-urlencode',
   '--form',
   '--form-string',
   '--upload-file',
@@ -1829,7 +1924,7 @@ function uploadsWithCurl(args, shortFlags) {
     if (arg.startsWith('--')) {
       const eq = arg.indexOf('=');
       const name = (eq > 0 ? arg.slice(0, eq) : arg).toLowerCase();
-      if (UPLOAD_LONG_FLAGS.has(name)) return true;
+      if (UPLOAD_LONG_FLAGS.has(name) || name.startsWith('--data')) return true;
       const method = eq > 0 ? arg.slice(eq + 1) : (args[i + 1] ?? '');
       if ((name === '--request' || name === '--method') && WRITE_METHODS.test(method)) return true;
     } else if (shortFlags && /^-[A-Za-z]/.test(arg)) {
@@ -2030,7 +2125,8 @@ function checkSegment(segment, state, feed, piped) {
     ...segment.redirects.filter((r) => r.op === '<<<').map((r) => r.word.text),
   ];
   const input = piped ? { download: feed.download, bodies: [...feed.bodies, ...bodies] } : { bodies };
-  if (words.length === 0) return null;
+  // A segment of redirects only, such as the $(< .env) that prints a file, has no command for the rules.
+  if (words.length === 0) return redirectsSecret(segment.redirects) ? deny(READS_SECRET) : null;
   const texts = words.map((w) => w.text);
   const command = commandName(texts[0]);
   // What runs later in the pipeline reads what this one prints: a download, or a heredoc that cat passes on.
