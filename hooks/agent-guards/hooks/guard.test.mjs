@@ -23,7 +23,25 @@ describe('git push', () => {
   it('allows pushing a feature branch', () => {
     assert.equal(decisionOf('git push -u origin feature/x-202611301200'), 'allow');
     assert.equal(decisionOf('git push'), 'allow');
-    assert.equal(decisionOf('git push --tags'), 'allow');
+    assert.equal(decisionOf('git push -u origin feature/v2-move-202612031200'), 'allow');
+  });
+  it('asks before pushing a tag, because a v* tag is a release', () => {
+    for (const command of [
+      'git push origin v4.0.0',
+      'git push origin v2',
+      'git push origin v1.5.0-rc.1',
+      'git push origin refs/tags/v4.0.0',
+      'git push origin v4.0.0:refs/tags/v4.0.0',
+      'git push --tags',
+      'git push origin --tags',
+      'git push --follow-tags',
+      'git push origin feature/x --follow-tags',
+      "git push origin 'refs/tags/*:refs/tags/*'",
+    ]) {
+      assert.equal(decisionOf(command), 'ask', command);
+    }
+    assert.equal(decisionOf('git push --follow-tags', 'main'), 'deny');
+    assert.equal(decisionOf('git push origin --delete v4.0.0'), 'deny');
   });
   it('denies pushing to main or develop', () => {
     assert.equal(decisionOf('git push origin develop'), 'deny');
@@ -61,8 +79,6 @@ describe('git push', () => {
     }
     for (const command of [
       "git push origin 'refs/heads/feature/*:refs/heads/feature/*'",
-      "git push origin 'refs/tags/*:refs/tags/*'",
-      'git push origin --tags',
     ]) {
       assert.equal(decisionOf(command), 'allow', command);
     }
@@ -78,7 +94,8 @@ describe('git push', () => {
     for (const command of pushes) {
       assert.equal(decisionOf(command), 'deny', command);
     }
-    assert.equal(decisionOf('git push --follow-tags origin feature/x'), 'allow');
+    // --follow-tags is not a prefix of --force: it asks, as every tag push does, and is not denied.
+    assert.equal(decisionOf('git push --follow-tags origin feature/x'), 'ask');
   });
 });
 
