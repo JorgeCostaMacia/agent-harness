@@ -50,3 +50,5 @@ Revert this pull request.
 ## Authorship
 
 <!-- One sentence: tool, model and version, and who directed the work. Never "the user". -->
+
+<!-- A breaking change only: the last paragraph, "BREAKING CHANGE: <what breaks and what to do>". Remove this comment otherwise. -->

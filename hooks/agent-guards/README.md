@@ -7,7 +7,7 @@ Hooks that Claude Code runs before every `Bash`, `PowerShell`, `Read` and `Grep`
 ### Git
 
 - A commit, merge, cherry-pick, revert or `git am` on `main`, `master`, `develop` or a `release/<major>.x` branch (`release/3.x`, the branch that patches an old major), in the repo where the command runs. `git merge --ff-only` and `--abort`, `--continue`, `--quit` or `--skip` stay allowed.
-- A `git pull` of another branch into one of those branches (`git pull origin feature/x`). `git pull`, `git pull --ff-only` and `git pull origin develop` on `develop` stay allowed.
+- A `git pull` of another branch into one of those branches (`git pull origin other-branch`). `git pull`, `git pull --ff-only` and `git pull origin develop` on `develop` stay allowed.
 - A push to one of those branches, a push of `HEAD` or `@` from one of them, a wildcard refspec that matches one (`'refs/heads/*:refs/heads/*'`), and the refspec `:`, which pushes every branch that the remote also has.
 - A force push in any form (`--force`, `--force-with-lease`, `-f`, `+ref`, `--mirror`), and `git push --all` or `--branches`.
 - `--no-verify` and its prefixes (`--no-veri`), `git commit -n`, `git -c core.hooksPath=…` or the same through `GIT_CONFIG_KEY_<n>` or `GIT_CONFIG_PARAMETERS`, and `git config` that sets or unsets `core.hooksPath`.
