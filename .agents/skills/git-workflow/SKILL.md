@@ -9,8 +9,8 @@ description: >-
   opening or merging a pull request; preparing or cutting a release; bumping
   the version; tagging; patching an old major; or moving a repository over
   from develop and main or from gitflow. Use it even when the person does not
-  name it ("push this", "sube la rama", "ship it", "merge the PR", "cut a
-  release", "saca una versión", "put this in production", "tag it"). It
+  name it ("push this", "ship it", "merge the PR", "cut a release", "saca una
+  versión", "tag it"). It
   encodes the branch model, how the agent proposes the version from the
   commits, the release and hotfix procedures, tag validation, what an agent
   may and may not do, and the one-time repository settings. A repository that
@@ -76,23 +76,23 @@ A web or a service keeps no version in its files. Its release is only the tag. S
 
 ## Release
 
-The person asks for the release. The agent proposes the version, the person decides it, and only the person merges and approves the tag.
+The person asks for the release. The agent proposes the version, the person decides it, and the person decides each merge and approves the tag.
 
 1. **Propose the version.**
    - `git fetch origin --tags`. Find the last stable tag (`git describe --tags --abbrev=0 --exclude '*-*' origin/main`) and the changes since it (`git log --oneline <tag>..origin/main`). When nothing is new, there is no release: tell the person. The person sees the same list on GitHub, in the comparison `<tag>...main` or in "Generate release notes".
    - Propose the version from those commits: a breaking change (`feat!`, `fix!` or a `BREAKING CHANGE` footer) makes a major, a `feat` makes a minor, and anything else makes a patch.
-   - The version is strict SemVer with three parts, greater than the last stable tag. `v<version>` exists neither locally (`git tag -l v<version>`) nor on origin (`git ls-remote --tags origin v<version>`). If the tag exists, someone already used that version: never use a version again.
+   - The version is strict SemVer with three parts, unless the repository's `AGENTS.md` gives another scheme, and greater than the last stable tag. `v<version>` exists neither locally (`git tag -l v<version>`) nor on origin (`git ls-remote --tags origin v<version>`). If the tag exists, someone already used that version: never use a version again.
    - Collect the pull requests since the tag and their Changelog sections, as the `changelog` skill says, and draft the entry.
    - Show the person the version, the reason for the bump and the draft entry. Wait for their yes or for another version. A major always needs their explicit confirmation.
-2. **The version pull request.** In a repository that keeps no version and no changelog, skip this step.
+2. **The version pull request.** A repository that keeps no version in its files (a web, a service) opens the same pull request with only the changelog entry.
    - `git switch main && git pull --ff-only && git switch -c release/<version>`
    - Bump the version where the repository keeps it, and write the changelog entry in the same commit.
-   - Pull request to `main`, titled `chore(release): prepare v<version>`. A person merges it. CI publishes it as one more prerelease.
+   - Pull request to `main`, titled `chore(release): prepare v<version>`. A person merges it. CI publishes it as one more prerelease, or deploys it to the development environment.
 3. **Tag the release.**
-   - `git switch main && git pull --ff-only`. Find the commit of the version pull request (`gh pr view <number> --json mergeCommit`), or the tip of `main` when step 2 was skipped.
+   - `git switch main && git pull --ff-only`. Find the commit of the version pull request (`gh pr view <number> --json mergeCommit`).
    - `git tag -a v<version> <commit> --cleanup=verbatim -m "Release v<version>"`
    - Show the person the commit, its subject and the version. Wait for a yes, then `git push origin v<version>`. agent-guards asks before every tag push. When the push is denied, give the person the exact command.
-   - The pushed tag starts the release workflows: the tag check, the publish or the deploy to production, and the GitHub Release. The person can also create the tag from GitHub's "Draft a new release"; the workflows are the same.
+   - The pushed tag starts the release workflows: the tag check, the publish or the deploy to production, and the GitHub Release.
 
 When a step fails, fix it and resume at that step. Never delete or move a tag, and never cut a new version to replace a failed tag or publish without the person's decision.
 
@@ -104,8 +104,8 @@ To patch an old major that `main` has left behind:
 
 1. The person creates `release/<major>.x` from the last tag of that major, once, and protects it like `main`.
 2. `git switch release/<major>.x && git pull --ff-only && git switch -c bugfix/<name>-<ts>`. The fix, then a pull request to `release/<major>.x`, squash.
-3. The version pull request and the tag as in the release, with `release/<major>.x` in place of `main`.
-4. When the fix applies to `main` too, open a separate pull request to `main` with it. The two branches never merge.
+3. The version pull request and the tag as in the release, with `release/<major>.x` in place of `main`. On npm, publish the old major under its own dist-tag (`v<major>`), so that `latest` stays on the current major.
+4. Open a separate pull request to `main` with the changelog entry of the patch, and with the fix when it applies to `main` too. The two branches never merge.
 
 ## What an agent does and does not do
 

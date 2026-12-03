@@ -57,11 +57,13 @@ const own = (table, key) => (Object.hasOwn(table, key) ? table[key] : undefined)
 const isParam = (token, name, min = 2) => token.length >= min && name.startsWith(token.toLowerCase());
 
 const PROTECTED_BRANCHES = new Set(['main', 'master', 'develop']);
+// main, master and develop, and release/<major>.x, the branch of git-workflow that patches an old major.
+const isProtectedName = (name) => PROTECTED_BRANCHES.has(name) || /^release\/\d+\.x$/.test(name ?? '');
 const branchOf = (ref) => ref.replace(/^refs\/heads\//, '');
-const isProtected = (ref) => PROTECTED_BRANCHES.has(branchOf(ref));
+const isProtected = (ref) => isProtectedName(branchOf(ref));
 const isReleaseTag = (ref) => /^refs\/tags\//.test(ref) || /^v?\d+\.\d+\.\d+/.test(ref);
-// A ref that a push sends as a tag: anything under refs/tags/, or a version tag such as v4.0.0, v2 or v1.5.0-rc.1.
-const isTagRef = (ref) => /^refs\/tags\//.test(ref) || /^v\d+(\.\d+){0,2}(-[0-9A-Za-z.-]+)?$/.test(ref);
+// A ref that a push sends as a tag: anything under refs/tags/, or a v tag such as v4.0.0, v2, v1.5.0-rc.1 or v2026.12.03.
+const isTagRef = (ref) => /^refs\/tags\//.test(ref) || /^v\d[\w.+-]*$/.test(ref);
 const PUSHES_A_TAG =
   'Pushing a v* tag is a release: it publishes or deploys. Check the tag, its commit and the version with the person first.';
 
@@ -1093,7 +1095,7 @@ function checkPush({ rest, branch }) {
       return deny('git push --all would push the protected branches too. Push only your branch.');
     }
     if (has('--tags', 4)) return ask(PUSHES_A_TAG);
-    if (current && PROTECTED_BRANCHES.has(current)) {
+    if (current && isProtectedName(current)) {
       return deny(`The current branch is ${current}. Changes reach it only through a pull request.`);
     }
     return pushesTags ? ask(PUSHES_A_TAG) : null;
@@ -1108,7 +1110,7 @@ function checkPush({ rest, branch }) {
     if (target.includes('*') && patternHitsProtected(target)) {
       return deny(`The pattern ${spec} pushes the protected branches too, like --all. Push only your branch.`);
     }
-    if (PROTECTED_BRANCHES.has(target)) {
+    if (isProtectedName(target)) {
       return deny(`Pushing to or deleting ${target} is not allowed. ${THROUGH_PULL_REQUESTS}`);
     }
     if (!deleting && isTagRef(destination)) pushesTags = true;
@@ -1133,7 +1135,7 @@ function checkCommit({ rest, branch }) {
   if (values.some(([name, value]) => ['F', '--file', 't', '--template'].includes(name) && mentionsSecret(value))) {
     return deny(READS_SECRET);
   }
-  if (PROTECTED_BRANCHES.has(branch())) {
+  if (isProtectedName(branch())) {
     return deny(`Commits on ${branch()} are not allowed. Create a branch as the repo's workflow says.`);
   }
   return null;
@@ -1145,7 +1147,7 @@ const RESUMES = ['--abort', '--continue', '--quit', '--skip', '--show-current-pa
 // git merge, cherry-pick, revert and am add commits; resuming one, or a fast-forward merge, adds none of its own.
 function checkAddsCommits({ sub, rest, branch }) {
   if (rest.some((a) => RESUMES.includes(a)) || (sub === 'merge' && rest.includes('--ff-only'))) return null;
-  if (PROTECTED_BRANCHES.has(branch())) {
+  if (isProtectedName(branch())) {
     return deny(`git ${sub} adds commits to ${branch()}, which changes only through pull requests.`);
   }
   return null;
@@ -1162,7 +1164,7 @@ function checkPull({ rest, branch }) {
   const refspecs = gitOptions(rest, PULL_OPTIONS).positionals.slice(1);
   if (refspecs.length === 0) return null;
   const current = branch();
-  if (!PROTECTED_BRANCHES.has(current)) return null;
+  if (!isProtectedName(current)) return null;
   const other = refspecs.map((spec) => branchOf(spec.split(':')[0])).find((ref) => ref !== current && ref !== 'HEAD');
   if (other === undefined) return null;
   return deny(`git pull ${other} merges ${other} into ${current}, which changes only through pull requests.`);

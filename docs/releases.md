@@ -5,7 +5,7 @@ All plugins share one version, the release's. Every plugin entry in `.claude-plu
 ## Rules
 
 - A release sets the `version` of **every** plugin in `.claude-plugin/marketplace.json` to the release version, changed or not. Never bump one plugin on its own.
-- The bump happens on the `release/<version>` branch from `main`, in one commit:
+- The bump happens on the `release/<version>` branch from `main`, in one commit with the `CHANGELOG.md` entry, in a pull request titled `chore(release): prepare v<version>` (see `git-workflow`):
 
   ```bash
   node -e "const f='.claude-plugin/marketplace.json';const d=JSON.parse(require('fs').readFileSync(f,'utf8'));d.plugins.forEach(p=>p.version='<version>');require('fs').writeFileSync(f,JSON.stringify(d,null,2)+'\n')"
@@ -19,4 +19,4 @@ All plugins share one version, the release's. Every plugin entry in `.claude-plu
 
 One version for everything means that a single number says exactly which set of skills someone has installed.
 
-**Enforced by:** not enforced; checked when cutting the release.
+**Enforced by:** the Release workflow (`.github/workflows/release.yml`), which fails on a tag that is not the `version` of every plugin.

@@ -63,7 +63,7 @@
     {
       "name": "agent-guards",
       "source": "./hooks/agent-guards",
-      "description": "PreToolUse hooks on Bash, PowerShell, Read and Grep that stop an agent before it breaks the repo rules or leaks data. They block commits, merges, pulls and pushes that change main or develop, force pushes, --no-verify and amends. They block one-off package downloads, publishing by hand, reading secrets, printing tokens and running a download. Uploads, GitHub writes, discarding work and recursive deletes ask first. In modes that never ask, those are blocked too.",
+      "description": "PreToolUse hooks on Bash, PowerShell, Read and Grep that stop an agent before it breaks the repo rules or leaks data. They block commits, merges, pulls and pushes that change main, develop or a release/<major>.x branch, force pushes, --no-verify, amends, and deleting or moving a release tag. They block one-off package downloads, publishing by hand, reading secrets, printing tokens and running a download. Tag pushes, merges, uploads, GitHub writes, discarding work and recursive deletes ask first. In modes that never ask, those are blocked too.",
       "version": "4.0.0",
       "author": {
         "name": "Jorge Costa Maciá",

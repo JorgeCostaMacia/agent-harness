@@ -21,12 +21,14 @@ A repository that publishes or deploys keeps **one `CHANGELOG.md` at its root**,
 1. **What to do**, when there is something: one or two paragraphs before the lists. A major always has them: what breaks and what to do about it (the renamed id, the moved topic or route, the removed field). A minor or a patch has them when it changes a default, deprecates something, adds a requirement on the environment (a schema migration, a runtime version), adds a check that blocks or asks for something new, or renames a log message or a metric that someone may query or alert on. A first release that continues something published elsewhere says where the old one went and how to move.
 2. **Every change of the version**, one line for each pull request, in these groups and in this order. Leave out a group that has no line.
    - `### Added`: new features (`feat`).
-   - `### Changed`: changes to what already exists, breaking ones first.
+   - `### Changed`: changes to what already exists (`perf` too), breaking ones first.
    - `### Deprecated`: what still works and will go.
    - `### Removed`: what is gone.
    - `### Fixed`: bug fixes (`fix`).
    - `### Security`: fixes for vulnerabilities, and dependency updates that close one.
-   - `### Maintenance`: dependency updates, docs, build, CI, tests and refactors.
+   - `### Maintenance`: dependency updates, docs, build, CI, tests, refactors, style and chores.
+
+A `revert` goes in the group of what it undoes.
 
 A version whose pull requests changed only docs or the build still gets an entry, with only its `### Maintenance` group.
 

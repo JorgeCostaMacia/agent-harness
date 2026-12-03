@@ -4,8 +4,8 @@ description: >-
   Create git commits in the Conventional Commits format: one commit per logical
   change, the co-author trailer of the agent that made it, and the safety rules
   (no secrets staged, no --no-verify, no amend, no force push, never a commit on
-  main or develop). Use when the person asks to commit or to create a commit, and
-  when a step of the work ends in a commit.
+  main, develop or a release/<major>.x branch). Use when the person asks to
+  commit or to create a commit, and when a step of the work ends in a commit.
 ---
 
 # Commits
@@ -20,7 +20,7 @@ If the repository's `AGENTS.md` states a commit rule (no co-author trailer, anot
 
 ## Checks before committing
 
-- **Branch.** No commits on `main` or `develop`. On one of them, stop and propose a branch as the repository's workflow says (its `AGENTS.md` names the workflow).
+- **Branch.** No commits on `main`, `develop` or a `release/<major>.x` branch. On one of them, stop and propose a branch as the repository's workflow says (its `AGENTS.md` names the workflow).
 - **Secrets.** Never stage `.env*` files, keys, certificates, tokens or configuration with credentials. If the diff shows something that looks like a secret, stop and tell the person before you commit anything.
 - **Files that do not belong.** Unstage them with `git restore --staged <file>`; never throw away someone's changes to tidy the index.
 

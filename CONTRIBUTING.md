@@ -4,6 +4,10 @@ This repository is a Claude Code plugin marketplace. Every skill lives once in `
 
 A skill about how code is written (a principle, a stack, a library) goes to [code-harness](https://github.com/JorgeCostaMacia/code-harness), not here.
 
+## Branches and pull requests
+
+This repository follows [`git-workflow`](.agents/skills/git-workflow/SKILL.md): a `feature/` or `bugfix/` branch from `main`, a pull request to `main` whose title is a Conventional Commit, merged with squash. A release is a `chore(release): prepare v<version>` pull request and then the tag `v<version>`: [docs/releases.md](docs/releases.md).
+
 ## Add a skill
 
 First check that no skill here already covers it.

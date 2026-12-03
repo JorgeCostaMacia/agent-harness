@@ -9,8 +9,8 @@ description: >-
   Create git commits in the Conventional Commits format: one commit per logical
   change, the co-author trailer of the agent that made it, and the safety rules
   (no secrets staged, no --no-verify, no amend, no force push, never a commit on
-  main or develop). Use when the person asks to commit or to create a commit, and
-  when a step of the work ends in a commit.
+  main, develop or a release/<major>.x branch). Use when the person asks to
+  commit or to create a commit, and when a step of the work ends in a commit.
 ---
 ```
 
