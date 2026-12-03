@@ -16,10 +16,6 @@
           "section": "Added"
         },
         {
-          "type": "fix",
-          "section": "Fixed"
-        },
-        {
           "type": "perf",
           "section": "Changed"
         },
@@ -28,8 +24,8 @@
           "section": "Changed"
         },
         {
-          "type": "deps",
-          "section": "Maintenance"
+          "type": "fix",
+          "section": "Fixed"
         },
         {
           "type": "build",
