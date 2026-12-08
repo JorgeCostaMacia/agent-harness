@@ -1,0 +1,21 @@
+# Pull request code: the checks of the code of every pull request to main or to a release/<major>.x branch. It runs
+# only when the code changes: an edit of the title or the description does not run it.
+# claude-plugin: the marketplace and every plugin pass `claude plugin validate .`, with the CLI that
+# github-workflows pins.
+name: Pull request code
+
+on:
+  pull_request:
+    branches: [main, 'release/*.x']
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-code-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  claude-plugin:
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@v4

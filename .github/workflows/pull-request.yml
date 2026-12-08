@@ -1,7 +1,10 @@
-# Pull request: the checks of every pull request to main or to a release/<major>.x branch, from the shared workflows
-# of github-workflows.
-# git-workflow: the title is a Conventional Commit.
-# claude-plugin: the marketplace and every plugin pass `claude plugin validate .`, with the CLI that github-workflows pins.
+# Pull request: the checks of the title and the description of every pull request to main or to a release/<major>.x
+# branch, from the shared workflows of github-workflows.
+# git-workflow: the title is a Conventional Commit, because the squash turns it into the commit on main, and a breaking
+# change is marked both in the title and in the description.
+# It runs again when the title or the description changes (edited). The code checks are in Pull request code, so an
+# edit builds nothing. No concurrency: the check takes seconds, and a cancelled run of a required check blocks the
+# merge even when a newer run passed.
 name: Pull request
 
 on:
@@ -12,13 +15,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: pull-request-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   git-workflow:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-pull-request.yml@v3
-
-  claude-plugin:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/claude-plugin-validate.yml@v3
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-pull-request.yml@v4
