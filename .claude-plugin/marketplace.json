@@ -3,7 +3,7 @@
   "owner": {
     "name": "Jorge Costa Maciá"
   },
-  "description": "Agent skills, hooks and an output style for how work moves: git branches, commits, pull requests and releases, plans with or without OpenSpec, guards against unsafe actions, and the writing rules for every repository.",
+  "description": "Tooling for how AI coding agents work: skills, hooks and an output style for git branches, commits, pull requests and releases, plans with or without OpenSpec, guards against unsafe actions, and the writing rules for every repository.",
   "plugins": [
     {
       "name": "git",

@@ -1,6 +1,6 @@
 # agent-harness
 
-A Claude Code plugin marketplace: skills, hooks and an output style for how work moves. Every skill lives once in `.agents/skills/`, the hooks in `hooks/` and the output styles in `output-styles/`. The marketplace groups them into plugins by topic. The skills for how code is written are in [code-harness](https://github.com/JorgeCostaMacia/code-harness).
+A Claude Code plugin marketplace: the tooling for how agents work, as skills, hooks and an output style. Every skill lives once in `.agents/skills/`, the hooks in `hooks/` and the output styles in `output-styles/`. The marketplace groups them into plugins by topic. The tooling for how agents write code is in [code-harness](https://github.com/JorgeCostaMacia/code-harness).
 
 ## Always
 
