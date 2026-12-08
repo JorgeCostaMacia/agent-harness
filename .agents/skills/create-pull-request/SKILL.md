@@ -39,6 +39,8 @@ The title is a Conventional Commit, `type(scope): summary`, written like the rep
 
 Write `BREAKING CHANGE:` only as that last paragraph, at the start of its line. Write `BEGIN_COMMIT_OVERRIDE` and `END_COMMIT_OVERRIDE` only on lines of their own. The squash can wrap the body into new lines, and release-please reads a mention inside a sentence as a breaking change or as an override. To name them in the text, leave out the colon ("the BREAKING CHANGE paragraph") or say "the override block".
 
+Where release-please writes the changelog, keep code with parentheses inside parentheses out of the body. The squash wraps the body, and a line that starts with a name and a parenthesis (`GreaterThan(new DateTime(1900, 1, 1))`) reads as a commit header with a scope. The parser then fails, and release-please skips the commit: no release pull request, and its log says "commit could not be parsed". Name the member (`GreaterThan` with the date 1900-01-01) and point to the docs that show the code. When a merged pull request was skipped, add an override block to its description, with the title of the pull request on the line between the two markers, and run the Release workflow again. The changelog then lists only that title under its breaking changes, without the BREAKING CHANGE paragraph.
+
 ## Label and assignee
 
 - Add an `agent:*` label only when the repository already has these labels (`gh label list --search agent:`). Then an agent that opens the pull request adds the label with its own name (`agent:claude`, `agent:cursor`…). A repository without them gets none, and nothing needs saying. A person working without an agent adds none.
