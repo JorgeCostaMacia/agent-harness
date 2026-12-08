@@ -19,4 +19,9 @@ concurrency:
 
 jobs:
   release-please:
-    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release-please.yml@v3
+    uses: JorgeCostaMacia/github-workflows/.github/workflows/github-release-please.yml@v4
+    # The token of the App jorgecostamacia-release, from the environment release: the release pull request runs
+    # its checks.
+    with:
+      app: true
+    secrets: inherit

@@ -85,7 +85,7 @@ The person decides when to release, by merging that pull request. When the perso
 5. The person merges it: `gh pr merge <number> --squash --admin`. Its checks do not run, because GitHub runs no workflow job for a pull request that the run's own token opens: it shows a failed or waiting run with no jobs, which does not matter. The Release workflow builds and tests again before it publishes or deploys.
 6. Follow the Release run (`gh run list --workflow Release --branch main`) and tell the person the tag, the Release and what was published or deployed.
 
-To release another version than the computed one, a pull request carries a `Release-As: X.Y.Z` line in its description, which becomes the footer of its squash commit. To fix the entry of a merged pull request, the person edits its description with a `BEGIN_COMMIT_OVERRIDE` … `END_COMMIT_OVERRIDE` block; the next run rewrites the release pull request.
+To release another version than the computed one, a pull request carries a `Release-As: X.Y.Z` line in its description, which becomes the footer of its squash commit. To fix the entry of a merged pull request, the person edits its description with a `BEGIN_COMMIT_OVERRIDE` … `END_COMMIT_OVERRIDE` block, each marker on a line of its own; the next run rewrites the release pull request, and a rerun of the last Release run does it at once.
 
 When the Release run fails, fix the cause in a new pull request; the next release carries it. Never delete or move a tag, and never cut a new version to replace a failed one without the person's decision.
 
