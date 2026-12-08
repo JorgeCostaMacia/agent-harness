@@ -37,6 +37,8 @@ The base is the branch that the repository's workflow names for this kind of bra
 
 The title is a Conventional Commit, `type(scope): summary`, written like the repository's commit messages. A breaking change adds `!` (`type(scope)!: summary`) and ends the body with one paragraph, `BREAKING CHANGE: <what breaks and what to do>`, after the Authorship section: as the last paragraph, it is the footer of the squash commit, which release-please copies into the changelog. A squash merge turns the title and the body into the commit on the base branch, so they obey the same rules. When the repository limits the scopes (a CI check, a config file), use one of its scopes.
 
+Write `BREAKING CHANGE:` only as that last paragraph, at the start of its line. Write `BEGIN_COMMIT_OVERRIDE` and `END_COMMIT_OVERRIDE` only on lines of their own. The squash can wrap the body into new lines, and release-please reads a mention inside a sentence as a breaking change or as an override. To name them in the text, leave out the colon ("the BREAKING CHANGE paragraph") or say "the override block".
+
 ## Label and assignee
 
 - Add an `agent:*` label only when the repository already has these labels (`gh label list --search agent:`). Then an agent that opens the pull request adds the label with its own name (`agent:claude`, `agent:cursor`…). A repository without them gets none, and nothing needs saying. A person working without an agent adds none.
