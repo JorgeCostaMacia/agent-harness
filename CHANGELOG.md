@@ -2,6 +2,14 @@
 
 Every released version, newest first. Each entry starts with what someone who installs these skills has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed. Up to 3.3.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
+## [5.1.7](https://github.com/JorgeCostaMacia/agent-harness/compare/v5.1.6...v5.1.7) (2026-12-09)
+
+
+### Fixed
+
+* **agent-guards:** read the resumes, --ff-only, --track and --detach of git in any unique prefix ([2844140](https://github.com/JorgeCostaMacia/agent-harness/commit/2844140214cbe0270bfd236cc4c6f8bc04ea847f))
+* take the times of a plan from the clock in UTC ([2844140](https://github.com/JorgeCostaMacia/agent-harness/commit/2844140214cbe0270bfd236cc4c6f8bc04ea847f))
+
 ## [5.1.6](https://github.com/JorgeCostaMacia/agent-harness/compare/v5.1.5...v5.1.6) (2026-12-09)
 
 
