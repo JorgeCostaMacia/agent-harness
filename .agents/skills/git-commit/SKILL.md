@@ -28,7 +28,7 @@ If the repository's `AGENTS.md` states a commit rule (no co-author trailer, anot
 
 - Group by reason, not by folder. A test travels with the code it covers.
 - A refactor and a change of behavior are separate commits; a dependency and its lockfile are one.
-- `git add -p` splits a file whose hunks belong to different changes.
+- `git add -p` splits a file whose hunks belong to different changes. It asks for each hunk, and a shell without a terminal answers nothing: it stages nothing and still exits with 0. Without a terminal, give the answers on stdin (`printf 'y\nn\n' | git add -p <file>`, one answer per hunk), or write the partial patch to a file and stage it with `git apply --cached <patch>`. Then check what is staged with `git diff --cached`.
 - With more than one commit, show the plan first: each commit, its message and its files. If the grouping is not clear, ask before you commit. Otherwise, commit.
 - When the person asks for one commit, make one.
 

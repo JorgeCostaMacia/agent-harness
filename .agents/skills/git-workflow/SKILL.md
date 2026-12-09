@@ -78,11 +78,16 @@ release-please runs on every push to `main`. It reads the Conventional Commits s
 
 The person decides when to release, by merging that pull request. When the person asks for a release:
 
-1. Find the release pull request: `gh pr list --label "autorelease: pending" --base main`. When there is none, nothing has merged since the last release, or the last Release run failed (`gh run list --workflow Release --branch main`): tell the person.
+1. Find the release pull request: `gh pr list --label "autorelease: pending" --base main`. When there is none, find the cause and tell the person:
+   - Nothing has merged since the last release, or only hidden types (`docs`, `ci`, `chore`…), which make no release. `git log <last tag>..origin/main --format=%s` shows the subjects.
+   - release-please could not parse a commit and skipped it. The log of the last Release run names the commit. The person fixes its entry with a `BEGIN_COMMIT_OVERRIDE` block (see below).
+   - The last Release run failed: `gh run list --workflow Release --branch main`.
 2. Show the person its version, the reason for it (the commits that set it) and its entry. Check that it changes only the version files, the manifest and `CHANGELOG.md`.
 3. Check the package references (see "Versions").
 4. Wait for the person's yes. A major always needs their explicit confirmation.
-5. The person merges it: `gh pr merge <number> --squash --admin`. Its checks do not run, because GitHub runs no workflow job for a pull request that the run's own token opens: it shows a failed or waiting run with no jobs, which does not matter. The Release workflow builds and tests again before it publishes or deploys.
+5. The person approves and merges it. How depends on the token that opens it (see "Repository settings"):
+   - With a GitHub App token, the checks of the release pull request run as on any pull request. The person approves it and merges it with `gh pr merge <number> --squash`, with no bypass.
+   - With the run's own token, its checks do not run, because GitHub runs no workflow job for a pull request that the run's own token opens: it shows a failed or waiting run with no jobs. The person merges it with `gh pr merge <number> --squash --admin`. The Release workflow builds and tests again before it publishes or deploys.
 6. Follow the Release run (`gh run list --workflow Release --branch main`) and tell the person the tag, the Release and what was published or deployed.
 
 To release another version than the computed one, a pull request carries a `Release-As: X.Y.Z` line in its description, which becomes the footer of its squash commit. To fix the entry of a merged pull request, the person edits its description with a `BEGIN_COMMIT_OVERRIDE` … `END_COMMIT_OVERRIDE` block, each marker on a line of its own; the next run rewrites the release pull request, and a rerun of the last Release run does it at once.
@@ -97,7 +102,7 @@ To patch an old major that `main` has left behind:
 
 1. The person creates `release/<major>.x` from the last tag of that major, once, and adds it to the ruleset of `main` (see "Repository settings"). If that major was released before the repository used release-please, the branch has no release-please configuration. Then the first pull request to `release/<major>.x` adds `release-please-config.json`, a `.release-please-manifest.json` with the last version of that major, and the Release workflow that calls `github-release-please` on pushes to that branch.
 2. `git switch release/<major>.x && git pull --ff-only && git switch -c <name>-<ts>`. The fix, then a pull request to `release/<major>.x`, squash.
-3. release-please opens the release pull request of that branch, against it, and its merge releases the patch as on `main`. On npm, the publish of an old major uses its own dist-tag (`v<major>`), so that `latest` stays on the current major.
+3. release-please opens the release pull request of that branch, against it, and its merge releases the patch as on `main`. On npm, the publish of an old major uses its own dist-tag (`v<major>`), so that `latest` stays on the current major. On GitHub, the new Release of the old major becomes "Latest". After the Release run, the person gives the mark back to the current major: `gh release edit <last tag of the current major> --latest`.
 4. When the fix applies to `main` too, open a separate pull request to `main` with it. The two branches never merge.
 
 ## What an agent does and does not do
@@ -115,9 +120,12 @@ When packages depend on each other through a package registry, a dependent can t
 ## Repository settings (once per repository)
 
 - `main` is the default branch.
-- A ruleset on `main`, and on the `release/<major>.x` branches when they exist: pull request required, the required checks passing, review from code owners (a `CODEOWNERS` file that names the owner), no force push, no deletion. The owner is in the bypass list for pull requests only.
-- A ruleset on the tags `v*`: block updates and deletions, with only the repository admins in the bypass list. Creations stay allowed, because the run's token creates the tag.
-- Actions may create pull requests ("Allow GitHub Actions to create and approve pull requests"), and `googleapis/release-please-action@*` is among the allowed actions.
+- A ruleset on `main`, and on the `release/<major>.x` branches when they exist: pull request required, the required checks passing, review from code owners (a `CODEOWNERS` file that names the owner), no force push, no deletion.
+- A ruleset on the tags `v*`: block updates and deletions, with only the repository admins in the bypass list. Creations stay allowed, because release-please creates the tag.
+- `googleapis/release-please-action@*` is among the allowed actions.
+- The token that release-please uses, one of two. The header of `github-release-please` shows both:
+  - A GitHub App (recommended): the Release workflow passes `app: true`, and an environment `release` holds the variable `RELEASE_APP_CLIENT_ID` and the secret `RELEASE_APP_PRIVATE_KEY`. The App opens the release pull request, so its checks run, and it creates the tag. Nobody needs the bypass list of `main`, and "Allow GitHub Actions to create and approve pull requests" can stay off.
+  - The run's own token: Actions may create pull requests ("Allow GitHub Actions to create and approve pull requests"), and the owner is in the bypass list of `main` for pull requests only, because the release pull request gets no checks.
 - `release-please-config.json` lists every commit type in a changelog group, in this order: `feat` in Added, `perf` and `revert` in Changed, `fix` in Fixed, and the other types in Maintenance with `"hidden": true`, because they make no release; and `.release-please-manifest.json` holds the last released version. The header of `github-release-please` shows both.
 - The environments that publish or deploy to production accept only `main` and the `release/<major>.x` branches, which publish the patches of an old major.
 - Squash is the only merge method. The squash commit takes the pull request's title and description (`squash_merge_commit_title` set to `PR_TITLE`, `squash_merge_commit_message` set to `PR_BODY`): a pull request with one commit still lands with its title, and the body does not list the branch's commits, which release-please would count as more changes. Automatic deletion of head branches is on.
