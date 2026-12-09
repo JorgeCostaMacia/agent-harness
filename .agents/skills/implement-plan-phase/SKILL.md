@@ -53,7 +53,7 @@ Stop and ask the person when one of these happens:
 ## 6. End of the phase
 
 1. Run the repository's build, format check and tests, and fix what fails.
-2. Tick the checkboxes of the phase's tasks in the plan. Add or update `implemented_by` (the same shape as `created_by`: the tool, the model, its version and the reasoning effort) and `last_implementation_at` in its frontmatter, and rewrite its Next step. `spec-driven` has no place for the frontmatter and the Next step: there, only tick the checkboxes.
+2. Tick the checkboxes of the phase's tasks in the plan. Add or update `implemented_by` (the same shape as `created_by`: the tool, the model, its version and the reasoning effort) and `last_implementation_at` in its frontmatter, and rewrite its Next step. Take `last_implementation_at` from the clock, in UTC (`date -u +%Y-%m-%dT%H:%M:%SZ`), never from a date in the conversation or in the files. `spec-driven` has no place for the frontmatter and the Next step: there, only tick the checkboxes.
 3. **Last phase only:** close the plan before the commit, so the archive goes in the same pull request.
    - If some phases live in other repositories, check that their pull requests are merged before you archive.
    - **OpenSpec change:** run `openspec validate <change-id> --strict`, then archive the change in the repository that holds it (`openspec archive <change-id> --yes`, or `/openspec-archive-change`).

@@ -1405,11 +1405,20 @@ function checkCommit({ rest, branch }) {
 }
 
 const ADDS_COMMITS = ['merge', 'cherry-pick', 'revert', 'am'];
-const RESUMES = ['--abort', '--continue', '--quit', '--skip', '--show-current-patch'];
+// Each with the shortest prefix that no other option of merge, cherry-pick, revert or am shares: --qui is also
+// --quiet, and --ff is an option of its own.
+const RESUMES = [
+  ['--abort', 4],
+  ['--continue', 5],
+  ['--quit', 6],
+  ['--skip', 4],
+  ['--show-current-patch', 4],
+];
+const resumes = (arg) => RESUMES.some(([name, min]) => isLong(arg, name, min));
 
 // git merge, cherry-pick, revert and am add commits; resuming one, or a fast-forward merge, adds none of its own.
 function checkAddsCommits({ sub, rest, branch }) {
-  if (rest.some((a) => RESUMES.includes(a)) || (sub === 'merge' && rest.includes('--ff-only'))) return null;
+  if (rest.some(resumes) || (sub === 'merge' && rest.some((a) => isLong(a, '--ff-only', 5)))) return null;
   if (isProtectedName(branch())) {
     return deny(`git ${sub} adds commits to ${branch()}, which changes only through pull requests.`);
   }
@@ -1467,8 +1476,9 @@ function checkSwitch({ sub, rest, state, where }) {
     return ask(DISCARDS_CHANGES);
   }
   let target = positionals[0];
-  if (target && (rest.includes('--track') || rest.includes('-t'))) target = target.replace(/^[^/]+\//, '');
-  if (rest.includes('--detach')) target = 'HEAD';
+  // --t is also --theirs in git checkout, and --d also --discard-changes in git switch.
+  if (target && (short.has('t') || long.some((f) => isLong(f, '--track', 4)))) target = target.replace(/^[^/]+\//, '');
+  if (long.some((f) => isLong(f, '--detach', 4))) target = 'HEAD';
   if (target) state.switchTo(where, target);
   return null;
 }
