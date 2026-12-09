@@ -30,7 +30,7 @@ Read what the person asked:
 ## 2. Before reading code
 
 - `openspec --version` answers and the repository has `openspec/`. If not, stop and tell the person to type `/openspec-setup`. Never run `openspec init` or `openspec update` yourself.
-- Read `openspec/config.yaml` and `openspec instructions specs`: the context, the schema's spec rules and any `rules.specs` of the config apply to everything written here.
+- Read `openspec/config.yaml`: its `context` and any `rules.specs` apply to everything written here. Then read the instruction of the `specs` artifact in the schema that the config names: `openspec schema which <schema>` gives the folder of the schema, and its `schema.yaml` holds the instruction. `openspec instructions specs` needs a change, and this skill writes the main specs without one.
 - `openspec list --specs`: when a spec already covers part of the scope, extend it instead of creating another.
 - Name each capability after a lasting business concept in kebab-case (`order-refunds`), never after a class, a table or a folder. When the scope holds unrelated concepts, propose splitting it.
 - `openspec list`. If an active change already has a delta for the capability, warn the person: an extension of the main spec now can conflict with the archive of that change. Ask before you continue.
