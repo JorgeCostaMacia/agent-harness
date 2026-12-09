@@ -421,6 +421,21 @@ describe('more git rules', () => {
     assert.equal(decisionOf('git merge --ff-only origin/develop', 'develop'), 'allow');
     assert.equal(decisionOf('git merge origin/develop'), 'allow');
   });
+  it('reads a resume and --ff-only in any unique prefix, as git does', () => {
+    for (const command of [
+      'git merge --ab',
+      'git cherry-pick --cont',
+      'git revert --sk',
+      'git am --show',
+      'git merge --ff-o origin/develop',
+    ]) {
+      assert.equal(decisionOf(command, 'main'), 'allow', command);
+    }
+    // --ff is an option of its own, and --qui is also --quiet: both still add commits.
+    for (const command of ['git merge --ff feature/y', 'git merge --qui feature/y']) {
+      assert.equal(decisionOf(command, 'main'), 'deny', command);
+    }
+  });
   it('denies a pull that merges another branch into a protected one', () => {
     for (const command of [
       'git pull origin feature/x',
@@ -561,6 +576,16 @@ describe('more git rules', () => {
     assert.equal(decisionOf('git checkout develop && git commit -m "x"'), 'deny');
     assert.equal(decisionOf('git checkout --track origin/main && git commit -m "x"'), 'deny');
     assert.equal(decisionOf('git checkout --detach main && git commit -m "x"'), 'allow');
+  });
+  it('reads --track and --detach in any unique prefix, and -t in a group', () => {
+    for (const command of [
+      'git checkout --trac origin/main && git commit -m "x"',
+      'git checkout -qt origin/main && git commit -m "x"',
+      'git switch --track=direct origin/develop && git commit -m "x"',
+    ]) {
+      assert.equal(decisionOf(command), 'deny', command);
+    }
+    assert.equal(decisionOf('git switch --det main && git commit -m "x"'), 'allow');
   });
 });
 

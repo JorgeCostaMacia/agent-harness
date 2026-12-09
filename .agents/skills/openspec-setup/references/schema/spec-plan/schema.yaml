@@ -27,7 +27,7 @@ artifacts:
     instruction: |
       Plan how to implement the specs. Keep it short: the person reviews it together with the specs.
 
-      - Frontmatter: fill `name`, `description`, `created_at` and `story` (the link to the issue or backlog story, or `none`). Fill `created_by` with the tool, the model, its version and the reasoning effort of the agent that writes the plan.
+      - Frontmatter: fill `name`, `description`, `created_at` and `story` (the link to the issue or backlog story, or `none`). Take `created_at` from the clock, in UTC (`date -u +%Y-%m-%dT%H:%M:%SZ`), never from a date in the conversation or in the files. Fill `created_by` with the tool, the model, its version and the reasoning effort of the agent that writes the plan.
       - Goal: one to three sentences. Why the change is necessary, and what it changes for the people or systems that use the repository.
       - Decisions: choices and assumptions that the request does not state, one line each. Name the discarded alternative when it is not obvious. End with what is out of scope.
       - Phases: one phase for each part of the change that is worth having alone, even if the rest were never built. Parts that are only valuable together form one phase. Each phase is a vertical slice through every layer and repository that it needs (contract, logic, persistence and UI together). It builds and passes its checks alone, and it never leaves the system in a wrong business state. Phase 1 delivers something a person can run or see. A phase that lives in another repository says so in its title.
@@ -57,7 +57,7 @@ apply:
        - You must change, skip or delete a test.
        - Two attempts to make a test pass have failed.
        - One step grows beyond about 50 lines or 3 files.
-    5. End of the phase: run the build, the format check and the tests, and fix what fails. Tick the checkboxes of the phase's tasks. Add or update `implemented_by` (the same shape as `created_by`) and `last_implementation_at` in the frontmatter, and rewrite the Next step.
+    5. End of the phase: run the build, the format check and the tests, and fix what fails. Tick the checkboxes of the phase's tasks. Add or update `implemented_by` (the same shape as `created_by`) and `last_implementation_at` in the frontmatter, and rewrite the Next step. Take `last_implementation_at` from the clock, in UTC (`date -u +%Y-%m-%dT%H:%M:%SZ`), never from a date in the conversation or in the files.
     6. Last phase only, before the commit: if some phases live in other repositories, check that their pull requests are merged before you archive. Then run `openspec validate <change-id> --strict`, and archive the change (`openspec archive <change-id> --yes`).
     7. Commit as the repository's commit conventions say, with plan.md (or the archived change) in the commit. Propose the title of the pull request, with up to two alternatives, and let the person choose. Open the pull request for the phase, with a link to the story of the plan. The pull request of the last phase says `Closes #<story>`. If the story lives in another repository, such as a shared backlog, write `Closes <owner>/<repo>#<story>`: a bare `#<story>` names the issue with that number in the repository of the pull request. When its base is not the default branch, tell the person to close the story after the merge.
     8. Stop, and tell the person what the phase delivered, what you checked and what you decided alone.
