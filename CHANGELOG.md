@@ -2,6 +2,14 @@
 
 Every released version, newest first. Each entry starts with what someone who installs these skills has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed. Up to 3.3.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
+## [5.1.6](https://github.com/JorgeCostaMacia/agent-harness/compare/v5.1.5...v5.1.6) (2026-12-09)
+
+
+### Fixed
+
+* **agent-guards:** close the gaps that the full review found ([#109](https://github.com/JorgeCostaMacia/agent-harness/issues/109)) ([6a09051](https://github.com/JorgeCostaMacia/agent-harness/commit/6a090513d09424d5d8772035339498b911dfb440))
+* make git-workflow, git-commit and the openspec skills match how their steps run ([#110](https://github.com/JorgeCostaMacia/agent-harness/issues/110)) ([ffe2a21](https://github.com/JorgeCostaMacia/agent-harness/commit/ffe2a212e8a0357439d481cfe4c08c592d8c405f))
+
 ## [5.1.5](https://github.com/JorgeCostaMacia/agent-harness/compare/v5.1.4...v5.1.5) (2026-12-08)
 
 
